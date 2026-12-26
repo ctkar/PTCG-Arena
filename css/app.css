@@ -70,6 +70,8 @@ button:active{transform:scale(.95)}button:disabled{opacity:.35;pointer-events:no
 .aw-supporter{background:linear-gradient(135deg,#7f1d1d,#1e293b)}.aw-item,.aw-tool{background:linear-gradient(135deg,#1e3a8a,#1e293b)}.aw-stadium{background:linear-gradient(135deg,#065f46,#1e293b)}
 .art img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5));pointer-events:none}
 .art img[data-crop="1"]{object-fit:cover;object-position:50% 25%;transform:scale(1.26);filter:none}
+.lib-card .art{flex:1;min-height:0;aspect-ratio:auto}
+.lib-card .art img,#b-det .art img,#pop .art img{object-fit:contain;object-position:center;transform:none}
 .art.foil{border-color:rgba(250,204,21,.85);box-shadow:inset 0 0 10px rgba(250,204,21,.35)}
 .art.foil::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;mix-blend-mode:color-dodge;opacity:.55;background:linear-gradient(115deg,transparent 18%,rgba(255,255,255,.45) 36%,rgba(56,189,248,.55) 48%,rgba(244,114,182,.5) 58%,rgba(250,204,21,.45) 68%,transparent 84%);background-size:240% 240%;animation:holo 3.2s ease-in-out infinite}
 @keyframes holo{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
@@ -137,7 +139,8 @@ body.mode-mobile .hcard{height:clamp(80px,28vh,114px)}
 .fslot.drop-ok{border-color:var(--gold)!important;animation:goldPulse 1.1s ease-in-out infinite}
 .fslot.drop-hv{border-color:#fff!important;transform:scale(1.035);box-shadow:0 0 0 3px var(--gold),0 0 26px rgba(250,204,21,.85)!important}
 @keyframes goldPulse{0%,100%{box-shadow:0 0 0 2px rgba(250,204,21,.65),0 0 12px rgba(250,204,21,.45)}50%{box-shadow:0 0 0 3px #facc15,0 0 22px rgba(250,204,21,.9)}}
-.f-art{flex:1;min-height:0;margin:2px 0}.f-art .art{height:100%;aspect-ratio:auto}
+.f-art{flex:1;min-height:0;margin:2px 0}.f-art .art{width:100%;height:100%;aspect-ratio:auto}
+.f-art .art img{width:100%;height:100%;object-fit:cover;object-position:50% 22%;filter:none}
 .btrack{width:100%;height:5px;background:rgba(0,0,0,.45);border-radius:99px;overflow:hidden;flex-shrink:0}
 .bfill{width:100%;height:100%;background:var(--ok);transform-origin:left;transition:transform .32s var(--ease),background .2s}.bfill.mid{background:var(--warn)}.bfill.low{background:var(--err)}
 
@@ -146,6 +149,8 @@ body.mode-mobile .hcard{height:clamp(80px,28vh,114px)}
 .sta-dock.has-sta:hover{border-color:var(--gold);box-shadow:0 0 16px rgba(250,204,21,.5)}.sta-dock.used{opacity:.55;cursor:default}
 .hand-strip{flex:1;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;align-items:flex-end;padding:12px 4px 3px;min-height:0;touch-action:pan-x;scrollbar-width:thin}
 .hcard{position:relative;aspect-ratio:5/7;height:clamp(88px,15.5vh,128px);width:auto;flex-shrink:0;background:var(--s2);border:1.5px solid var(--bds);border-radius:8px;display:flex;flex-direction:column;overflow:hidden;cursor:grab;transition:transform .16s var(--ease),border-color .14s,box-shadow .16s}
+.hcard .art{flex:1;min-height:0;aspect-ratio:auto}
+.hcard .art img{width:100%;height:100%;object-fit:cover;object-position:50% 22%;filter:none}
 .hcard.play-ok{border-color:var(--gold);animation:goldPulse 1.5s ease-in-out infinite}
 .hcard:hover{transform:translateY(-11px) scale(1.04);border-color:var(--gold);z-index:10}
 .hcard.locked{filter:brightness(.68) saturate(.7);cursor:pointer}
