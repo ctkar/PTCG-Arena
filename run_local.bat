@@ -1,0 +1,4 @@
+@echo off
+cd /d "%~dp0"
+node -e "const h=require('http'),f=require('fs'),p=require('path'),c=require('child_process'),r=process.cwd(),m={'.html':'text/html;charset=utf-8','.js':'application/javascript;charset=utf-8','.css':'text/css;charset=utf-8','.json':'application/json;charset=utf-8','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon'};h.createServer((q,s)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u==='/')u='/index.html';let fp=p.resolve(r,'.'+u);if(!fp.startsWith(r+p.sep)){s.writeHead(403);return s.end();}f.readFile(fp,(e,d)=>{if(e){s.writeHead(404);return s.end('404');}s.writeHead(200,{'Content-Type':m[p.extname(fp).toLowerCase()]||'application/octet-stream'});s.end(d);});}).listen(8080,()=>{console.log('Server ON: http://localhost:8080/index.html (DO NOT CLOSE)');c.exec('start http://localhost:8080/index.html');});"
+pause

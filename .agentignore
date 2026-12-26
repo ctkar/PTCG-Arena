@@ -1,0 +1,6 @@
+/assets/arts/**
+/data/cards_*.json
+__pycache__/
+*.pyc
+.venv/
+venv/

@@ -1,0 +1,227 @@
+import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js';
+import { S, mergeCardMap } from './data.js';
+
+/**
+ * Standalone Firebase Auth + Firestore Profile Sync + Admin Card Patch + 4-Digit Room PvP.
+ * Automatically falls back to localStorage offline mode when FIREBASE_CONFIG has placeholders.
+ */
+export const Net = {
+  online: false,
+  ready: false,
+  user: null,
+  _auth: null,
+  _db: null,
+  _fbAuth: null,
+  _fbFs: null,
+  _roomCode: null,
+  _roomUnsub: null,
+  _lastActionSeq: 0,
+
+  async init(onAuthChange) {
+    if (!isFirebaseConfigured()) {
+      this.online = false;
+      this.ready = true;
+      return false;
+    }
+    try {
+      const base = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VER}`;
+      const [appMod, authMod, fsMod] = await Promise.all([
+        import(`${base}/firebase-app.js`),
+        import(`${base}/firebase-auth.js`),
+        import(`${base}/firebase-firestore.js`)
+      ]);
+      const app = appMod.initializeApp(FIREBASE_CONFIG);
+      this._auth = authMod.getAuth(app);
+      this._db = fsMod.getFirestore(app);
+      this._fbAuth = authMod;
+      this._fbFs = fsMod;
+      this.online = true;
+      this.ready = true;
+
+      authMod.onAuthStateChanged(this._auth, async u => {
+        this.user = u || null;
+        if (u) {
+          S.d.user = u.displayName || '訓練家';
+          await this.loadProfile();
+        }
+        if (typeof onAuthChange === 'function') onAuthChange(this.user);
+      });
+      return true;
+    } catch (_) {
+      this.online = false;
+      this.ready = true;
+      return false;
+    }
+  },
+
+  isAdmin() {
+    return Boolean(this.online && this.user && ADMIN_UID && !ADMIN_UID.startsWith('REPLACE_') && this.user.uid === ADMIN_UID);
+  },
+
+  async signInGoogle(fallbackNick = '訓練家') {
+    if (this.online && this._auth && this._fbAuth) {
+      const provider = new this._fbAuth.GoogleAuthProvider();
+      const res = await this._fbAuth.signInWithPopup(this._auth, provider);
+      this.user = res.user;
+      S.d.user = res.user.displayName || fallbackNick || '訓練家';
+      await this.loadProfile();
+      S.save();
+      return { mode: 'firebase', user: this.user };
+    }
+    S.d.user = (fallbackNick || '').trim() || '訓練家';
+    S.save();
+    return { mode: 'offline', user: { displayName: S.d.user } };
+  },
+
+  async signOut() {
+    this.leaveRoom();
+    if (this.online && this._auth && this._fbAuth) {
+      await this._fbAuth.signOut(this._auth);
+    }
+    this.user = null;
+    S.d.user = null;
+    S.save();
+  },
+
+  async loadProfile() {
+    if (!this.online || !this.user || !this._db) return;
+    try {
+      const ref = this._fbFs.doc(this._db, 'users', this.user.uid);
+      const snap = await this._fbFs.getDoc(ref);
+      if (snap.exists()) {
+        const remote = snap.data();
+        if (Array.isArray(remote.decks) && remote.decks.length) S.d.decks = remote.decks;
+        if (typeof remote.w === 'number') S.d.w = remote.w;
+        if (typeof remote.l === 'number') S.d.l = remote.l;
+        if (remote.actDk) S.d.actDk = remote.actDk;
+        if (Array.isArray(remote.hist)) S.d.hist = remote.hist;
+        if (remote.art && typeof remote.art === 'object') S.d.art = { ...S.d.art, ...remote.art };
+        S.save();
+      } else {
+        await this.syncProfile();
+      }
+    } catch (_) {}
+  },
+
+  async syncProfile() {
+    S.save();
+    if (!this.online || !this.user || !this._db) return;
+    try {
+      const ref = this._fbFs.doc(this._db, 'users', this.user.uid);
+      await this._fbFs.setDoc(ref, {
+        name: S.d.user || '訓練家',
+        decks: S.d.decks,
+        w: S.d.w,
+        l: S.d.l,
+        actDk: S.d.actDk,
+        hist: S.d.hist,
+        art: S.d.art,
+        updatedAt: Date.now()
+      }, { merge: true });
+    } catch (_) {}
+  },
+
+  async loadCardPatches() {
+    if (!this.online || !this._db) return 0;
+    try {
+      const colRef = this._fbFs.collection(this._db, 'cards_patch');
+      const snap = await this._fbFs.getDocs(colRef);
+      const patches = {};
+      snap.forEach(doc => { patches[doc.id] = doc.data(); });
+      return mergeCardMap(patches);
+    } catch (_) {
+      return 0;
+    }
+  },
+
+  async saveCardPatch(cardId, data) {
+    const clean = { ...data, id: cardId, updatedAt: Date.now() };
+    mergeCardMap({ [cardId]: clean });
+    if (!this.online || !this._db || !this.isAdmin()) {
+      return { saved: 'local' };
+    }
+    const ref = this._fbFs.doc(this._db, 'cards_patch', cardId);
+    await this._fbFs.setDoc(ref, clean, { merge: true });
+    return { saved: 'firestore' };
+  },
+
+  /* Friend 4-Digit Room PvP (Firestore `rooms/{code}`) */
+  async createRoom(onUpdate) {
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    if (!this.online || !this.user || !this._db) {
+      return { code, mode: 'offline' };
+    }
+    const coinSeed = Math.random();
+    const ref = this._fbFs.doc(this._db, 'rooms', code);
+    await this._fbFs.setDoc(ref, {
+      code,
+      hostUid: this.user.uid,
+      hostName: S.d.user || '訓練家',
+      guestUid: null,
+      guestName: null,
+      participants: [this.user.uid],
+      coinSeed,
+      seq: 0,
+      lastAction: null,
+      createdAt: Date.now()
+    });
+    this._subscribeRoom(code, onUpdate);
+    return { code, coinSeed, mode: 'firebase' };
+  },
+
+  async joinRoom(code, onUpdate) {
+    code = String(code || '').trim();
+    if (!/^\d{4}$/.test(code)) throw new Error('請輸入 4 位數字房號');
+    if (!this.online || !this.user || !this._db) {
+      return { code, mode: 'offline' };
+    }
+    const ref = this._fbFs.doc(this._db, 'rooms', code);
+    const snap = await this._fbFs.getDoc(ref);
+    if (!snap.exists()) throw new Error('找不到此房號');
+    const data = snap.data();
+    if (data.guestUid && data.guestUid !== this.user.uid && data.hostUid !== this.user.uid) {
+      throw new Error('房間已滿');
+    }
+    if (data.hostUid !== this.user.uid) {
+      await this._fbFs.updateDoc(ref, {
+        guestUid: this.user.uid,
+        guestName: S.d.user || '訓練家',
+        participants: [data.hostUid, this.user.uid]
+      });
+    }
+    this._subscribeRoom(code, onUpdate);
+    return { code, coinSeed: data.coinSeed, mode: 'firebase' };
+  },
+
+  async pushRoomAction(action) {
+    if (!this._roomCode || !this.online || !this.user || !this._db) return;
+    const seq = ++this._lastActionSeq;
+    const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
+    try {
+      await this._fbFs.updateDoc(ref, {
+        seq,
+        lastAction: { ...action, seq, uid: this.user.uid, at: Date.now() }
+      });
+    } catch (_) {}
+  },
+
+  _subscribeRoom(code, onUpdate) {
+    this.leaveRoom();
+    this._roomCode = code;
+    const ref = this._fbFs.doc(this._db, 'rooms', code);
+    this._roomUnsub = this._fbFs.onSnapshot(ref, snap => {
+      if (!snap.exists()) return;
+      const data = snap.data();
+      if (typeof onUpdate === 'function') onUpdate(data);
+    });
+  },
+
+  leaveRoom() {
+    if (this._roomUnsub) {
+      this._roomUnsub();
+      this._roomUnsub = null;
+    }
+    this._roomCode = null;
+    this._lastActionSeq = 0;
+  }
+};

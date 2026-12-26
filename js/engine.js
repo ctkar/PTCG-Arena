@@ -1,0 +1,587 @@
+import { $, DB, S, getTag } from './data.js';
+import { FX } from './fx.js';
+
+let V = null;
+export function bindView(view) {
+  V = view;
+}
+
+/* ================= CLOCK ================= */
+export const Clock = {
+  t: null, a: null,
+  clear() { clearInterval(this.t); clearInterval(this.a); this.t = this.a = null; },
+  turn(fn) { clearInterval(this.t); this.t = setInterval(fn, 1000); },
+  aux(fn) { clearInterval(this.a); this.a = setInterval(fn, 1000); }
+};
+
+/* ================= ENGINE (Pure Rules + 60-Card Conservation + 3-Tier Local AI) ================= */
+export const E = {
+  G: null,
+  busy: false,
+  onAction: null, // Optional PvP broadcast hook set by net.js
+  wait: ms => new Promise(r => setTimeout(r, ms)),
+  shuf(a) {
+    a = [...a];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  },
+  exp(dk) {
+    const a = [];
+    let u = 1;
+    Object.entries(dk.c).forEach(([id, q]) => {
+      for (let i = 0; i < q; i++) a.push({ u: id + '_' + u++, id });
+    });
+    return this.shuf(a);
+  },
+  mon: (o, t) => ({ u: o.u, id: o.id, stack: [o], en: [], tool: null, dmg: 0, cond: null, t }),
+  enTypes: m => m.en.map(e => DB[e.id]?.type || 'colorless'),
+  mHp: m => {
+    const base = DB[m.id]?.hp || 0;
+    const tool = m.tool ? DB[m.tool.id] : null;
+    const bonus = tool ? Number(getTag(tool, 'hp_bonus') || (tool.id === 'charm' ? 50 : 0)) : 0;
+    return base + (DB[m.id]?.st === 0 ? bonus : 0);
+  },
+  dmgBonus: att => {
+    const tool = att?.tool ? DB[att.tool.id] : null;
+    return tool ? Number(getTag(tool, 'dmg_bonus') || (tool.id === 'belt' ? 30 : 0)) : 0;
+  },
+  mons(s) {
+    const o = [];
+    if (this.G[s].act) o.push({ m: this.G[s].act, k: s + '-act' });
+    this.G[s].ben.forEach((m, i) => { if (m) o.push({ m, k: `${s}-ben-${i}` }); });
+    return o;
+  },
+  benOcc(s) { return this.G[s].ben.map((m, i) => (m ? { m, i } : null)).filter(Boolean); },
+  benFree(s) { return this.G[s].ben.map((m, i) => (m ? null : `${s}-ben-${i}`)).filter(Boolean); },
+  byKey(k) { const [s, p, i] = k.split('-'); return p === 'act' ? this.G[s].act : this.G[s].ben[+i]; },
+  canEvo(m) { return this.G.t > 2 && m.t < this.G.t; },
+  candyS2(bm) {
+    const bc = DB[bm.id];
+    if (!bc || bc.st !== 0 || !bc.chain || !this.canEvo(bm)) return -1;
+    return this.G.p.hand.findIndex(h => DB[h.id]?.st === 2 && DB[h.id]?.chain === bc.chain);
+  },
+  canPay(enObjs, cost) {
+    const p = this.enTypes({ en: enObjs });
+    for (const r of cost) {
+      if (r === 'colorless') continue;
+      const i = p.indexOf(r);
+      if (i < 0) return 0;
+      p.splice(i, 1);
+    }
+    return p.length >= cost.filter(x => x === 'colorless').length;
+  },
+  canAtkNow() {
+    const g = this.G, m = g?.p.act;
+    return m && g.a.act && g.ph === 'main' && !(g.t === 1 && g.f === 'p') && m.cond !== 'paralyzed' &&
+      (DB[m.id]?.atks || []).some(a => this.canPay(m.en, a.c));
+  },
+  bonus() {
+    if (!this.G || this.G.ph !== 'main') return;
+    this.G.tm = Math.min(90, this.G.tm + 5);
+    V.syncTimer(1);
+  },
+  log(m, c = '') {
+    this.G.log.unshift({ m, c });
+    if (this.G.log.length > 30) this.G.log.pop();
+    V.syncLog();
+  },
+  emit(type, payload) {
+    if (typeof this.onAction === 'function') this.onAction({ type, ...payload });
+  },
+
+  targets(idx) {
+    const g = this.G, o = g?.p.hand[idx];
+    if (!o || this.busy) return [];
+    const c = DB[o.id];
+    if (!c) return [];
+    if (g.ph === 'setup') return c.cat === 'pokemon' && c.st === 0 ? (!g.p.act ? ['p-act'] : this.benFree('p')) : [];
+    if (g.ph !== 'main') return [];
+    if (c.cat === 'pokemon' && c.st === 0) return this.benFree('p');
+    if (c.cat === 'pokemon' && c.st > 0) return g.t <= 2 ? [] : this.mons('p').filter(x => this.canEvo(x.m) && DB[x.m.id].n === c.from).map(x => x.k);
+    if (c.cat === 'energy') return g.q.en ? [] : this.mons('p').map(x => x.k);
+    if (c.id === 'rare_candy' || getTag(c, 'rare_candy')) return g.t <= 2 ? [] : this.mons('p').filter(x => this.candyS2(x.m) >= 0).map(x => x.k);
+    if (c.id === 'potion' || getTag(c, 'heal')) return this.mons('p').filter(x => x.m.dmg > 0).map(x => x.k);
+    if (c.sub === 'tool') return this.mons('p').filter(x => !x.m.tool).map(x => x.k);
+    if (c.id === 'switch_c' || getTag(c, 'switch') === 'self') return this.benOcc('p').map(x => `p-ben-${x.i}`);
+    if (c.id === 'boss' || getTag(c, 'switch') === 'opp') return (g.q.sup || (g.t === 1 && g.f === 'p')) ? [] : this.benOcc('a').map(x => `a-ben-${x.i}`);
+    if (c.id === 'ultra_ball' || getTag(c, 'discard') === '2') return g.p.hand.length >= 3 ? ['CAST'] : [];
+    if (c.sub === 'supporter') return (g.q.sup || (g.t === 1 && g.f === 'p')) ? [] : ['CAST'];
+    if (c.sub === 'stadium') return (g.q.sta || g.sta === c.n) ? [] : ['CAST'];
+    if (c.sub === 'item' && getTag(c, 'draw')) return ['CAST'];
+    return [];
+  },
+  canPlay(i) { return this.targets(i).length > 0; },
+
+  draw(s, n, anim = 0) {
+    const p = this.G[s], added = [];
+    for (let i = 0; i < n; i++) {
+      if (!p.dk.length) break;
+      const o = p.dk.shift(); // Top draw
+      p.hand.push(o);
+      added.push(o);
+    }
+    if (anim && s === 'p' && added.length) { V.render(); V.flyNewHand(added.length, V.pileEl('p'), 0); }
+    return added.length;
+  },
+  mull(s) {
+    const p = this.G[s];
+    let m = 0;
+    while (m < 8) {
+      this.draw(s, 7);
+      if (p.hand.some(x => DB[x.id]?.st === 0)) break;
+      m++;
+      p.dk = this.shuf([...p.dk, ...p.hand]);
+      p.hand = [];
+    }
+    return m;
+  },
+
+  async start(pd, ad, opts = {}) {
+    Clock.clear(); V.cleanDrag(); this.busy = true;
+    const lv = opts.lv || ($('sel-lv') ? $('sel-lv').value : 'smart');
+    this.G = {
+      pd, ad, lv, mode: opts.mode || 'ai', t: 0, f: 'p', cur: 'p', ph: 'coin', sta: null,
+      q: { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 }, tm: 60, dmg: 0, log: [],
+      p: { dk: this.exp(pd), hand: [], act: null, ben: Array(5).fill(null), prz: [], dis: [] },
+      a: { dk: this.exp(ad), hand: [], act: null, ben: Array(5).fill(null), prz: [], dis: [] }
+    };
+    V.mountArena(); V.render();
+    FX.vsRibbon(`${S.d.user || '訓練家'}   VS   ${opts.oppName || 'AI'}`);
+    await this.wait(1020);
+    const w = await V.coin('開局擲精靈球硬幣決定先後攻', true, opts.coinSeed);
+    this.setup(w);
+  },
+  setup(f) {
+    this.G.f = f; this.G.ph = 'setup'; this.busy = false;
+    const pm = this.mull('p'), am = this.mull('a');
+    if (pm) { this.draw('a', pm); this.log(`你重抽 ×${pm}`, 'a'); }
+    if (am) { this.draw('p', am); this.log(`AI 重抽 ×${am}`, 'p'); }
+    const ab = this.G.a.hand.filter(x => DB[x.id]?.st === 0).sort((x, y) => (DB[y.id]?.hp || 0) - (DB[x.id]?.hp || 0));
+    if (ab.length) {
+      this.G.a.hand = this.G.a.hand.filter(x => x.u !== ab[0].u);
+      this.G.a.act = this.mon(ab[0], 0);
+      ab.slice(1, 4).forEach((b, i) => {
+        this.G.a.hand = this.G.a.hand.filter(x => x.u !== b.u);
+        this.G.a.ben[i] = this.mon(b, 0);
+      });
+    }
+    this.log('拖拉基礎怪上戰鬥場／任意備戰格');
+    V.render();
+  },
+  confirmSetup() {
+    if (!this.G.p.act) return V.toast('請先拖拉基礎寶可夢上戰鬥場');
+    for (let i = 0; i < 6; i++) {
+      if (this.G.p.dk.length) this.G.p.prz.push(this.G.p.dk.shift());
+      if (this.G.a.dk.length) this.G.a.prz.push(this.G.a.dk.shift());
+    }
+    this.nextTurn(this.G.f);
+  },
+  nextTurn(s) {
+    if (this.G.ph === 'over') return;
+    Clock.clear(); this.G.t++; this.G.cur = s;
+    this.G.q = { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 };
+    if (!this.G[s].dk.length) return this.finish(s === 'p' ? 'a' : 'p', '牌庫已抽乾（Deck Out）');
+    if (s === 'p') {
+      this.G.ph = 'main'; this.busy = false; this.G.tm = 60;
+      this.log(`T${this.G.t} 你的回合`, 'p');
+      this.draw('p', 1, 1);
+      Clock.turn(() => {
+        if (this.G.ph !== 'main' || this.busy) return;
+        this.G.tm--;
+        V.syncTimer();
+        if (this.G.tm <= 0) this.endCheck('p');
+      });
+    } else {
+      this.G.ph = 'ai'; this.busy = true;
+      this.log(`T${this.G.t} AI 回合`, 'a');
+      this.draw('a', 1); V.render();
+      this.runAI();
+    }
+  },
+  async useStadium(remote = false) {
+    if (!remote && (this.busy || this.G.ph !== 'main' || !this.G.sta || this.G.q.staU)) return;
+    this.busy = true; this.G.q.staU = 1; this.bonus();
+    if (!remote) this.emit('useStadium', {});
+    const w = await V.coin(`手動發動競技場「${this.G.sta}」`, false);
+    if (w) {
+      const ms = this.G.p.dk.map((o, di) => ({ o, di })).filter(x => DB[x.o.id]?.cat === 'pokemon');
+      const uniq = [...new Map(ms.map(x => [x.o.id, x])).values()];
+      if (uniq.length) {
+        const res = await V.pick({ title: '桌台市正面：選擇 1 隻寶可夢', items: uniq.map(x => ({ o: x.o, val: x.di })), need: 1 });
+        if (res?.length) {
+          const g = this.G.p.dk.splice(res[0], 1)[0];
+          this.G.p.hand.push(g);
+          this.G.p.dk = this.shuf(this.G.p.dk);
+          this.log(`桌台市正面：檢索「${DB[g.id].n}」`, 'p');
+          V.render(); V.flyNewHand(1, V.pileEl('p'), 0);
+        }
+      } else this.log('桌台市正面：牌庫無寶可夢', 'p');
+    } else this.log('桌台市：反面', 'p');
+    this.busy = false; V.render();
+  },
+
+  async execDrop(idx, tk, pt, remote = false) {
+    if (this.busy && !remote) return;
+    const g = this.G, p = g.p, o = p.hand[idx], c = o && DB[o.id];
+    if (!c) return;
+    if (!remote) this.emit('execDrop', { idx, tk });
+    if (g.ph === 'setup') {
+      p.hand.splice(idx, 1);
+      if (tk === 'p-act') p.act = this.mon(o, 0);
+      else p.ben[+tk.split('-')[2]] = this.mon(o, 0);
+      V.render(); FX.slap(V.slotEl(tk));
+      return;
+    }
+    this.busy = true;
+    const healTag = Number(getTag(c, 'heal') || 0);
+    const drawTag = Number(getTag(c, 'draw') || 0);
+    const shufDrawTag = Number(getTag(c, 'shuffle_draw') || 0);
+
+    if (c.cat === 'pokemon' && c.st === 0) {
+      const bi = +tk.split('-')[2];
+      p.hand.splice(idx, 1);
+      p.ben[bi] = this.mon(o, g.t);
+      this.bonus();
+      this.log(`放置「${c.n}」至備戰 #${bi + 1}`, 'p');
+      V.render(); FX.slap(V.slotEl(tk));
+    } else if (c.cat === 'energy') {
+      const m = this.byKey(tk);
+      p.hand.splice(idx, 1); m.en.push(o); g.q.en = 1;
+      this.bonus();
+      this.log(`填附 ${c.n} 至「${DB[m.id].n}」`, 'p');
+      V.render(); await FX.bezierEnergy(pt, V.slotEl(tk), c.type); V.render();
+    } else if (c.cat === 'pokemon' && c.st > 0) {
+      const m = this.byKey(tk);
+      p.hand.splice(idx, 1); this.bonus();
+      this.doEvo('p', m, o, tk);
+    } else if (c.id === 'rare_candy' || getTag(c, 'rare_candy')) {
+      const m = this.byKey(tk), s2i = this.candyS2(m);
+      if (s2i >= 0) {
+        const s2 = p.hand[s2i];
+        p.hand = p.hand.filter(x => x.u !== o.u && x.u !== s2.u);
+        p.dis.push(o); this.bonus(); FX.cast(c, pt);
+        this.doEvo('p', m, s2, tk);
+      }
+    } else if (c.id === 'potion' || healTag > 0) {
+      const amt = healTag || 30;
+      const m = this.byKey(tk);
+      p.hand.splice(idx, 1); p.dis.push(o);
+      m.dmg = Math.max(0, m.dmg - amt);
+      this.bonus(); FX.cast(c, pt); FX.pop(V.slotEl(tk), `+${amt}`, 'heal');
+      this.log(`${c.n}回復「${DB[m.id].n}」${amt}`, 'p');
+      V.render();
+    } else if (c.sub === 'tool') {
+      const m = this.byKey(tk);
+      p.hand.splice(idx, 1); m.tool = o;
+      this.bonus(); FX.cast(c, pt); FX.slap(V.slotEl(tk));
+      this.log(`裝備 ${c.n} 至「${DB[m.id].n}」`, 'p');
+      V.render();
+    } else if (c.id === 'switch_c' || c.id === 'boss' || getTag(c, 'switch')) {
+      const isBoss = c.id === 'boss' || getTag(c, 'switch') === 'opp';
+      const bi = +tk.split('-')[2], ts = isBoss ? 'a' : 'p', t = g[ts];
+      const elA = V.slotEl(ts + '-act'), elB = V.slotEl(`${ts}-ben-${bi}`);
+      const rA = elA?.getBoundingClientRect(), rB = elB?.getBoundingClientRect();
+      p.hand.splice(idx, 1); p.dis.push(o); if (isBoss) g.q.sup = 1;
+      const nw = t.ben[bi]; t.act.cond = null; t.ben[bi] = t.act; t.act = nw;
+      this.bonus(); FX.cast(c, pt); V.render();
+      FX.crossSlide(V.slotEl(ts + '-act'), V.slotEl(`${ts}-ben-${bi}`), rA, rB);
+      this.log(`「${c.n}」換上「${DB[nw.id].n}」`, 'p');
+    } else if (c.id === 'ultra_ball' || getTag(c, 'discard') === '2') {
+      await this.ultraBall(idx, pt);
+    } else if (c.sub === 'stadium') {
+      p.hand.splice(idx, 1); g.sta = c.n; g.q.sta = 1;
+      this.bonus(); FX.cast(c, pt); V.toast(`競技場「${c.n}」進場`);
+      this.log(`放置競技場「${c.n}」`, 'p');
+      V.render();
+    } else if (c.id === 'research' || getTag(c, 'discard_hand')) {
+      const n = drawTag || 7;
+      p.hand.splice(idx, 1); p.dis.push(o, ...p.hand); p.hand = [];
+      if (c.sub === 'supporter') g.q.sup = 1;
+      this.bonus(); FX.cast(c, pt);
+      this.log(`${c.n}：棄牌抽 ${n} 張（不洗牌）`, 'p');
+      this.draw('p', n, 1);
+    } else if (c.id === 'iono' || getTag(c, 'tuck_draw') === 'prize') {
+      p.hand.splice(idx, 1); p.dis.push(o); g.q.sup = 1;
+      ['p', 'a'].forEach(k => {
+        const pl = g[k];
+        pl.dk.push(...this.shuf(pl.hand)); // Bottom tuck
+        pl.hand = [];
+        this.draw(k, pl.prz.length, k === 'p');
+      });
+      this.bonus(); FX.cast(c, pt);
+      this.log('奇樹：手牌洗勻放牌庫底再抽', 'p');
+      V.render();
+    } else if (c.id === 'judge' || shufDrawTag > 0) {
+      const n = shufDrawTag || 4;
+      p.hand.splice(idx, 1); p.dis.push(o);
+      if (c.sub === 'supporter') g.q.sup = 1;
+      ['p', 'a'].forEach(k => {
+        const pl = g[k];
+        pl.dk.push(...pl.hand); pl.hand = [];
+        pl.dk = this.shuf(pl.dk);
+        this.draw(k, n, k === 'p');
+      });
+      this.bonus(); FX.cast(c, pt);
+      this.log(`${c.n}：雙方重洗牌庫抽 ${n} 張`, 'p');
+      V.render();
+    } else if (drawTag > 0) {
+      p.hand.splice(idx, 1); p.dis.push(o);
+      if (c.sub === 'supporter') g.q.sup = 1;
+      this.bonus(); FX.cast(c, pt);
+      this.log(`${c.n}：抽 ${drawTag} 張`, 'p');
+      this.draw('p', drawTag, 1);
+    }
+    this.busy = false; V.render();
+  },
+  async ultraBall(ui, pt) {
+    const p = this.G.p, ot = p.hand.map((o, i) => ({ o, val: i })).filter(x => x.val !== ui);
+    const dis = ot.length === 2 ? ot.map(x => x.val) : await V.pick({ title: '高級球：選擇棄置 2 張手牌', items: ot, need: 2, cancel: 1 });
+    if (!dis) return;
+    const rs = new Set([ui, ...dis]);
+    p.hand.forEach((o, i) => { if (rs.has(i)) p.dis.push(o); });
+    p.hand = p.hand.filter((_, i) => !rs.has(i));
+    this.bonus(); FX.cast(DB.ultra_ball, pt);
+    const ms = p.dk.map((o, di) => ({ o, val: di })).filter(x => DB[x.o.id]?.cat === 'pokemon');
+    const uniq = [...new Map(ms.map(x => [x.o.id, x])).values()];
+    if (!uniq.length) { p.dk = this.shuf(p.dk); this.log('高級球：牌庫無寶可夢（已重洗）', 'p'); return; }
+    const res = await V.pick({ title: '高級球：選擇 1 隻寶可夢加入手牌', items: uniq, need: 1 });
+    if (res?.length) {
+      const g = p.dk.splice(res[0], 1)[0];
+      p.hand.push(g); p.dk = this.shuf(p.dk);
+      this.log(`高級球檢索「${DB[g.id].n}」（已重洗）`, 'p');
+      V.render(); V.flyNewHand(1, V.pileEl('p'), 0);
+    }
+  },
+  doEvo(s, m, o, k) {
+    m.stack.push(o); m.id = o.id; m.cond = null; m.t = this.G.t;
+    V.render(); FX.evoFlash(V.slotEl(k));
+    this.log(`${s === 'p' ? '你' : 'AI'}進化「${DB[o.id].n}」`, s);
+    if (DB[o.id]?.onEvo === 'infernal') {
+      let n = 0, dk = this.G[s].dk;
+      for (let i = dk.length - 1; i >= 0 && n < 2; i--) {
+        if (dk[i].id === 'e_fire') { m.en.push(dk.splice(i, 1)[0]); n++; }
+      }
+      this.G[s].dk = this.shuf(dk);
+      if (n) { this.log(`煉獄支配填附 ${n} 火能（已洗牌）`, s); V.render(); }
+    }
+  },
+
+  async attack(s, ai, remote = false) {
+    if (s === 'p' && this.busy && !remote) return;
+    const opp = s === 'p' ? 'a' : 'p', att = this.G[s].act, def = this.G[opp].act;
+    if (!att || !def || (this.G.t === 1 && s === this.G.f) || att.cond === 'paralyzed') return;
+    const ac = DB[att.id], dc = DB[def.id], atk = ac.atks[ai];
+    if (!atk || !this.canPay(att.en, atk.c)) return;
+    this.busy = true;
+    if (s === 'p') { this.bonus(); if (!remote) this.emit('attack', { ai }); }
+
+    let dis = [];
+    if (atk.disE) {
+      const types = this.enTypes(att);
+      if (s === 'p' && att.en.length > atk.disE && new Set(types).size > 1) {
+        dis = await V.ePick(att, atk.disE, '選擇棄置能量');
+        if (!dis) { this.busy = false; return; }
+      } else dis = Array.from({ length: Math.min(atk.disE, att.en.length) }, (_, k) => k);
+    }
+    let al = null;
+    const occ = this.benOcc(opp);
+    if (atk.spread && occ.length) {
+      if (s === 'p') al = await V.spreadPick(atk.spread);
+      else {
+        al = Array(5).fill(0); let rem = atk.spread;
+        occ.map(x => ({ i: x.i, r: this.mHp(x.m) - x.m.dmg })).sort((x, y) => x.r - y.r).forEach(o => {
+          const tk = Math.min(rem, Math.ceil(o.r / 10) * 10);
+          al[o.i] = tk; rem -= tk;
+        });
+        if (rem > 0) al[occ[0].i] += rem;
+      }
+    }
+
+    let dmg = atk.d + this.dmgBonus(att) + (atk.ps ? (6 - this.G[opp].prz.length) * atk.ps : 0);
+    const wk = dc.weak === ac.type;
+    if (wk) dmg *= 2;
+    def.dmg += dmg; if (s === 'p') this.G.dmg += dmg;
+    [...dis].sort((a, b) => b - a).forEach(k => this.G[s].dis.push(att.en.splice(k, 1)[0]));
+    if (atk.rec) att.dmg += atk.rec;
+    if (atk.cond) def.cond = atk.cond;
+    if (al) al.forEach((v, i) => { if (v > 0 && this.G[opp].ben[i]) { this.G[opp].ben[i].dmg += v; if (s === 'p') this.G.dmg += v; } });
+    this.log(`${s === 'p' ? '你' : 'AI'}【${atk.n}】${dmg}${wk ? ' 弱點' : ''}`, s);
+
+    await FX.lunge(V.slotEl(s + '-act'), V.slotEl(opp + '-act'), `-${dmg}${wk ? ' ×2' : ''}`, wk);
+    if (atk.rec) FX.pop(V.slotEl(s + '-act'), `-${atk.rec}`, 'weak');
+    if (al) al.forEach((v, i) => { if (v > 0) FX.pop(V.slotEl(`${opp}-ben-${i}`), `-${v}`); });
+    V.render();
+    await this.checkKO();
+    if (this.G.ph !== 'over') await this.endCheck(s);
+  },
+
+  async checkKO() {
+    if (this.G.ph === 'over') return;
+    const pPrizeIdx = [];
+    ['p', 'a'].forEach(s => {
+      const opp = s === 'p' ? 'a' : 'p', me = this.G[s], op = this.G[opp];
+      const ko = (m, k) => {
+        const el = V.slotEl(k);
+        if (el) { const r = el.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, '#f43f5e', 12); }
+        const c = DB[m.id], pr = c.ex ? 2 : 1;
+        me.dis.push(...m.stack, ...m.en, ...(m.tool ? [m.tool] : []));
+        this.log(`「${c.n}」氣絕！抽 ${pr} 獎賞`, 'k');
+        for (let i = 0; i < pr; i++) if (op.prz.length) {
+          if (opp === 'p') pPrizeIdx.push(op.prz.length - 1);
+          op.hand.push(op.prz.pop());
+        }
+      };
+      if (me.act && me.act.dmg >= this.mHp(me.act)) { ko(me.act, s + '-act'); me.act = null; }
+      for (let i = 0; i < 5; i++) if (me.ben[i] && me.ben[i].dmg >= this.mHp(me.ben[i])) { ko(me.ben[i], `${s}-ben-${i}`); me.ben[i] = null; }
+    });
+    V.render();
+    if (pPrizeIdx.length) {
+      const hs = $('p-hand').children;
+      pPrizeIdx.forEach((pz, i) => FX.fly(V.prizeEl('p', pz), hs[hs.length - pPrizeIdx.length + i], 1, i * 80));
+      await this.wait(420);
+    }
+    const pOcc = this.benOcc('p'), aOcc = this.benOcc('a');
+    const pw = !this.G.p.prz.length || (!this.G.a.act && !aOcc.length);
+    const aw = !this.G.a.prz.length || (!this.G.p.act && !pOcc.length);
+    if (pw) return this.finish('p', aw ? '雙殺優先獲勝！' : '奪取全部獎賞或對手無怪！');
+    if (aw) return this.finish('a', '對手達成獲勝條件');
+    if (!this.G.a.act && aOcc.length) {
+      aOcc.sort((x, y) => y.m.en.length - x.m.en.length);
+      this.G.a.act = aOcc[0].m; this.G.a.ben[aOcc[0].i] = null;
+    }
+    if (!this.G.p.act && pOcc.length) {
+      let bi = pOcc[0].i;
+      if (pOcc.length > 1) {
+        const res = await V.pick({ title: '選擇補位寶可夢', items: pOcc.map(({ m, i }) => ({ o: m, sub: `${this.mHp(m) - m.dmg}/${this.mHp(m)}`, val: i })), need: 1, sec: 20 });
+        bi = res[0];
+      }
+      const rB = V.slotEl(`p-ben-${bi}`)?.getBoundingClientRect();
+      this.G.p.act = this.G.p.ben[bi]; this.G.p.ben[bi] = null;
+      V.render(); FX.crossSlide(V.slotEl('p-act'), null, null, rB);
+    }
+    V.render();
+  },
+  async endCheck(s, remote = false) {
+    V.cleanDrag();
+    if (s === 'p' && !remote) this.emit('endTurn', {});
+    const m = this.G[s].act;
+    if (m && m.cond === 'paralyzed') m.cond = null;
+    await this.checkKO();
+    if (this.G.ph !== 'over') this.nextTurn(s === 'p' ? 'a' : 'p');
+  },
+  async retreat(remote = false) {
+    if (this.busy && !remote) return;
+    const p = this.G.p, pOcc = this.benOcc('p');
+    if (this.G.q.ret || !p.act || p.act.cond === 'paralyzed' || !pOcc.length) return;
+    const cost = DB[p.act.id].ret;
+    if (p.act.en.length < cost) return V.toast(`需棄置 ${cost} 張能量`);
+    this.busy = true;
+    let dis = [];
+    if (cost > 0) {
+      const types = this.enTypes(p.act);
+      if (p.act.en.length > cost && new Set(types).size > 1) {
+        dis = await V.ePick(p.act, cost, '撤退：選擇棄置能量');
+        if (!dis) { this.busy = false; return; }
+      } else dis = Array.from({ length: cost }, (_, k) => k);
+    }
+    let bi = pOcc[0].i;
+    if (pOcc.length > 1) {
+      const res = await V.pick({ title: '撤退：選擇上場寶可夢', items: pOcc.map(({ m, i }) => ({ o: m, sub: `${this.mHp(m) - m.dmg}/${this.mHp(m)}`, val: i })), need: 1, cancel: 1 });
+      if (!res) { this.busy = false; return; }
+      bi = res[0];
+    }
+    if (!remote) this.emit('retreat', { dis, bi });
+    const rA = V.slotEl('p-act')?.getBoundingClientRect(), rB = V.slotEl(`p-ben-${bi}`)?.getBoundingClientRect();
+    [...dis].sort((a, b) => b - a).forEach(k => p.dis.push(p.act.en.splice(k, 1)[0]));
+    p.act.cond = null; const nw = p.ben[bi]; p.ben[bi] = p.act; p.act = nw;
+    this.G.q.ret = 1; this.bonus();
+    this.busy = false; V.render();
+    FX.crossSlide(V.slotEl('p-act'), V.slotEl(`p-ben-${bi}`), rA, rB);
+    this.log(`撤退換上「${DB[nw.id].n}」`, 'p');
+  },
+  async sb(act, val) {
+    if (this.G.ph === 'over') return;
+    if (act === 'dA' && this.G.a.act) this.G.a.act.dmg += val;
+    if (act === 'dP' && this.G.p.act) this.G.p.act.dmg += val;
+    if (act === 'dr') this.draw('p', val, 1);
+    await this.checkKO(); V.render();
+  },
+  finish(w, rs) {
+    Clock.clear(); V.cleanDrag(); this.G.ph = 'over'; this.busy = false;
+    const ok = w === 'p', dk = S.d.decks.find(x => x.id === this.G.pd.id);
+    if (ok) { S.d.w++; if (dk) dk.w = (dk.w || 0) + 1; } else { S.d.l++; if (dk) dk.l = (dk.l || 0) + 1; }
+    S.d.hist.unshift({ w: ok, dk: this.G.pd.n, t: this.G.t, d: this.G.dmg });
+    if (S.d.hist.length > 12) S.d.hist.pop();
+    S.save();
+    if (typeof this.onProfileDirty === 'function') this.onProfileDirty();
+    V.render();
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    V.modal(`<div style="text-align:center"><h2 style="font-size:21px;color:${ok ? 'var(--gold)' : '#fda4af'}">${ok ? '對戰勝利！' : '對戰落敗'}</h2><div style="font-size:12px;color:var(--tx2);margin-top:3px">${esc(rs)}</div></div><div class="col" style="background:var(--s2);padding:9px;border-radius:8px;font-size:12px"><div class="btw"><span>回合 / 累計傷害</span><strong class="mono">${this.G.t} 回 / ${this.G.dmg} 傷</strong></div><div class="btw"><span>總勝率</span><strong class="mono">${S.wr(S.d.w, S.d.l)} (${S.d.w}勝${S.d.l}負)</strong></div><div class="btw"><span>${esc(this.G.pd.n)}</span><strong class="mono" style="color:#6ee7b7">${dk ? S.wr(dk.w || 0, dk.l || 0) : '0%'}</strong></div></div><div class="g2"><button class="btn btn-p" data-a="rematch">再嚟一鋪</button><button class="btn" data-a="toLobby">離開回大廳</button></div>`, 1);
+  },
+  async runAI() {
+    const g = this.G, a = g.a, lv = g.lv || 'smart';
+    await this.wait(360); if (g.ph !== 'ai') return;
+    /* 1. Bench basics */
+    for (let i = a.hand.length - 1; i >= 0; i--) {
+      const sl = a.ben.findIndex(x => !x); if (sl < 0) break;
+      if (DB[a.hand[i].id]?.st === 0) {
+        a.ben[sl] = this.mon(a.hand.splice(i, 1)[0], g.t);
+        V.render(); FX.slap(V.slotEl(`a-ben-${sl}`)); await this.wait(200);
+      }
+    }
+    /* 2. Evolution (Standard & Master) */
+    if (lv !== 'easy' && g.t > 2) {
+      for (const x of this.mons('a')) {
+        if (!this.canEvo(x.m)) continue;
+        const ei = a.hand.findIndex(h => DB[h.id]?.from === DB[x.m.id].n);
+        if (ei >= 0) { this.doEvo('a', x.m, a.hand.splice(ei, 1)[0], x.k); await this.wait(260); }
+      }
+    }
+    /* 3. Master: Potion on damaged active */
+    if (lv === 'hard' && a.act && a.act.dmg >= 30) {
+      const pi = a.hand.findIndex(h => h.id === 'potion');
+      if (pi >= 0) {
+        const o = a.hand.splice(pi, 1)[0]; a.dis.push(o); a.act.dmg = Math.max(0, a.act.dmg - 30);
+        FX.cast(DB.potion, { x: innerWidth / 2, y: 24 });
+        FX.pop(V.slotEl('a-act'), '+30', 'heal');
+        this.log('[AI] 傷藥回復 30', 'a'); V.render(); await this.wait(260);
+      }
+    }
+    /* 4. Attach energy */
+    const ei = a.hand.findIndex(h => DB[h.id]?.cat === 'energy');
+    if (ei >= 0 && a.act && !g.q.en) {
+      const o = a.hand.splice(ei, 1)[0]; a.act.en.push(o); g.q.en = 1;
+      this.log('[AI] 填附能量', 'a');
+      await FX.bezierEnergy({ x: innerWidth / 2, y: 18 }, V.slotEl('a-act'), DB[o.id].type);
+      V.render();
+    }
+    /* 5. Professor's Research when low hand */
+    if (lv !== 'easy' && a.hand.length <= 3 && !g.q.sup && !(g.t === 1 && g.f === 'a')) {
+      const ri = a.hand.findIndex(h => h.id === 'research');
+      if (ri >= 0) {
+        const u = a.hand.splice(ri, 1)[0]; a.dis.push(u, ...a.hand); a.hand = [];
+        g.q.sup = 1; this.draw('a', 7);
+        FX.cast(DB.research, { x: innerWidth / 2, y: 36 });
+        this.log('[AI] 博士的研究', 'a'); V.render(); await this.wait(320);
+      }
+    }
+    /* 6. Attack evaluation (Easy: first affordable | Smart/Master: lethal & max damage) */
+    if (a.act && g.p.act && !(g.t === 1 && g.f === 'a') && a.act.cond !== 'paralyzed') {
+      const ac = DB[a.act.id], dc = DB[g.p.act.id], rem = this.mHp(g.p.act) - g.p.act.dmg;
+      let bi = -1, bs = -1;
+      (ac.atks || []).forEach((k, i) => {
+        if (!this.canPay(a.act.en, k.c)) return;
+        let dmg = k.d + this.dmgBonus(a.act) + (k.ps ? (6 - g.p.prz.length) * k.ps : 0);
+        if (dc.weak === ac.type) dmg *= 2;
+        const sc = lv === 'easy' ? 1 : (dmg >= rem ? 10000 + dmg : dmg + (k.spread || 0) - (k.disE || 0) * 15);
+        if (sc > bs) { bs = sc; bi = i; }
+      });
+      if (bi >= 0) return this.attack('a', bi);
+    }
+    this.log('[AI] 結束回合', 'a');
+    await this.endCheck('a');
+  }
+};

@@ -1,0 +1,13 @@
+# Bulk generated card assets & databases (keep out of git/AI context)
+/assets/arts/**
+/data/cards_*.json
+!data/cards_G.json
+
+# OS / Python / IDE noise
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+*.log

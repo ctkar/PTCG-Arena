@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-HK" data-theme="vibrant">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="theme-color" content="#1d4ed8"/>
+<title>PTCG ARENA — 繁中對戰模擬器 PWA</title>
+<link rel="manifest" href="manifest.json"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&family=JetBrains+Mono:wght@700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="css/app.css"/>
+</head>
+<body>
+<div id="p-hint"><strong style="font-size:16px;color:var(--gold)">請將手機橫向旋轉</strong><button class="btn btn-p" data-a="noPh">繼續預覽</button></div>
+<div id="toasts"></div><div id="fx"></div><div id="pop"></div>
+
+<section id="v-login" class="view on">
+  <div class="glass" style="width:100%;max-width:356px;align-items:center;text-align:center;padding:20px 18px;gap:11px">
+    <div id="lg-ico" style="width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#2563eb,#1e3a8a);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,.4)"></div>
+    <div>
+      <h1 style="font-size:20px;font-weight:900">PTCG ARENA <span style="color:var(--gold)">v12</span></h1>
+      <div style="font-size:11px;color:var(--tx3);margin-top:2px">G-H 繁中對戰模擬器 · Zero-Build PWA</div>
+    </div>
+    <input id="in-nick" style="width:100%;text-align:center;font-weight:800" placeholder="訓練家名稱" value="訓練家"/>
+    <button class="btn" style="width:100%;min-height:42px;font-size:13px;background:#fff;color:#0f172a;border-color:#e2e8f0;font-weight:900;gap:8px" data-a="login">
+      <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.3 14.2c-.2-.7-.4-1.5-.4-2.2s.1-1.5.4-2.2V6.7H1.3C.5 8.3 0 10.1 0 12s.5 3.7 1.3 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.7l4 3.1c.9-2.9 3.6-5 6.7-5z"/></svg>
+      <span id="lg-btn-txt">使用 Google 帳號登入</span>
+    </button>
+    <div id="lg-mode-tag" style="font-size:10px;color:var(--tx3)"></div>
+    <div class="g2" style="width:100%"><button class="btn" data-a="exp">匯出備份</button><button class="btn" data-a="imp">還原備份</button></div>
+  </div>
+</section>
+
+<section id="v-lobby" class="view">
+  <header class="topbar">
+    <div class="row"><span id="lb-ico"></span><strong>PTCG ARENA <span style="color:var(--gold)">v12</span></strong><span class="badge b-ok" id="lb-u"></span><span class="badge mono" id="lb-wr"></span></div>
+    <div class="row">
+      <button class="btn btn-warn" style="min-height:28px;padding:3px 8px;display:none" id="b-admin" data-a="adminOpen">Admin 卡庫管理</button>
+      <button class="btn" style="min-height:28px;padding:3px 8px" id="b-thm" data-a="thm">活力彩藍</button>
+      <button class="btn" style="min-height:28px;padding:3px 8px" id="b-mode" data-a="mode">電腦版</button>
+      <button class="btn" style="min-height:28px;padding:3px 8px" data-a="logout">切換帳號</button>
+    </div>
+  </header>
+  <main class="lobby-wrap">
+    <div class="col" style="gap:11px">
+      <div class="glass" style="border-color:rgba(250,204,21,.45)">
+        <div class="btw"><strong style="color:var(--gold)">6 獎賞標準對戰</strong><span class="badge mono" id="lb-wl"></span></div>
+        <div class="g2">
+          <div><div style="font-size:10.5px;color:var(--tx2);margin-bottom:2px">對手 AI 牌組</div><select id="sel-ai" style="width:100%"></select></div>
+          <div><div style="font-size:10.5px;color:var(--tx2);margin-bottom:2px">AI 策略（本地 $0 引擎）</div><select id="sel-lv" style="width:100%"><option value="easy">新手</option><option value="smart" selected>標準</option><option value="hard">大師</option></select></div>
+        </div>
+        <button class="btn btn-p" style="min-height:42px;font-size:13.5px" data-a="start">開始 AI 策略對戰</button>
+        <div class="g2"><button class="btn" data-a="friend">Friend 4位房號</button><button class="btn" data-a="openB" data-v="act">編輯出戰牌組</button></div>
+      </div>
+      <div class="glass" style="flex:1">
+        <div class="btw"><strong>G-H 代精選閃卡</strong><span class="badge b-ok">點擊檢視</span></div>
+        <div class="sc-grid" id="lb-sc"></div>
+        <div style="border-top:1px solid var(--bd);padding-top:7px"><div style="font-size:10.5px;font-weight:800;color:var(--tx2);margin-bottom:4px">最近戰績</div><div id="lb-hist" class="col" style="gap:3px;font-size:11px"></div></div>
+      </div>
+    </div>
+    <div class="glass">
+      <div class="btw"><strong>我的牌組與個別勝率</strong><button class="btn btn-p" style="min-height:30px" data-a="openB" data-v="">+ 新增牌組</button></div>
+      <div id="lb-dks" class="col" style="gap:8px;flex:1;overflow-y:auto"></div>
+    </div>
+  </main>
+</section>
+
+<section id="v-builder" class="view">
+  <header class="topbar">
+    <div class="row" style="overflow-x:auto">
+      <button class="btn" style="min-height:30px" data-a="show" data-v="lobby">返回</button>
+      <input id="b-name" style="width:144px;font-weight:800;padding:4px 8px"/>
+      <span class="badge mono" id="b-cnt">0/60</span><span class="badge" id="b-leg"></span>
+    </div>
+    <div class="row">
+      <button class="btn" style="min-height:30px" id="b-undo" data-a="undoB">復原</button>
+      <button class="btn" style="min-height:30px" data-a="fillB">補滿 60</button>
+      <button class="btn btn-p" style="min-height:30px" data-a="saveB">儲存</button>
+    </div>
+  </header>
+  <div id="b-al" style="display:none;padding:6px 12px;font-size:11px;font-weight:800;border-bottom:1px solid var(--bd)"></div>
+  <div class="b-body">
+    <div class="col" style="min-height:0;overflow:hidden">
+      <div class="row" style="flex-wrap:wrap"><input id="b-q" style="width:130px;padding:4px 8px;font-size:11px" placeholder="搜尋卡名..."/><div class="row" style="flex-wrap:wrap;gap:4px" id="b-flt"></div></div>
+      <div class="lib-grid" id="b-lib"></div>
+    </div>
+    <aside class="glass" style="padding:9px;min-height:0;overflow:hidden">
+      <div id="b-det" style="background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:7px;font-size:10.5px;color:var(--tx2)">點擊左側卡牌檢視詳情或設定自訂卡圖 URL</div>
+      <div id="b-lst" class="col" style="flex:1;min-height:0;overflow-y:auto;gap:4px"></div>
+    </aside>
+  </div>
+</section>
+
+<section id="v-battle" class="view">
+  <div class="arena-wrap" id="ar-root">
+    <div class="m-hud">
+      <div class="row" style="gap:4px">
+        <span class="badge mono" id="mh-t">T0</span>
+        <span class="mono" style="font-size:11px;color:var(--gold);font-weight:900" id="mh-tm">60s</span>
+        <span class="badge mono" id="mh-pr">6:6</span>
+        <span class="badge mono" id="mh-dk">60</span>
+        <button class="btn" style="min-height:24px;padding:1px 6px;font-size:9.5px;display:none" id="mh-sta" data-a="sta"></button>
+        <button class="btn" style="min-height:24px;padding:1px 6px;font-size:9.5px" data-a="disView" data-v="p">棄牌</button>
+      </div>
+      <div class="row" style="gap:4px">
+        <button class="btn btn-p" style="min-height:26px;padding:2px 8px;font-size:10px;display:none" id="mh-set" data-a="confirm">確認開局</button>
+        <button class="btn" style="min-height:26px;padding:2px 6px;font-size:10px" data-a="mode">電腦版</button>
+        <button class="btn btn-p" style="min-height:26px;padding:2px 8px;font-size:10px" id="mh-end" data-a="end">結束回合</button>
+        <button class="btn btn-err" style="min-height:26px;padding:2px 6px;font-size:10px" data-a="surr">投降</button>
+      </div>
+    </div>
+    <div class="arena-grid">
+      <aside class="prize-rail">
+        <div class="col" style="align-items:center;gap:3px"><div class="row" style="font-size:10px;font-weight:900">敵獎 <span class="mono" style="color:var(--gold);font-size:13px" id="a-pn">6</span></div><div class="pgrid" id="a-pg"></div></div>
+        <div class="mono" style="font-size:8.5px;color:var(--gold);letter-spacing:1.5px">6 PRIZE</div>
+        <div class="col" style="align-items:center;gap:3px"><div class="pgrid" id="p-pg"></div><div class="row" style="font-size:10px;font-weight:900">我獎 <span class="mono" style="color:var(--gold);font-size:13px" id="p-pn">6</span></div></div>
+      </aside>
+      <main class="playmat" id="playmat">
+        <div class="mat-bg" aria-hidden="true">
+          <div class="mat-line"></div>
+          <div class="mat-ball"><img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Pok%C3%A9_Ball_icon.svg" alt="" onerror="this.dataset.fb='1'"/></div>
+        </div>
+        <div id="cast-zone">拖放至此發動</div>
+        <div id="r-aben"></div>
+        <div id="mid-l">
+          <div class="sta-dock" id="sta-dock" data-a="sta"></div>
+          <div id="box-set"></div>
+        </div>
+        <div id="s-aact"></div>
+        <div id="mid-ra">
+          <div class="glass" style="padding:5px 8px;gap:4px" id="box-tm"></div>
+          <div class="pile-box" id="pile-a"></div>
+        </div>
+        <div id="s-pact"></div>
+        <div id="mid-rp"><div class="pile-box" id="pile-p"></div></div>
+        <div id="r-pben"></div>
+        <div id="hand-dock"><div class="hand-strip" id="p-hand"></div></div>
+        <div id="act-dock"></div>
+      </main>
+      <aside class="right-rail">
+        <div class="btw" style="flex-shrink:0"><strong style="font-size:11px;color:var(--gold)">戰術控制</strong><button class="btn" style="min-height:24px;padding:2px 6px;font-size:10px" data-a="mode">手機版</button></div>
+        <div class="g2" id="r-q" style="flex-shrink:0"></div>
+        <div class="rlog" id="r-log"></div>
+        <div class="col" style="flex-shrink:0;gap:4px;padding-top:4px;border-top:1px solid var(--bd)">
+          <button class="btn btn-p" style="min-height:36px;width:100%" id="btn-end" data-a="end">結束回合</button>
+          <div class="g2"><button class="btn" style="min-height:30px;padding:2px;font-size:10.5px" data-a="sbOpen">沙盒</button><button class="btn btn-err" style="min-height:30px;padding:2px;font-size:10.5px" data-a="surr">投降</button></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+<div id="modal" class="modal"><div class="mbox" id="mbox"></div></div>
+
+<script type="module" src="js/view.js"></script>
+<script>if('serviceWorker' in navigator && location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}</script>
+</body>
+</html>
