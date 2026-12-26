@@ -45,15 +45,15 @@ export const DB = {};
   ['dreepy', 885, '多龍梅西亞', 0, '', 'dragapult', 0, 'psychic', 70, 'H', 'psychic', 1, [['小咬', ['psychic'], 20, '基礎超能攻擊']]],
   ['drakloak', 886, '多龍奇', 1, '多龍梅西亞', 'dragapult', 0, 'psychic', 90, 'H', 'psychic', 1, [['龍頭衝撞', ['fire', 'psychic'], 70, '雙屬性衝撞']]],
   ['dragapult', 887, '多龍巴魯托 ex', 2, '多龍奇', 'dragapult', 1, 'psychic', 320, 'H', 'psychic', 1, [['噴射頭錘', ['colorless'], 70, '1 能快攻'], ['幻影俯衝', ['fire', 'psychic'], 200, '自由分配 60 點後場傷害', { spread: 60 }]]],
-  ['charmander', 4, '小火龍', 0, '', 'charizard', 0, 'fire', 70, 'G', 'lightning', 1, [['火苗', ['fire'], 20, '基礎火焰攻擊']]],
-  ['charmeleon', 5, '火恐龍', 1, '小火龍', 'charizard', 0, 'fire', 100, 'G', 'lightning', 2, [['火焰爪', ['fire', 'fire'], 60, '高溫利爪']]],
+  ['charmander', 4, '小火龍', 0, '', 'charizard', 0, 'fire', 70, 'G', 'lightning', 1, [['火苗', ['fire'], 20, '基礎火焰攻擊'], ['高溫衝撞', ['fire', 'colorless'], 30, '自身受 10 點反傷', { rec: 10 }]]],
+  ['charmeleon', 5, '火恐龍', 1, '小火龍', 'charizard', 0, 'fire', 100, 'G', 'lightning', 2, [['火焰爪', ['fire', 'fire'], 60, '高溫利爪'], ['高溫衝撞', ['fire', 'fire', 'colorless'], 70, '自身受 20 點反傷', { rec: 20 }]]],
   ['charizard', 6, '噴火龍 ex', 2, '火恐龍', 'charizard', 1, 'fire', 330, 'G', 'lightning', 2, [['燃燒黑暗', ['fire', 'fire'], 180, '對手每拿 1 獎賞 +30', { ps: 30 }]], 'infernal', '特性【煉獄支配】：進化時從牌庫填附 2 張火能量並洗牌'],
   ['moltres', 146, '火焰鳥', 0, '', '', 0, 'fire', 120, 'G', 'lightning', 1, [['烈焰俯衝', ['fire', 'colorless'], 120, '選擇棄置 1 張能量', { disE: 1 }], ['紅蓮風暴', ['fire', 'fire', 'colorless'], 220, '反傷 30 並棄置 2 張能量', { rec: 30, disE: 2 }]]],
-  ['miraidon', 1008, '密勒頓 ex', 0, '', '', 1, 'lightning', 220, 'G', 'psychic', 1, [['光子爆裂', ['lightning', 'lightning', 'colorless'], 220, 'G代雷系 220 爆發']]],
-  ['pikachu', 25, '皮卡丘 ex', 0, '', '', 1, 'lightning', 200, 'G', 'psychic', 1, [['電光一閃', ['lightning'], 40, '1 能快攻'], ['雷電狂潮', ['lightning', 'lightning', 'colorless'], 200, '選擇棄置 2 張能量', { disE: 2 }]]],
-  ['zapdos', 145, '閃電鳥', 0, '', '', 0, 'lightning', 120, 'G', 'psychic', 1, [['電光奔襲', ['lightning', 'colorless'], 90, '自身受 10 反傷', { rec: 10 }]]],
-  ['mareep', 179, '咩利羊', 0, '', '', 0, 'lightning', 60, 'G', 'psychic', 1, [['麻痺電擊', ['lightning'], 20, '令對手麻痺', { cond: 'paralyzed' }]]],
-  ['gardevoir', 282, '沙奈朵 ex', 0, '', '', 1, 'psychic', 310, 'G', 'psychic', 2, [['奇蹟力量', ['psychic', 'psychic', 'colorless'], 190, '回復自身異常狀態']]],
+  ['miraidon', 1008, '密勒頓 ex', 0, '', '', 1, 'lightning', 220, 'G', 'psychic', 1, [['光子爆裂', ['lightning', 'lightning', 'colorless'], 220, 'G代雷系 220 爆發（下回合自身無法使用招式）']], undefined, '特性【聯合隊伍】：每回合 1 次，從牌庫搜尋最多 2 隻基礎雷屬性寶可夢放置到備戰區並洗牌'],
+  ['pikachu', 25, '皮卡丘 ex', 0, '', '', 1, 'lightning', 200, 'G', 'psychic', 1, [['電光一閃', ['lightning'], 40, '1 能快攻'], ['雷電狂潮', ['lightning', 'lightning', 'colorless'], 200, '選擇棄置 2 張能量', { disE: 2 }]], undefined, '特性【堅定之心】：滿 HP 時若因對手招式傷害氣絕，改為留 10 HP 不氣絕'],
+  ['zapdos', 145, '閃電鳥', 0, '', '', 0, 'lightning', 120, 'G', 'psychic', 1, [['電光奔襲', ['lightning', 'colorless'], 90, '自身受 10 反傷', { rec: 10 }], ['多重雷電', ['lightning', 'lightning', 'colorless'], 120, '可對後場分配 90 點傷害', { spread: 90 }]], undefined, '特性【浮電】：若附有雷能量，撤退費用變為 0'],
+  ['mareep', 179, '咩利羊', 0, '', '', 0, 'lightning', 60, 'G', 'psychic', 1, [['麻痺電擊', ['lightning'], 20, '令對手麻痺', { cond: 'paralyzed' }], ['電球', ['lightning', 'colorless'], 40, '穩定的雙能雷擊']]],
+  ['gardevoir', 282, '沙奈朵 ex', 0, '', '', 1, 'psychic', 310, 'G', 'psychic', 2, [['奇蹟力量', ['psychic', 'psychic', 'colorless'], 190, '回復自身異常狀態']], undefined, '特性【精神擁抱】：每回合任意次數，從棄牌堆填附 1 張基本超能量至超屬性寶可夢，並在該寶可夢放置 2 個傷害指示物'],
   ['mewtwo_gx', 150, '超夢 GX', 0, '', '', 1, 'psychic', 190, 'A', 'psychic', 2, [['念力爆破', ['psychic', 'psychic', 'colorless'], 200, 'A代退環境 · 棄置 1 能', { disE: 1 }]]]
 ].forEach(r => {
   DB[r[0]] = {
