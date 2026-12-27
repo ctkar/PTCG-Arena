@@ -84,6 +84,79 @@ export const E = {
   benFree(s) { return this.G[s].ben.map((m, i) => (m ? null : `${s}-ben-${i}`)).filter(Boolean); },
   byKey(k) { const [s, p, i] = k.split('-'); return p === 'act' ? this.G[s].act : this.G[s].ben[+i]; },
   canEvo(m) { return this.G.t > 2 && m.t < this.G.t; },
+  canCandyStage2(idx) {
+    const g = this.G, o = g?.p?.hand?.[idx], c = o && DB[o.id];
+    if (!g || g.ph !== 'main' || this.busy || g.candy || g.t <= 2 || !c || c.cat !== 'pokemon' || c.st !== 2 || !c.chain) return false;
+    if (!g.p.hand.some(h => h.id === 'rare_candy' || getTag(DB[h.id], 'rare_candy'))) return false;
+    return this.mons('p').some(x => this.canEvo(x.m) && DB[x.m.id]?.st === 0 && DB[x.m.id]?.chain === c.chain);
+  },
+  canUseAbility(k) {
+    const g = this.G;
+    if (!g || g.ph !== 'main' || this.busy || !k?.startsWith('p-')) return false;
+    const m = this.byKey(k), c = m && DB[m.id];
+    if (!c?.abAct) return false;
+    if (c.abAct === 'tandem') return !m.abUsed && this.benFree('p').length > 0;
+    if (c.abAct === 'embrace') {
+      const hasPsy = g.p.dis.some(x => x.id === 'e_psy');
+      const hasTarget = this.mons('p').some(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20);
+      return hasPsy && hasTarget;
+    }
+    return false;
+  },
+  async useAbility(k) {
+    if (!this.canUseAbility(k)) return;
+    const g = this.G, m = this.byKey(k), c = DB[m.id];
+    this.busy = true;
+    this.G.candy = null; V.swapMode = null;
+    if (c.abAct === 'tandem') {
+      const free = this.benFree('p');
+      const picks = await V.deckPick({
+        title: '聯合隊伍：最多選 2 隻基礎雷屬性寶可夢放上備戰區',
+        deck: g.p.dk,
+        filterFn: o => DB[o.id]?.cat === 'pokemon' && DB[o.id]?.st === 0 && DB[o.id]?.type === 'lightning',
+        maxPick: Math.min(2, free.length),
+        minPick: 0,
+        cancel: 1
+      });
+      if (picks !== null) {
+        m.abUsed = true;
+        const chosen = [...picks].sort((a, b) => b - a).map(di => g.p.dk.splice(di, 1)[0]);
+        chosen.reverse().forEach((o, idx) => {
+          const bi = +free[idx].split('-')[2];
+          g.p.ben[bi] = this.mon(o, g.t);
+          FX.slap(V.slotEl(free[idx]));
+        });
+        g.p.dk = this.shuf(g.p.dk);
+        this.bonus();
+        this.log(chosen.length ? `聯合隊伍：放置 ${chosen.map(x => DB[x.id].n).join('、')} 到備戰區` : '聯合隊伍：已檢視並重洗牌庫', 'p');
+        V.render();
+        this.syncPvpState();
+      }
+    } else if (c.abAct === 'embrace') {
+      const targets = this.mons('p').filter(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20);
+      const res = await V.pick({
+        title: '精神擁抱：選 1 隻超屬性寶可夢填附基本超能量並受 20 傷',
+        items: targets.map(x => ({ o: x.m, sub: `HP ${this.mHp(x.m) - x.m.dmg}`, val: x.k })),
+        need: 1,
+        cancel: 1
+      });
+      if (res?.length) {
+        const ei = g.p.dis.findIndex(x => x.id === 'e_psy');
+        const tm = this.byKey(res[0]);
+        if (ei >= 0 && tm) {
+          tm.en.push(g.p.dis.splice(ei, 1)[0]);
+          tm.dmg += 20;
+          this.bonus();
+          FX.pop(V.slotEl(res[0]), '-20', 'weak');
+          this.log(`精神擁抱：填附基本超能量至「${DB[tm.id].n}」並受 20 傷`, 'p');
+          V.render();
+          this.syncPvpState();
+        }
+      }
+    }
+    this.busy = false;
+    V.render();
+  },
   retCost(m) {
     if (!m) return 0;
     if (m.id === 'zapdos' && this.enTypes(m).includes('lightning')) return 0;

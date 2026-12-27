@@ -46,6 +46,7 @@ export const Net = {
       data?.lastAction?.seq ?? data?.seq ?? '',
       data?.r0 ?? 0,
       data?.r1 ?? 0,
+      data?.leftBy ?? '',
       data?.updatedAt ?? ''
     ]);
   },
@@ -345,6 +346,8 @@ export const Net = {
       ver: this._nextVer(),
       r0: 0,
       r1: 0,
+      leftBy: null,
+      leftName: null,
       state: nextState,
       stateRev: nextState?.rev || 0,
       seq: 0,
@@ -371,18 +374,20 @@ export const Net = {
   },
 
   _subscribeRoom(code, onUpdate) {
-    this.leaveRoom();
+    if (typeof this._detachRoom === 'function') this._detachRoom();
+    else if (this._roomUnsub) { this._roomUnsub(); this._roomUnsub = null; }
     this._roomCode = code;
+    this._lastSnapSig = '';
     this._lastSeenVer = -1;
     const ref = this._fbFs.doc(this._db, 'rooms', code);
     this._roomUnsub = this._fbFs.onSnapshot(ref, snap => {
       if (!snap.exists()) return;
       const data = snap.data();
-      const ver = typeof data.ver === 'number' ? data.ver : null;
-      if (ver !== null && ver <= this._lastSeenVer) return;
-      if (ver !== null) {
-        this._lastSeenVer = ver;
-        this._roomVer = Math.max(this._roomVer, ver);
+      const sig = this._snapSig(data);
+      if (sig === this._lastSnapSig) return;
+      this._lastSnapSig = sig;
+      if (typeof data.ver === 'number') {
+        this._roomVer = Math.max(this._roomVer, data.ver);
       }
       this._roomData = data;
       if (data.r0 && data.r1 && this.isHost()) {
@@ -392,18 +397,29 @@ export const Net = {
       }
       if (typeof this._onRoomSnapshot === 'function') this._onRoomSnapshot(data);
       if (typeof onUpdate === 'function') onUpdate(data);
+    }, err => {
+      if (typeof onUpdate === 'function') onUpdate({ code, _error: err });
     });
   },
 
-  leaveRoom() {
-    if (this._roomUnsub) {
-      this._roomUnsub();
-      this._roomUnsub = null;
+  leaveRoom(notifyRole = null) {
+    if (notifyRole && this._roomCode && this.online && this.user && this._db) {
+      const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
+      const payload = this._clean({
+        leftBy: notifyRole,
+        leftName: S.d.user || '訓練家',
+        updatedAt: Date.now()
+      });
+      payload.ver = typeof this._bumpVer === 'function' ? this._bumpVer() : this._nextVer();
+      this._fbFs.updateDoc(ref, payload).catch(() => {});
     }
+    if (typeof this._detachRoom === 'function') this._detachRoom();
+    else if (this._roomUnsub) { this._roomUnsub(); this._roomUnsub = null; }
     this._roomCode = null;
     this._roomData = null;
     this._lastActionSeq = 0;
     this._roomVer = 0;
+    this._lastSnapSig = '';
     this._lastSeenVer = -1;
   }
 };

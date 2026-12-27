@@ -1,5 +1,5 @@
-/* ptcg-v15 */
-const CACHE = 'ptcg-arena-v15';
+/* ptcg-v16 */
+const CACHE = 'ptcg-arena-v16';
 const CORE = [
   './',
   './index.html',
