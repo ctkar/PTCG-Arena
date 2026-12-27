@@ -192,16 +192,21 @@ export const V = {
     }
     const getActiveDeck = () => {
       const pd = S.d.decks.find(x => x.id === S.d.actDk) || S.d.decks[0];
-      return S.val(pd).ok ? pd : null;
+      return pd && S.val(pd).ok ? pd : null;
     };
+    if (!getActiveDeck()) {
+      return this.toast('出戰牌組未滿 60 張或缺少基礎寶可夢，請先編輯牌組');
+    }
+    const deckCount = dk => (dk?.c ? Object.values(dk.c).reduce((a, b) => a + (+b || 0), 0) : 0);
     let enteredKey = null;
     let hostInitKey = null;
     const enterBattle = data => {
       if (!data || data.status !== 'playing' || !data.state) return;
-      const key = `${data.code}_${data.state.seed}`;
+      const key = `${data.code}_${data.state.seed ?? data.coinSeed ?? 0}`;
       if (enteredKey === key) return;
       enteredKey = key;
       try {
+        this.closeM();
         E.enterPvpFromRoom(data);
       } catch (e) {
         enteredKey = null;
@@ -210,26 +215,45 @@ export const V = {
     };
     const hostMaybeStart = async data => {
       if (!data || !data.guestUid || data.status === 'playing' || data.state) return;
-      const hKey = `${data.code}_${data.guestUid}_${data.coinSeed}`;
-      if (hostInitKey === hKey) return;
       const pd = getActiveDeck();
       if (!pd) return this.toast('出戰牌組未滿 60 張或缺少基礎怪');
+      if (!data.guestDeck || !S.val(data.guestDeck).ok) {
+        const st = $('rm-status');
+        if (st) {
+          st.style.color = '#fda4af';
+          st.textContent = '對手未傳入完整 60 張牌組（可能對方載入咗舊快取，請對方閂晒分頁重開網頁後再加入）';
+        }
+        return;
+      }
+      const hKey = `${data.code}_${data.guestUid}_${data.coinSeed}`;
+      if (hostInitKey === hKey) return;
       hostInitKey = hKey;
       try {
-        const aid = $('sel-ai')?.value;
-        const ad = data.guestDeck || [...S.d.decks, ...PRESETS].find(x => x.id === aid) || PRESETS[1];
         const firstTurn = data.firstTurn || (data.coinSeed < 0.5 ? 'host' : 'guest');
-        const state = E.buildPvpInitState(pd, ad, data.coinSeed, firstTurn);
+        const state = E.buildPvpInitState(pd, data.guestDeck, data.coinSeed, firstTurn);
         await Net.startRoomMatch({ firstTurn, state });
       } catch (e) {
         hostInitKey = null;
+        const st = $('rm-status');
+        if (st) { st.style.color = '#fda4af'; st.textContent = '建立同步對戰失敗：' + (e?.message || e); }
         this.toast('建立同步對戰失敗：' + (e?.message || e));
       }
     };
+    const handleSnapErr = data => {
+      if (!data?._error) return false;
+      const msg = '房間同步錯誤：' + (data._error?.message || data._error);
+      const st = $('rm-status');
+      if (st) { st.style.color = '#fda4af'; st.textContent = msg; }
+      this.toast(msg);
+      return true;
+    };
     const renderWaitingLobby = (code, data = null) => {
+      if (enteredKey || (Net._roomCode && Net._roomCode !== code)) return;
       const hostName = esc(data?.hostName || S.d.user || '房主');
       const hasGuest = Boolean(data?.guestUid);
       const guestName = hasGuest ? esc(data?.guestName || '對手') : '';
+      const gCnt = hasGuest ? deckCount(data?.guestDeck) : 0;
+      const gOk = hasGuest && Boolean(data?.guestDeck && S.val(data.guestDeck).ok);
       this.modal(`
         <div class="btw">
           <strong>PvP 等待大廳</strong>
@@ -247,17 +271,25 @@ export const V = {
             <div style="font-size:10px;color:#6ee7b7;font-weight:800">房主 (已就緒)</div>
             <div style="font-weight:900;font-size:13px;margin-top:4px">${hostName}</div>
           </div>
-          <div id="rm-guest-slot" style="background:var(--s2);border:1.5px ${hasGuest ? 'solid #10b981' : 'dashed var(--bds)'};border-radius:9px;padding:10px;text-align:center">
-            <div style="font-size:10px;color:${hasGuest ? '#6ee7b7' : 'var(--tx3)'};font-weight:800">${hasGuest ? '對手 (已就緒)' : '等待對手加入...'}</div>
+          <div id="rm-guest-slot" style="background:var(--s2);border:1.5px ${gOk ? 'solid #10b981' : hasGuest ? 'solid #f59e0b' : 'dashed var(--bds)'};border-radius:9px;padding:10px;text-align:center">
+            <div style="font-size:10px;color:${gOk ? '#6ee7b7' : hasGuest ? '#fde68a' : 'var(--tx3)'};font-weight:800">${gOk ? `對手已就緒 (${gCnt}/60)` : hasGuest ? '對手已加入 (牌組未就緒)' : '等待對手加入...'}</div>
             <div style="font-weight:900;font-size:13px;margin-top:4px">${hasGuest ? guestName : '—'}</div>
           </div>
         </div>
-        <div id="rm-status" style="font-size:10.5px;color:var(--tx3);text-align:center">${hasGuest ? `對手「${guestName}」已加入，同步開局中...` : '請將 4 位房號傳給朋友'}</div>
+        <div id="rm-status" style="font-size:10.5px;color:${hasGuest && !gOk ? '#fda4af' : 'var(--tx3)'};text-align:center">${gOk ? `對手「${guestName}」已加入，同步開局中...` : hasGuest ? '對手未傳入完整 60 張牌組（可能對方載入咗舊快取，請對方閂晒分頁重開網頁後再加入）' : '請將 4 位房號傳給朋友'}</div>
         <button class="btn btn-err" id="rm-cancel">取消房間</button>
       `, 1);
       $('rm-copy').onclick = () => {
-        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).catch(() => {});
-        this.toast('已複製房號 ' + code);
+        const done = () => this.toast('已複製房號 ' + code);
+        const fallback = () => {
+          const ta = document.createElement('textarea');
+          ta.value = code; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); } catch (_) {}
+          ta.remove(); done();
+        };
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(done).catch(fallback);
+        else fallback();
       };
       $('rm-cancel').onclick = () => {
         Net.leaveRoom();
@@ -286,6 +318,7 @@ export const V = {
       btnCreate.textContent = '建立中...';
       try {
         const res = await Net.createRoom(data => {
+          if (handleSnapErr(data)) return;
           if (data.status === 'playing' && data.state) {
             enterBattle(data);
             return;
@@ -293,10 +326,14 @@ export const V = {
           renderWaitingLobby(data.code, data);
           if (data.guestUid && data.status !== 'playing') hostMaybeStart(data);
         });
-        renderWaitingLobby(res.code, { code: res.code, hostName: S.d.user || '訓練家' });
+        if (!enteredKey && Net._roomCode === res.code) {
+          renderWaitingLobby(res.code, { code: res.code, hostName: S.d.user || '訓練家' });
+        }
       } catch (e) {
         btnCreate.disabled = false;
         btnCreate.textContent = '建立房間';
+        const st = $('rm-status');
+        if (st) { st.style.color = '#fda4af'; st.textContent = '建立失敗：' + (e?.message || e); }
         this.toast('建立失敗：' + (e?.message || e));
       }
     };
@@ -308,20 +345,29 @@ export const V = {
       btnJoin.disabled = true;
       btnJoin.textContent = '加入中...';
       const stEl = $('rm-status');
-      if (stEl) stEl.textContent = `正在加入房間 ${code}...`;
+      if (stEl) { stEl.style.color = 'var(--tx3)'; stEl.textContent = `正在加入房間 ${code}...`; }
       try {
         const res = await Net.joinRoom(code, data => {
+          if (handleSnapErr(data)) return;
           if (data.status === 'playing' && data.state) {
             enterBattle(data);
             return;
           }
           renderWaitingLobby(data.code, data);
         });
-        renderWaitingLobby(res.code, { code: res.code, hostName: res.hostName, guestUid: Net.user.uid, guestName: S.d.user || '訓練家' });
+        if (!enteredKey && Net._roomCode === res.code) {
+          renderWaitingLobby(res.code, {
+            code: res.code,
+            hostName: res.hostName,
+            guestUid: Net.user.uid,
+            guestName: S.d.user || '訓練家',
+            guestDeck: res.guestDeck
+          });
+        }
       } catch (e) {
         const msg = e?.message || '加入失敗';
         const s2 = $('rm-status');
-        if (s2) s2.textContent = msg;
+        if (s2) { s2.style.color = '#fda4af'; s2.textContent = msg; }
         this.toast(msg);
       } finally {
         const bj = $('rm-join');
@@ -364,7 +410,7 @@ export const V = {
           } catch (err) {
             this.syncAuthUI();
             this.show(Net.user ? 'lobby' : 'login');
-            this.toast('切換帳號失敗：' + (err?.message || err));
+            this.toast(err?.message || '切換帳號失敗');
           }
         },
         thm: () => {
@@ -521,6 +567,28 @@ export const V = {
     $('lb-wr').textContent = '總勝率 ' + S.wr(S.d.w, S.d.l);
     $('lb-wl').textContent = `${S.d.w} 勝 · ${S.d.l} 負`;
     $('b-thm').textContent = S.d.thm === 'dark' ? '深藍夜場' : '活力彩藍';
+    const actDk = S.d.decks.find(x => x.id === S.d.actDk) || S.d.decks[0];
+    const actVl = actDk ? S.val(actDk) : { ok: false, t: 0 };
+    const bStart = document.querySelector('#v-lobby [data-a="start"]');
+    const bFriend = document.querySelector('#v-lobby [data-a="friend"]');
+    const lockTip = actVl.ok ? '' : `出戰牌組目前 ${actVl.t}/60（需滿 60 張且含基礎寶可夢）`;
+    if (bStart) { bStart.disabled = !actVl.ok; bStart.title = lockTip; }
+    if (bFriend) { bFriend.disabled = !actVl.ok; bFriend.title = lockTip; }
+    let warn = $('lb-dk-warn');
+    if (!warn && bFriend?.parentElement) {
+      warn = document.createElement('div');
+      warn.id = 'lb-dk-warn';
+      warn.className = 'btw';
+      warn.style.cssText = 'display:none;background:rgba(244,63,94,.16);border:1px solid #f43f5e;color:#fda4af;border-radius:8px;padding:6px 10px;font-size:11px;gap:8px';
+      bFriend.parentElement.insertAdjacentElement('afterend', warn);
+    }
+    if (warn) {
+      if (actVl.ok) warn.style.display = 'none';
+      else {
+        warn.style.display = 'flex';
+        warn.innerHTML = `<span>⚠ ${esc(lockTip)}</span><button class="btn" style="min-height:24px;padding:2px 8px;flex-shrink:0" data-a="openB" data-v="act">編輯牌組</button>`;
+      }
+    }
     const pool = [...S.d.decks, ...PRESETS.filter(p => !S.d.decks.some(d => d.id === p.id))];
     $('sel-ai').innerHTML = pool.map((d, i) => `<option value="${esc(d.id)}" ${i === 1 ? 'selected' : ''}>${esc(d.n)}</option>`).join('');
     $('lb-sc').innerHTML = ['dragapult', 'charizard', 'miraidon', 'pikachu', 'gardevoir', 'mewtwo_gx'].map(id => `<div class="m-card-btn" data-a="insp" data-v="${id}">${this.card(DB[id])}</div>`).join('');

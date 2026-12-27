@@ -20,15 +20,45 @@ export const Net = {
   _onRematchReset: null,
   _lastActionSeq: 0,
   _roomVer: 0,
-  _lastSeenVer: -1,
+  _lastSnapSig: '',
 
   _nextVer() {
     this._roomVer = Math.max(this._roomVer, this._roomData?.ver || 0) + 1;
     return this._roomVer;
   },
 
+  _bumpVer() {
+    return typeof this._fbFs?.increment === 'function'
+      ? this._fbFs.increment(1)
+      : this._nextVer();
+  },
+
+  _snapSig(data) {
+    return JSON.stringify([
+      data?.ver ?? '',
+      data?.status ?? '',
+      data?.guestUid ?? '',
+      data?.guestName ?? '',
+      Boolean(data?.guestDeck),
+      data?.firstTurn ?? '',
+      data?.state?.rev ?? data?.stateRev ?? '',
+      data?.state?.seed ?? '',
+      data?.lastAction?.seq ?? data?.seq ?? '',
+      data?.r0 ?? 0,
+      data?.r1 ?? 0,
+      data?.updatedAt ?? ''
+    ]);
+  },
+
   _clean(obj) {
     return JSON.parse(JSON.stringify(obj));
+  },
+
+  _detachRoom() {
+    if (this._roomUnsub) {
+      this._roomUnsub();
+      this._roomUnsub = null;
+    }
   },
 
   async init(onAuthChange) {
