@@ -5,7 +5,7 @@ import { Net } from './net.js';
 
 /* ================= VIEW (Persistent 12-Slot Diff-Patch + Pointer Drag + Admin UI) ================= */
 export const V = {
-  ed: null, uh: [], fC: 'all', fE: 'all', slots: {},
+  ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null,
 
   fName(c) {
     if (!c) return '';
@@ -16,10 +16,16 @@ export const V = {
   art(c, foil = 0) {
     if (!c) return '';
     const cu = S.d?.art?.[c.id];
-    const url = safeUrl(cu?.url) || safeUrl(c.artUrl) || (c.dex ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${c.dex}.png` : '');
+    const pokeApi = c.dex ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${c.dex}.png` : '';
+    const url = safeUrl(cu?.url) || safeUrl(c.artUrl) || pokeApi;
+    const isScan = /pokemon-card\.com|pokemontcg\.io/i.test(url);
+    const doCrop = cu?.url ? !!cu.crop : isScan;
+    const onErr = pokeApi && url !== pokeApi
+      ? `if(!this.dataset.fbk){this.dataset.fbk='1';this.removeAttribute('data-crop');this.src='${pokeApi}';return;}this.style.display='none';this.nextElementSibling.style.display='flex'`
+      : `this.style.display='none';this.nextElementSibling.style.display='flex'`;
     const inn = url
-      ? `<img src="${esc(url)}" ${cu?.crop ? 'data-crop="1"' : ''} alt="${esc(c.n)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/><div class="tr-ph" style="display:none">${esc(c.n)}</div>`
-      : c.cat === 'energy' ? orb(c.type, 30) : `<div class="tr-ph">${SUB[c.sub] || ''}<br/>${esc(c.n)}</div>`;
+      ? `<img src="${esc(url)}" referrerpolicy="no-referrer" ${doCrop ? 'data-crop="1"' : ''} alt="${esc(c.n)}" loading="lazy" onerror="${onErr}"/><div class="tr-ph" style="display:none">${esc(c.n)}</div>`
+      : c.cat === 'energy' ? orb(c.type, 32) : `<div class="tr-ph">${SUB[c.sub] || ''}<br/>${esc(c.n)}</div>`;
     return `<div class="art ${c.cat === 'trainer' ? 'aw-' + c.sub : 'aw-' + (c.type || 'colorless')} ${foil && c.ex ? 'foil' : ''}">${inn}</div>`;
   },
   card(c, sub = '') {
@@ -63,7 +69,7 @@ export const V = {
 
     this.bindDelegate();
     E.onProfileDirty = () => Net.syncProfile();
-    E.onAction = act => Net.pushRoomAction(act);
+    E.onAction = null;
 
     const online = await Net.init(u => {
       this.syncAuthUI();
@@ -104,18 +110,33 @@ export const V = {
     $('toasts').appendChild(t);
     setTimeout(() => t.remove(), 2000);
   },
-  modal(h, lk = 0) {
+  modal(h, lk = 0, opts = {}) {
     this.cleanDrag();
-    const m = $('modal'); m.dataset.lk = lk ? '1' : '';
-    $('mbox').innerHTML = h; m.classList.add('open');
+    const m = $('modal');
+    const keepPeek = opts.keepPeek && m.classList.contains('peek');
+    m.dataset.lk = lk ? '1' : '';
+    m.classList.toggle('top-sheet', !!opts.topSheet);
+    if (!keepPeek) m.classList.remove('peek');
+    $('mbox').innerHTML = h;
+    m.classList.add('open');
   },
   closeM() {
-    const m = $('modal'); m.classList.remove('open'); m.dataset.lk = '';
+    const m = $('modal');
+    m.classList.remove('open', 'top-sheet', 'peek');
+    m.dataset.lk = '';
   },
-  openPop(id) {
+  openPop(id, slotKey = '') {
     if (!DB[id]) return;
-    const p = $('pop');
-    p.innerHTML = `<div class="stripe ${stCls(DB[id])}" style="border-radius:6px 6px 0 0;margin:-4px 0 2px"></div>${this.cardDetail(id, 1)}`;
+    const p = $('pop'), g = E.G;
+    let actBtn = '';
+    if (g && slotKey.startsWith('p-ben-')) {
+      const bi = +slotKey.split('-')[2];
+      const isMyPromo = (g.mode === 'pvp' && g.pendingPromote === E._pvpRole) || (g.mode !== 'pvp' && g.pendingPromote === 'p');
+      if (isMyPromo) actBtn = `<button class="btn btn-ok" style="width:100%" data-a="popSwap" data-v="${bi}">⚡ 派此寶可夢上場補位</button>`;
+      else if (this.swapMode?.kind === 'switch') actBtn = `<button class="btn btn-p" style="width:100%" data-a="popSwap" data-v="${bi}">⇄ 與戰鬥寶可夢交替</button>`;
+      else if (this.swapMode?.kind === 'retreat' || E.canRetreatNow()) actBtn = `<button class="btn" style="width:100%" data-a="popSwap" data-v="${bi}">⇄ 撤退換上此寶可夢</button>`;
+    }
+    p.innerHTML = `<div class="stripe ${stCls(DB[id])}" style="border-radius:6px 6px 0 0;margin:-4px 0 2px"></div>${this.cardDetail(id, 1)}${actBtn}`;
     p.classList.add('open');
   },
   closePop() {
@@ -126,7 +147,7 @@ export const V = {
     if (!Net.isAdmin()) return this.toast('僅限管理員操作');
     const opts = Object.values(DB).map(c => `<option value="${esc(c.id)}">${esc(c.n)} (${esc(c.id)})</option>`).join('');
     this.modal(`
-      <div class="btw"><strong style="color:var(--gold)">Admin 卡庫管理 (cards_patch)</strong><button class="btn" style="min-height:24px;padding:2px 8px" data-a="closeM">關閉</button></div>
+      <div class="btw"><strong style="color:var(--gold)">管理員卡庫設定</strong><button class="btn" style="min-height:24px;padding:2px 8px" data-a="closeM">關閉</button></div>
       <div style="font-size:10.5px;color:var(--tx2)">修改或新增標準卡資料，寫入 Firestore <code>cards_patch/{cardId}</code>，啟動時自動覆蓋 <code>data/cards_G.json</code>。</div>
       <select id="adm-pick">${opts}</select>
       <div class="g2">
@@ -256,7 +277,7 @@ export const V = {
       const gOk = hasGuest && Boolean(data?.guestDeck && S.val(data.guestDeck).ok);
       this.modal(`
         <div class="btw">
-          <strong>PvP 等待大廳</strong>
+          <strong>雙人對戰等待大廳</strong>
           <span class="badge b-ok">線上同步中</span>
         </div>
         <div class="btw" style="background:var(--s2);padding:10px 12px;border-radius:10px;border:1px solid var(--gold)">
@@ -298,7 +319,7 @@ export const V = {
     };
 
     this.modal(`
-      <strong>Friend 4位房號對戰</strong>
+      <strong>雙人 4 位房號對戰</strong>
       <div style="font-size:11px;color:var(--tx2)">Firebase Firestore 雙人即時同步房間</div>
       <button class="btn btn-p" id="rm-create" style="min-height:38px">建立房間</button>
       <div class="row">
@@ -503,21 +524,40 @@ export const V = {
         confirm: () => E.confirmSetup(),
         sta: () => E.useStadium(),
         atk: () => E.attack('p', +v),
-        ret: () => E.retreat(),
-        slotTap: () => {
-          if (!E.G) return;
-          if (E.G.pendingPromote && E.G.mode === 'pvp' && E.G.pendingPromote === E._pvpRole && v.startsWith('p-ben-')) {
-            E.promoteFromBench(v);
+        ret: () => {
+          if (!E.G || E.G.ph !== 'main' || E.busy) return;
+          if (this.swapMode?.kind === 'retreat') {
+            this.swapMode = null;
+            this.render();
             return;
           }
-          if (E.busy) return;
+          if (E.benOcc('p').length === 1) {
+            E.retreat(false, E.benOcc('p')[0].i);
+            return;
+          }
+          this.swapMode = { kind: 'retreat' };
+          this.toast('請從備戰區將寶可夢拖拉上戰鬥場完成撤退');
+          this.render();
+        },
+        cancelSwap: () => { this.swapMode = null; E.cancelCandy(); this.render(); },
+        popSwap: () => { this.closePop(); E.swapBenchToActive(+v); },
+        peekM: () => {
+          const m = $('modal');
+          if (!m) return;
+          const p = m.classList.toggle('peek');
+          const btn = $('btn-peek');
+          if (btn) btn.textContent = p ? '📋 展開繼續選擇' : '👁 收起睇全場';
+        },
+        slotTap: () => {
+          if (!E.G) return;
           const m = E.byKey(v);
-          if (m) this.openPop(m.id);
+          if (m) this.openPop(m.id, v);
         },
         disView: () => {
           if (!E.G) return;
           const ls = E.G[v]?.dis || [];
-          this.modal(`<strong>${v === 'p' ? '我方' : '對手'}棄牌堆（${ls.length} 張）</strong>${ls.length ? `<div class="m-cards">${ls.map(o => `<div class="m-card-btn" style="cursor:default">${this.card(DB[o.id])}</div>`).join('')}</div>` : `<div style="color:var(--tx2);font-size:11px;padding:12px 0;text-align:center">棄牌堆目前為空</div>`}<button class="btn" data-a="closeM">關閉</button>`);
+          const inBat = $('v-battle').classList.contains('on');
+          this.modal(`<div class="btw"><strong>${v === 'p' ? '我方' : '對手'}棄牌堆（${ls.length} 張）</strong><div class="row">${inBat ? `<button type="button" class="btn" id="btn-peek" style="min-height:24px;padding:2px 8px;font-size:10px" data-a="peekM">👁 收起睇全場</button>` : ''}<button class="btn" style="min-height:24px;padding:2px 8px;font-size:10px" data-a="closeM">關閉</button></div></div><div class="m-body-hide">${ls.length ? `<div class="m-cards">${ls.map(o => `<div class="m-card-btn" style="cursor:default">${this.card(DB[o.id])}</div>`).join('')}</div>` : `<div style="color:var(--tx2);font-size:11px;padding:12px 0;text-align:center">棄牌堆目前為空</div>`}</div>`, 0, { topSheet: inBat });
         },
         end: () => {
           if (!E.G || E.G.ph !== 'main' || E.busy) return;
@@ -527,12 +567,12 @@ export const V = {
         endForce: () => { this.closeM(); if (E.G?.ph === 'main') E.endCheck('p'); },
         surr: () => {
           if (!E.G || E.G.ph === 'over') return;
-          this.modal(`<strong>確定投降？</strong><div style="font-size:11.5px;color:var(--tx2)">投降將計為本局落敗並返回結算。</div><div class="g2"><button class="btn btn-err" data-a="surrOk">確定投降</button><button class="btn" data-a="closeM">取消</button></div>`);
+          this.modal(`<strong>確定投降？</strong><div style="font-size:11.5px;color:var(--tx2)">投降將計為本局落敗並進入結算畫面。</div><div class="g2"><button class="btn btn-err" data-a="surrOk">確定投降</button><button class="btn" data-a="closeM">取消</button></div>`);
         },
         surrOk: () => { this.closeM(); E.finish('a', '我方主動投降'); },
         sbOpen: () => {
           if (!E.G || E.G.ph === 'over') return;
-          this.modal(`<strong>戰術沙盒測試</strong><div class="g2"><button class="btn" data-a="sbAct" data-v="dA:100">敵出戰 +100傷</button><button class="btn" data-a="sbAct" data-v="dA:350">一擊氣絕敵出戰</button><button class="btn" data-a="sbAct" data-v="dP:50">我出戰 +50傷</button><button class="btn" data-a="sbAct" data-v="dr:2">我方抽 2 張</button></div><button class="btn" data-a="closeM">關閉</button>`);
+          this.modal(`<strong>戰術沙盒測試</strong><div class="g2"><button class="btn" data-a="sbAct" data-v="dA:100">敵出戰 +100傷</button><button class="btn" data-a="sbAct" data-v="dA:350">一擊氣絕敵出戰</button><button class="btn" data-a="sbAct" data-v="dP:50">我出戰 +50傷</button><button class="btn" data-a="sbAct" data-v="dr:2">我方抽 2 張</button></div><button class="btn" data-a="closeM">關閉</button>`, 0, { topSheet: true });
         },
         sbAct: () => { const [k, n] = v.split(':'); this.closeM(); E.sb(k, +n); },
         rematch: () => {
@@ -544,17 +584,18 @@ export const V = {
         },
         rematchPvp: async () => {
           const btn = $('btn-rematch'), wt = $('rm-wait');
-          if (btn) { btn.disabled = true; btn.textContent = '已請求再戰'; }
-          if (wt) wt.textContent = '等待對手確認再戰...';
+          if (btn) { btn.disabled = true; btn.className = 'btn btn-ok'; btn.textContent = '✓ 已發送邀請...'; }
+          if (wt) wt.textContent = '⏳ 正在通知對手再來一場...';
           try {
             await Net.requestRematch();
+            E.syncRematchUI(Net._roomData);
           } catch (e) {
-            if (btn) { btn.disabled = false; btn.textContent = '再嚟一鋪'; }
+            if (btn) { btn.disabled = false; btn.className = 'btn btn-p'; btn.textContent = '再嚟一鋪'; }
             if (wt) wt.textContent = '';
             this.toast('再戰請求失敗：' + (e?.message || e));
           }
         },
-        toLobby: () => { if (E.G?.mode === 'pvp') Net.leaveRoom(); this.closeM(); this.show('lobby'); }
+        toLobby: () => { this.swapMode = null; if (E.G?.mode === 'pvp') Net.leaveRoom(); this.closeM(); this.show('lobby'); }
       };
       if (A[a]) A[a]();
     });
@@ -641,14 +682,16 @@ export const V = {
     $('r-aben').replaceChildren(...Array.from({ length: 5 }, (_, i) => mk(`a-ben-${i}`, '備戰')));
     $('r-pben').replaceChildren(...Array.from({ length: 5 }, (_, i) => mk(`p-ben-${i}`, '備戰')));
     $('cast-zone').dataset.drop = 'CAST';
-    if (!this._dragBound) { this._dragBound = 1; this.bindDrag(); }
+    if (!this._dragBound) { this._dragBound = 1; this.bindDrag(); this.bindBenchDrag(); }
   },
   patchSlot(k, m, lbl) {
     const el = this.slots[k]; if (!el) return;
+    const g = E.G;
+    const isMyPromo = Boolean(g && ((g.mode === 'pvp' && g.pendingPromote === E._pvpRole) || (g.mode !== 'pvp' && g.pendingPromote === 'p')));
     if (!m) {
-      if (!el.classList.contains('empty')) {
-        el.className = 'fslot empty'; el.removeAttribute('data-u'); el.removeAttribute('data-cid'); el.textContent = lbl;
-      }
+      el.className = 'fslot empty' + (k === 'p-act' && isMyPromo ? ' drop-ok' : '');
+      el.removeAttribute('data-u'); el.removeAttribute('data-cid');
+      el.textContent = k === 'p-act' && isMyPromo ? '⚡ 拖拉備戰怪至此上場' : lbl;
       return;
     }
     const c = DB[m.id], mx = E.mHp(m), rem = Math.max(0, mx - m.dmg), pct = Math.max(0, Math.min(1, rem / mx));
@@ -656,28 +699,46 @@ export const V = {
       el.className = 'fslot'; el.dataset.u = m.u; el.dataset.cid = m.id;
       el.innerHTML = `<div class="btw" style="font-size:10px;gap:3px"><div style="min-width:0">${this.fName(c)}</div><span class="mono js-hp" style="font-weight:900;font-size:10px;flex-shrink:0"></span></div><div class="f-art">${this.art(c, 1)}</div><div class="col" style="gap:3px"><div class="btrack"><div class="bfill js-bar"></div></div><div class="btw" style="min-height:15px"><div class="js-en"></div><div class="row js-st" style="gap:2px"></div></div></div>`;
     }
-    const g = E.G;
-    const isKoPick = Boolean(g?.pendingPromote && g.mode === 'pvp' && g.pendingPromote === E._pvpRole && k.startsWith('p-ben-') && m);
-    el.classList.toggle('ko', isKoPick);
+    const isBench = k.startsWith('p-ben-');
+    const isKoPick = Boolean(isMyPromo && isBench);
+    const canBenchDrag = Boolean(isBench && (isMyPromo || (g?.ph === 'setup' && !(g.mode === 'pvp' && g.p.prz.length > 0)) || this.swapMode || E.canRetreatNow()));
+    const isCandyT = Boolean(g?.candy && g.candy.tk === k);
+    el.classList.toggle('ko', isKoPick || Boolean(isBench && this.swapMode));
+    el.classList.toggle('bench-drag', canBenchDrag);
+    el.classList.toggle('candy-t', isCandyT);
+    el.classList.toggle('drop-ok', Boolean(k === 'p-act' && this.swapMode));
     el.querySelector('.js-hp').textContent = `${rem}/${mx}`;
     const bar = el.querySelector('.js-bar');
     bar.style.transform = `scaleX(${pct})`;
     bar.className = `bfill js-bar ${pct <= 0.25 ? 'low' : pct <= 0.55 ? 'mid' : ''}`;
     el.querySelector('.js-en').innerHTML = orbs(E.enTypes(m), 13);
-    el.querySelector('.js-st').innerHTML = `${m.cond === 'paralyzed' ? '<span class="badge b-warn" style="font-size:8px;padding:0 3px">麻痺</span>' : ''}${m.tool ? `<span class="badge" style="font-size:8px;padding:0 3px">${esc(DB[m.tool.id].n.slice(0, 2))}</span>` : ''}`;
+    el.querySelector('.js-st').innerHTML = `${isCandyT ? '<span class="badge b-warn" style="font-size:8px;padding:0 3px">🍬拖2階至此</span>' : ''}${m.cond === 'paralyzed' ? '<span class="badge b-warn" style="font-size:8px;padding:0 3px">麻痺</span>' : ''}${m.tool ? `<span class="badge" style="font-size:8px;padding:0 3px">${esc(DB[m.tool.id].n.slice(0, 2))}</span>` : ''}`;
   },
   render() {
     const g = E.G; if (!g) return;
-    const pm = $('playmat'), tb = $('turn-banner');
+    const ar = $('ar-root'), pm = $('playmat'), tb = $('turn-banner');
     const isOpp = g.ph === 'opp' || g.ph === 'ai';
-    const isMyPromo = Boolean(g.pendingPromote && g.mode === 'pvp' && g.pendingPromote === E._pvpRole);
+    const isMyPromo = Boolean((g.mode === 'pvp' && g.pendingPromote === E._pvpRole) || (g.mode !== 'pvp' && g.pendingPromote === 'p'));
+    const isPvpOpp = Boolean(g.mode === 'pvp' && g.ph === 'opp' && !isMyPromo);
+    const mySetupReady = Boolean(g.mode === 'pvp' && g.ph === 'setup' && g.p.prz.length > 0);
+    const oppSetupReady = Boolean(g.mode === 'pvp' && g.ph === 'setup' && g.a.prz.length > 0);
+
+    if (ar) ar.classList.toggle('pvp-opp', isPvpOpp);
     if (pm) {
+      pm.classList.toggle('pvp-opp', isPvpOpp);
       pm.classList.toggle('opp', isOpp && !isMyPromo);
       pm.classList.toggle('my-turn', !isOpp && g.ph !== 'over');
     }
     if (tb) {
-      tb.className = 'turn-banner ' + (isMyPromo ? 'ko-b' : isOpp ? 'opp' : g.ph === 'setup' ? 'setup' : g.ph === 'over' ? 'over' : 'mine');
-      tb.textContent = isMyPromo ? '⚡ 戰鬥寶可夢氣絕！請點擊發光的後備格補位' : g.ph === 'setup' ? '擺陣階段：拖拉基礎寶可夢上戰鬥場' : isOpp ? '對手回合' : g.ph === 'over' ? '對戰結束' : '你的回合';
+      tb.className = 'turn-banner ' + (isMyPromo || this.swapMode || g.candy ? 'ko-b' : isPvpOpp ? 'pvp-opp' : isOpp ? 'opp' : g.ph === 'setup' ? 'setup' : g.ph === 'over' ? 'over' : 'mine');
+      if (isMyPromo) tb.innerHTML = '⚡ 戰鬥寶可夢氣絕！請從備戰區將寶可夢<strong>拖拉上戰鬥場</strong>補位';
+      else if (g.candy) tb.innerHTML = `🍬 神奇糖果已指定：請將手牌 <strong>2 階進化卡</strong>拖拉貼上目標寶可夢 <button class="btn" style="min-height:19px;padding:0 7px;font-size:10px;margin-left:6px" data-a="cancelSwap">取消</button>`;
+      else if (this.swapMode) tb.innerHTML = `⇄ 請從備戰區將寶可夢<strong>拖拉上戰鬥場</strong>完成換人 <button class="btn" style="min-height:19px;padding:0 7px;font-size:10px;margin-left:6px" data-a="cancelSwap">取消</button>`;
+      else if (g.ph === 'setup') tb.textContent = mySetupReady ? '✓ 你已準備完成，正在等待對手擺陣確認...' : oppSetupReady ? '對手已準備就緒！請拖拉基礎寶可夢擺陣並按準備完成' : '擺陣階段：拖拉基礎寶可夢上戰鬥場（可拖拉備戰互換）';
+      else if (isPvpOpp) tb.textContent = '⛔ 對手回合 — 等待對手行動中';
+      else if (isOpp) tb.textContent = '電腦回合';
+      else if (g.ph === 'over') tb.textContent = '對戰結束';
+      else tb.textContent = '你的回合';
     }
     const hd = $('hand-dock'), adk = $('act-dock');
     if (hd) { if (isOpp && !isMyPromo) hd.setAttribute('inert', ''); else hd.removeAttribute('inert'); }
@@ -696,50 +757,69 @@ export const V = {
     }
 
     const sd = $('sta-dock'), ms = $('mh-sta');
+    const canSta = g.ph === 'main' && !g.q.staU && !isMyPromo;
     if (g.sta) {
-      sd.className = `sta-dock has-sta ${g.q.staU ? 'used' : ''}`;
-      sd.innerHTML = `<div class="stripe st-stadium"></div><div class="col" style="padding:5px;align-items:center;justify-content:center;flex:1;text-align:center"><strong style="font-size:11px;color:#6ee7b7">${esc(g.sta)}</strong><span class="badge ${g.q.staU ? '' : 'b-ok'}">${g.q.staU ? '已用 1/1' : '點擊發動 0/1'}</span></div>`;
-      ms.style.display = 'inline-flex'; ms.textContent = `${g.sta} ${g.q.staU ? '1/1' : '0/1'}`; ms.disabled = !!g.q.staU || g.ph !== 'main';
+      const staTxt = g.ph !== 'main' ? (isOpp ? '對手回合 · 鎖定' : '等待開局') : g.q.staU ? '本回已用 1/1' : '點擊發動 0/1';
+      sd.className = `sta-dock has-sta ${canSta ? '' : 'used sta-lock'}`;
+      sd.innerHTML = `<div class="stripe st-stadium"></div><div class="col" style="padding:5px;align-items:center;justify-content:center;flex:1;text-align:center"><strong style="font-size:11px;color:${canSta ? '#6ee7b7' : '#cbd5e1'}">${esc(g.sta)}</strong><span class="badge ${canSta ? 'b-ok' : ''}">${staTxt}</span></div>`;
+      ms.style.display = 'inline-flex'; ms.textContent = `${g.sta} (${canSta ? '0/1' : '鎖定'})`; ms.disabled = !canSta;
     } else {
       sd.className = 'sta-dock'; sd.innerHTML = '<span style="font-size:10px;color:var(--tx2)">競技場 (空)</span>'; ms.style.display = 'none';
     }
 
-    $('box-set').innerHTML = g.ph === 'setup' ? `<button class="btn btn-p" style="width:100%;min-height:36px" data-a="confirm" ${g.p.act ? '' : 'disabled'}>確認開局 (發 6 獎賞)</button>` : '';
-    $('mh-set').style.display = g.ph === 'setup' ? 'inline-flex' : 'none'; $('mh-set').disabled = !g.p.act;
-    $('mh-t').textContent = `T${g.t}`; $('mh-pr').textContent = `${g.p.prz.length}:${g.a.prz.length}`; $('mh-dk').textContent = g.p.dk.length;
-    $('btn-end').disabled = $('mh-end').disabled = g.ph !== 'main' || E.busy;
+    const setLbl = mySetupReady ? '✓ 已準備・等待對手...' : oppSetupReady ? '準備完成 (對手已就緒)' : '準備完成 (發 6 獎賞)';
+    $('box-set').innerHTML = g.ph === 'setup' ? `<button class="btn ${mySetupReady ? 'btn-ok' : 'btn-p'}" style="width:100%;min-height:38px" data-a="confirm" ${(!g.p.act || mySetupReady) ? 'disabled' : ''}>${setLbl}</button>` : '';
+    $('mh-set').style.display = g.ph === 'setup' ? 'inline-flex' : 'none';
+    $('mh-set').className = `btn ${mySetupReady ? 'btn-ok' : 'btn-p'}`;
+    $('mh-set').textContent = mySetupReady ? '✓ 已準備・等待對手' : '準備完成';
+    $('mh-set').disabled = !g.p.act || mySetupReady;
+
+    $('mh-t').textContent = `第${g.t}回`; $('mh-pr').textContent = `${g.p.prz.length}:${g.a.prz.length}`; $('mh-dk').textContent = g.p.dk.length;
+    $('btn-end').disabled = $('mh-end').disabled = g.ph !== 'main' || E.busy || isMyPromo;
     $('r-q').innerHTML = [['能', g.q.en], ['支', g.q.sup], ['場', g.q.sta], ['撤', g.q.ret]].map(([n, u]) => `<div class="rcell ${u ? 'used' : ''}"><span>${n}</span><strong class="mono">${u}/1</strong></div>`).join('');
 
     $('p-hand').innerHTML = g.p.hand.map((o, i) => {
-      const ok = E.canPlay(i);
-      return `<div class="hcard ${ok ? 'play-ok' : g.ph === 'main' ? 'locked' : ''}" data-hi="${i}" data-cid="${o.id}">${this.card(DB[o.id])}</div>`;
+      const isArmedCandy = Boolean(g.candy && g.candy.u === o.u);
+      const ok = !isArmedCandy && E.canPlay(i);
+      return `<div class="hcard ${ok ? 'play-ok' : (g.ph === 'main' || isArmedCandy) ? 'locked' : ''}" data-hi="${i}" data-cid="${o.id}">${this.card(DB[o.id], isArmedCandy ? '🍬已指定' : '')}</div>`;
     }).join('');
 
     const act = g.p.act, ad = $('act-dock');
-    if (!act) ad.innerHTML = `<div style="text-align:center;color:var(--tx3);font-size:10.5px">${g.ph === 'setup' ? '拖拉基礎怪至出戰格' : '等待派出寶可夢'}</div>`;
+    if (!act) ad.innerHTML = `<div style="text-align:center;color:var(--tx3);font-size:10.5px">${isMyPromo ? '⚡ 請將備戰區寶可夢拖上戰鬥場' : g.ph === 'setup' ? '拖拉基礎寶可夢至出戰格' : '等待派出寶可夢'}</div>`;
     else {
-      const ac = DB[act.id];
+      const ac = DB[act.id], defC = g.a.act ? DB[g.a.act.id] : null;
       const noA = g.ph !== 'main' || E.busy || (g.t === 1 && g.f === 'p') || act.cond === 'paralyzed';
-      const canRet = g.ph === 'main' && !E.busy && !g.q.ret && act.cond !== 'paralyzed' && E.benOcc('p').length > 0 && act.en.length >= ac.ret;
-      ad.innerHTML = (ac.atks || []).map((a, i) => `<button class="atk-btn" data-a="atk" data-v="${i}" ${noA || !E.canPay(act.en, a.c) ? 'disabled' : ''}><span class="row" style="gap:3px;min-width:0">${a.c.map(x => orb(x, 12)).join('')}<strong style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.n)}</strong></span><strong class="mono" style="color:var(--gold);font-size:12px">${a.d}${a.spread ? '+' + a.spread : ''}</strong></button>`).join('') +
-        `<button class="btn" style="min-height:26px;font-size:10.5px" data-a="ret" ${canRet ? '' : 'disabled'}>撤退 ${Array.from({ length: ac.ret }, () => orb('colorless', 11)).join('') || '0'}</button>`;
+      const rCost = E.retCost(act);
+      const canRet = E.canRetreatNow();
+      const abHtml = ac.ab ? `<div class="ab-strip">${esc(ac.ab)}</div>` : '';
+      const atksHtml = (ac.atks || []).map((a, i) => {
+        const psB = a.ps ? (6 - g.a.prz.length) * a.ps : 0;
+        const tlB = E.dmgBonus(act);
+        const wk = defC && defC.weak === ac.type ? 2 : 1;
+        const live = (a.d + psB + tlB) * wk;
+        const modTxt = (psB || tlB || wk > 1) ? ` (${a.d}${psB ? `+獎${psB}` : ''}${tlB ? `+具${tlB}` : ''}${wk > 1 ? '×2弱' : ''})` : '';
+        return `<button class="atk-btn" data-a="atk" data-v="${i}" ${noA || !E.canPay(act.en, a.c) ? 'disabled' : ''}><div class="btw" style="width:100%"><span class="row" style="gap:3px;min-width:0">${a.c.map(x => orb(x, 12)).join('')}<strong style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.n)}</strong></span><strong class="mono" style="color:${live > a.d ? '#6ee7b7' : 'var(--gold)'};font-size:12px;flex-shrink:0">${live}${a.spread ? `+後${a.spread}` : ''}<span style="font-size:9px;color:var(--tx2)">${modTxt}</span></strong></div>${a.desc ? `<div class="atk-sub">${esc(a.desc)}</div>` : ''}</button>`;
+      }).join('');
+      const isRetMode = this.swapMode?.kind === 'retreat';
+      ad.innerHTML = abHtml + atksHtml +
+        `<button class="btn ${isRetMode ? 'btn-warn' : ''}" style="min-height:26px;font-size:10px" data-a="ret" ${canRet ? '' : 'disabled'}>${isRetMode ? '取消撤退 (請拖備戰怪上場)' : '撤退 (或直接拖備戰怪上場)'} ${Array.from({ length: rCost }, () => orb('colorless', 11)).join('') || '0能'}</button>`;
     }
     this.syncTimer(); this.syncLog();
   },
   syncTimer(bonus = 0) {
     const g = E.G; if (!g) return;
-    const lbl = g.ph === 'setup' ? '擺陣' : g.ph === 'main' ? '我方' : g.ph === 'ai' ? 'AI' : '結束';
+    const lbl = g.ph === 'setup' ? '擺陣' : g.ph === 'main' ? '我方' : g.ph === 'opp' ? '對手' : g.ph === 'ai' ? '電腦' : '結束';
     const pct = Math.max(0, Math.min(1, g.tm / 60));
-    $('box-tm').innerHTML = `<div class="btw" style="font-size:10.5px"><span class="badge mono">T${g.t} · ${lbl}</span><strong class="mono" style="color:${g.tm <= 12 ? '#fda4af' : 'var(--gold)'}">${g.tm}s</strong></div><div class="btrack"><div class="bfill ${g.tm <= 12 ? 'low' : g.tm <= 25 ? 'mid' : ''}" style="transform:scaleX(${pct})"></div></div>`;
-    $('mh-tm').textContent = g.tm + 's';
-    if (bonus) FX.pop($('box-tm').getBoundingClientRect().width ? $('box-tm') : $('mh-tm'), '+5s', 'bonus');
+    $('box-tm').innerHTML = `<div class="btw" style="font-size:10.5px"><span class="badge mono">第${g.t}回 · ${lbl}</span><strong class="mono" style="color:${g.tm <= 12 ? '#fda4af' : 'var(--gold)'}">${g.tm}秒</strong></div><div class="btrack"><div class="bfill ${g.tm <= 12 ? 'low' : g.tm <= 25 ? 'mid' : ''}" style="transform:scaleX(${pct})"></div></div>`;
+    $('mh-tm').textContent = g.tm + '秒';
+    if (bonus) FX.pop($('box-tm').getBoundingClientRect().width ? $('box-tm') : $('mh-tm'), '+5秒', 'bonus');
   },
   syncLog() {
     if (!E.G) return;
     $('r-log').innerHTML = E.G.log.map(x => `<div class="rli ${x.c}">${esc(x.m)}</div>`).join('');
   },
 
-  /* Pure Physics Zero-Ghost Pointer Drag-and-Drop */
+  /* Pure Physics Zero-Ghost Pointer Drag-and-Drop (Hand + Bench-to-Active) */
   bindDrag() {
     $('p-hand').addEventListener('pointerdown', ev => {
       const cardEl = ev.target.closest('.hcard');
@@ -761,14 +841,9 @@ export const V = {
           gh = document.createElement('div'); gh.className = 'd-ghost'; gh.innerHTML = this.card(DB[cid]);
           document.body.appendChild(gh);
           tgs.forEach(k => {
-            if (k === 'CAST') { cz.textContent = `拖放至此發動「${DB[cid].n}」`; cz.classList.add('show'); cz.dataset.ok = '1'; }
+            if (k === 'CAST') { cz.textContent = `拖放至此中央區發動「${DB[cid].n}」`; cz.classList.add('show'); cz.dataset.ok = '1'; }
             else { const s = this.slotEl(k); if (s) { s.classList.add('drop-ok'); s.dataset.ok = '1'; } }
           });
-          if (tgs.length === 1 && tgs[0] !== 'CAST' && E.G.ph === 'main') {
-            const tm = E.byKey(tgs[0]);
-            cz.textContent = tm ? `放開自動施放 → ${DB[tm.id].n}` : '放開自動放置';
-            cz.classList.add('show'); cz.dataset.ok = '1';
-          }
         }
         const vx = Math.max(-20, Math.min(20, (pt.x - lx) * 1.3));
         const vy = Math.max(-18, Math.min(18, (ly - pt.y) * 1.1));
@@ -786,7 +861,7 @@ export const V = {
         const pt = toRotPt(e.clientX, e.clientY);
         if (!drag) { if (Math.hypot(pt.x - sx, pt.y - sy) < 7) this.openPop(cid); return; }
         if (hv && e.type !== 'pointercancel') {
-          const raw = hv.dataset.drop, tk = raw === 'CAST' && tgs[0] !== 'CAST' ? tgs[0] : raw;
+          const tk = hv.dataset.drop;
           this.cleanDrag();
           E.execDrop(idx, tk, { x: pt.x, y: pt.y });
         } else {
@@ -807,13 +882,64 @@ export const V = {
     });
   },
 
-  /* Promise-Based Card Picker, Manual Energy Picker, Bench Spread & 3D Pokéball Coin */
+  bindBenchDrag() {
+    $('r-pben').addEventListener('pointerdown', ev => {
+      const slotEl = ev.target.closest('.fslot');
+      if (!slotEl || slotEl.classList.contains('empty') || ev.button > 0) return;
+      const g = E.G; if (!g) return;
+      const slotKey = slotEl.dataset.v || '';
+      const bi = +slotKey.split('-')[2];
+      const m = g.p?.ben?.[bi];
+      if (!m) return;
+      const isMyPromo = (g.mode === 'pvp' && g.pendingPromote === E._pvpRole) || (g.mode !== 'pvp' && g.pendingPromote === 'p');
+      const canDrag = isMyPromo || (g.ph === 'setup' && !(g.mode === 'pvp' && g.p.prz.length > 0)) || Boolean(this.swapMode) || E.canRetreatNow();
+      if (!canDrag) return;
+
+      const sPt = toRotPt(ev.clientX, ev.clientY);
+      const sx = sPt.x, sy = sPt.y;
+      let drag = 0, gh = null, hv = null, lx = sx, ly = sy;
+      const actSlot = this.slotEl('p-act');
+
+      const move = e => {
+        const pt = toRotPt(e.clientX, e.clientY);
+        if (!drag) {
+          if (Math.hypot(pt.x - sx, pt.y - sy) < 8) return;
+          drag = 1; this.closePop();
+          gh = document.createElement('div'); gh.className = 'd-ghost'; gh.innerHTML = this.card(DB[m.id]);
+          document.body.appendChild(gh);
+          if (actSlot) { actSlot.classList.add('drop-ok'); actSlot.dataset.ok = '1'; }
+        }
+        const vx = Math.max(-20, Math.min(20, (pt.x - lx) * 1.3));
+        const vy = Math.max(-18, Math.min(18, (ly - pt.y) * 1.1));
+        lx = pt.x; ly = pt.y;
+        gh.style.transform = `translate(${pt.x - 47}px,${pt.y - 66}px) perspective(500px) rotateY(${vx}deg) rotateX(${vy}deg) scale(1.06)`;
+        const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-drop="p-act"]');
+        const okHit = hit && hit.dataset.ok === '1' ? hit : null;
+        if (hv && hv !== okHit) hv.classList.remove('drop-hv');
+        if (okHit) okHit.classList.add('drop-hv');
+        hv = okHit;
+      };
+
+      const up = e => {
+        removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        if (!drag) return;
+        const dropped = Boolean(hv && e.type !== 'pointercancel');
+        this.cleanDrag();
+        if (dropped) E.swapBenchToActive(bi);
+        else this.render();
+      };
+      addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    });
+  },
+
+  /* Top-Sheet Opponent-Half Pickers with Peek Toggle & HP-Capped Bench Spread */
   pick({ title, items, need = 1, cancel = 0, sec = 0 }) {
     return new Promise(res => {
       const sel = new Set(); let left = sec;
       const done = out => { clearInterval(Clock.a); Clock.a = null; this.closeM(); res(out); };
       const draw = () => {
-        this.modal(`<div class="btw"><strong>${esc(title)}</strong>${left ? `<span class="badge b-warn mono" id="pk-tm">${left}s</span>` : `<span class="badge mono">${sel.size}/${need}</span>`}</div><div class="m-cards">${items.map((it, i) => `<button type="button" class="m-card-btn ${sel.has(i) ? 'sel' : ''}" data-pi="${i}">${this.card(DB[it.o.id], it.sub || '')}</button>`).join('')}</div><div class="row" style="justify-content:flex-end">${cancel ? `<button class="btn" id="pk-can">取消</button>` : ''}${need > 1 ? `<button class="btn btn-p" id="pk-ok" ${sel.size === need ? '' : 'disabled'}>確認選擇 (${sel.size}/${need})</button>` : ''}</div>`, 1);
+        const isPeek = $('modal')?.classList.contains('peek');
+        this.modal(`<div class="btw"><strong>${esc(title)}</strong><div class="row">${left ? `<span class="badge b-warn mono" id="pk-tm">${left}秒</span>` : `<span class="badge mono">${sel.size}/${need}</span>`}<button type="button" class="btn" id="btn-peek" style="min-height:24px;padding:2px 8px;font-size:10px" data-a="peekM">${isPeek ? '📋 展開繼續選擇' : '👁 收起睇全場'}</button></div></div><div class="m-body-hide col" style="gap:7px"><div class="m-cards">${items.map((it, i) => `<button type="button" class="m-card-btn ${sel.has(i) ? 'sel' : ''}" data-pi="${i}">${this.card(DB[it.o.id], it.sub || '')}</button>`).join('')}</div><div class="btw"><span style="font-size:10px;color:var(--tx3)">下方我方戰場與手牌可直接檢視</span><div class="row">${cancel ? `<button class="btn" id="pk-can">取消</button>` : ''}${need > 1 ? `<button class="btn btn-p" id="pk-ok" ${sel.size === need ? '' : 'disabled'}>確認選擇 (${sel.size}/${need})</button>` : ''}</div></div></div>`, 1, { topSheet: true, keepPeek: true });
         $('mbox').querySelectorAll('[data-pi]').forEach(b => b.onclick = () => {
           const i = +b.dataset.pi;
           if (need === 1) return done([items[i].val]);
@@ -824,14 +950,15 @@ export const V = {
         if ($('pk-ok')) $('pk-ok').onclick = () => done([...sel].map(i => items[i].val));
       };
       draw();
-      if (sec > 0) Clock.aux(() => { left--; if ($('pk-tm')) $('pk-tm').textContent = left + 's'; if (left <= 0) done(items.slice(0, need).map(x => x.val)); });
+      if (sec > 0) Clock.aux(() => { left--; if ($('pk-tm')) $('pk-tm').textContent = left + '秒'; if (left <= 0) done(items.slice(0, need).map(x => x.val)); });
     });
   },
   ePick(mon, need, title) {
     return new Promise(res => {
       const sel = new Set();
       const draw = () => {
-        this.modal(`<div class="btw"><strong>${esc(title)}</strong><span class="badge mono">${sel.size}/${need}</span></div><div class="row" style="flex-wrap:wrap;justify-content:center;gap:8px;padding:8px 0">${mon.en.map((e, i) => { const c = DB[e.id], on = sel.has(i); return `<button class="btn" data-ei="${i}" style="padding:8px 12px;border-color:${on ? '#f43f5e' : 'var(--bds)'};box-shadow:${on ? '0 0 0 2px #f43f5e' : 'none'}">${orb(c.type, 22)} <span>${esc(c.n)}</span></button>`; }).join('')}</div><div class="g2"><button class="btn" id="ep-c">取消</button><button class="btn btn-p" id="ep-ok" ${sel.size === need ? '' : 'disabled'}>確認棄置</button></div>`, 1);
+        const isPeek = $('modal')?.classList.contains('peek');
+        this.modal(`<div class="btw"><strong>${esc(title)}</strong><div class="row"><span class="badge mono">${sel.size}/${need}</span><button type="button" class="btn" id="btn-peek" style="min-height:24px;padding:2px 8px;font-size:10px" data-a="peekM">${isPeek ? '📋 展開繼續選擇' : '👁 收起睇全場'}</button></div></div><div class="m-body-hide col" style="gap:8px"><div class="row" style="flex-wrap:wrap;justify-content:center;gap:8px;padding:6px 0">${mon.en.map((e, i) => { const c = DB[e.id], on = sel.has(i); return `<button class="btn" data-ei="${i}" style="padding:7px 11px;border-color:${on ? '#f43f5e' : 'var(--bds)'};box-shadow:${on ? '0 0 0 2px #f43f5e' : 'none'}">${orb(c.type, 20)} <span>${esc(c.n)}</span></button>`; }).join('')}</div><div class="g2"><button class="btn" id="ep-c">取消</button><button class="btn btn-p" id="ep-ok" ${sel.size === need ? '' : 'disabled'}>確認棄置</button></div></div>`, 1, { topSheet: true, keepPeek: true });
         $('mbox').querySelectorAll('[data-ei]').forEach(b => b.onclick = () => { const i = +b.dataset.ei; if (sel.has(i)) sel.delete(i); else if (sel.size < need) sel.add(i); draw(); });
         $('ep-c').onclick = () => { this.closeM(); res(null); };
         $('ep-ok').onclick = () => { this.closeM(); res([...sel]); };
@@ -842,10 +969,18 @@ export const V = {
   spreadPick(total) {
     return new Promise(res => {
       const al = [0, 0, 0, 0, 0], occ = E.benOcc('a');
-      const rem = () => total - al.reduce((a, b) => a + b, 0);
+      const caps = [0, 0, 0, 0, 0];
+      occ.forEach(({ m, i }) => { caps[i] = Math.ceil(Math.max(0, E.mHp(m) - m.dmg) / 10) * 10; });
+      const needTotal = Math.min(total, occ.reduce((s, { i }) => s + caps[i], 0));
+      const rem = () => needTotal - al.reduce((a, b) => a + b, 0);
       const draw = () => {
-        this.modal(`<div class="btw"><strong>幻影俯衝：分配後場傷害</strong><span class="badge b-warn mono">剩餘 ${rem()}</span></div><div class="col">${occ.map(({ m, i }) => { const c = DB[m.id], hp = E.mHp(m) - m.dmg; return `<div class="btw" style="background:var(--s2);padding:6px 9px;border-radius:8px"><div>${this.fName(c)} <span class="mono" style="font-size:10px;color:var(--tx2)">HP ${hp}</span></div><div class="row"><button class="btn" style="min-height:26px;padding:0 9px" data-sp="${i}:-10" ${al[i] <= 0 ? 'disabled' : ''}>−10</button><strong class="mono" style="width:32px;text-align:center;color:var(--gold)">${al[i]}</strong><button class="btn" style="min-height:26px;padding:0 9px" data-sp="${i}:10" ${rem() <= 0 ? 'disabled' : ''}>+10</button></div></div>`; }).join('')}</div><button class="btn btn-p" id="sp-ok" ${rem() === 0 ? '' : 'disabled'}>確認分配</button>`, 1);
-        $('mbox').querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { const [i, d] = b.dataset.sp.split(':').map(Number); al[i] = Math.max(0, al[i] + d); draw(); });
+        const isPeek = $('modal')?.classList.contains('peek');
+        this.modal(`<div class="btw"><strong>後場傷害分配（上限為該寶可夢剩餘 HP）</strong><div class="row"><span class="badge b-warn mono">剩餘 ${rem()}</span><button type="button" class="btn" id="btn-peek" style="min-height:24px;padding:2px 8px;font-size:10px" data-a="peekM">${isPeek ? '📋 展開繼續分配' : '👁 收起睇全場'}</button></div></div><div class="m-body-hide col" style="gap:6px"><div class="col">${occ.map(({ m, i }) => { const c = DB[m.id], hp = Math.max(0, E.mHp(m) - m.dmg), leftHp = Math.max(0, hp - al[i]); return `<div class="btw" style="background:var(--s2);padding:5px 9px;border-radius:8px"><div>${this.fName(c)} <span class="mono" style="font-size:10px;color:${leftHp === 0 ? '#fda4af' : 'var(--tx2)'}">剩餘 HP ${hp}${al[i] ? ` → ${leftHp}${leftHp === 0 ? ' (氣絕上限)' : ''}` : ''}</span></div><div class="row"><button class="btn" style="min-height:26px;padding:0 9px" data-sp="${i}:-10" ${al[i] <= 0 ? 'disabled' : ''}>−10</button><strong class="mono" style="width:32px;text-align:center;color:var(--gold)">${al[i]}</strong><button class="btn" style="min-height:26px;padding:0 9px" data-sp="${i}:10" ${(rem() <= 0 || al[i] >= caps[i]) ? 'disabled' : ''}>+10</button></div></div>`; }).join('')}</div><button class="btn btn-p" id="sp-ok" ${rem() === 0 ? '' : 'disabled'}>確認分配</button></div>`, 1, { topSheet: true, keepPeek: true });
+        $('mbox').querySelectorAll('[data-sp]').forEach(b => b.onclick = () => {
+          const [i, d] = b.dataset.sp.split(':').map(Number);
+          al[i] = Math.max(0, Math.min(caps[i], al[i] + d));
+          draw();
+        });
         $('sp-ok').onclick = () => { this.closeM(); res(al); };
       };
       draw();
@@ -868,7 +1003,7 @@ export const V = {
             $('cf-p').onclick = () => { this.closeM(); res('p'); };
             $('cf-a').onclick = () => { this.closeM(); res('a'); };
           } else {
-            r.innerHTML = `<span style="color:var(--tx2)">反面（AI 先攻）</span><button class="btn btn-p" id="cf-go">開始擺陣</button>`;
+            r.innerHTML = `<span style="color:var(--tx2)">反面（電腦先攻）</span><button class="btn btn-p" id="cf-go">開始擺陣</button>`;
             $('cf-go').onclick = () => { this.closeM(); res('a'); };
           }
         } else {

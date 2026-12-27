@@ -67,8 +67,8 @@ export const DB = {};
   ['research', '博士的研究', 'trainer', 'supporter', 'G', '棄置所有手牌，從牌庫頂抽 7 張牌（不洗牌）。', ['discard_hand', 'draw:7']],
   ['iono', '奇樹', 'trainer', 'supporter', 'G', '雙方手牌洗勻放回各自牌庫底（原牌庫不洗），從牌庫頂抽等同剩餘獎賞張數。', ['tuck_draw:prize']],
   ['judge', '裁判', 'trainer', 'supporter', 'G', '雙方手牌放回牌庫重洗，各自從牌庫頂抽 4 張牌。', ['shuffle_draw:4']],
-  ['boss', '老大指令', 'trainer', 'supporter', 'G', '選擇對手 1 隻備戰怪與戰鬥怪互換。', ['switch:opp']],
-  ['rare_candy', '神奇糖果', 'trainer', 'item', 'G', '將先前上場基礎怪直跳 2 階進化（須手牌持有對應 2 階）。', ['rare_candy']],
+  ['boss', '老大的指令', 'trainer', 'supporter', 'G', '拖至對手備戰寶可夢發動：將該寶可夢拉上戰鬥場。', ['switch:opp']],
+  ['rare_candy', '神奇糖果', 'trainer', 'item', 'G', '先拖至場上基礎寶可夢，再親手將手牌對應 2 階進化卡拖上完成進化。', ['rare_candy']],
   ['ultra_ball', '高級球', 'trainer', 'item', 'G', '棄置 2 張其他手牌，從牌庫檢索任意 1 隻寶可夢並洗牌。', ['discard:2', 'search:pokemon']],
   ['potion', '傷藥', 'trainer', 'item', 'G', '回復 1 隻寶可夢 30 點 HP。', ['heal:30']],
   ['switch_c', '寶可夢交替', 'trainer', 'item', 'G', '我方戰鬥怪與備戰怪互換並解除異常。', ['switch:self']],
@@ -110,13 +110,19 @@ export function mergeCardMap(map) {
 
 export async function loadExternalCards() {
   try {
-    const res = await fetch('./data/cards_G.json', { cache: 'no-cache' });
+    const res = await fetch('./data/cards_G.json?v=15', { cache: 'no-store' });
     if (res.ok) {
       const json = await res.json();
       mergeCardMap(json);
     }
-  } catch (_) {
-    // file:// or offline fallback uses built-in starter DB
+  } catch (_) {}
+  Object.values(DB).forEach(c => {
+    if ((c.cat === 'pokemon' || c.cat === 'energy') && /pokemontcg\.io/i.test(c.artUrl || '')) delete c.artUrl;
+  });
+  if (S.d?.art) {
+    Object.keys(S.d.art).forEach(k => {
+      if (/pokemontcg\.io\/sve\//i.test(S.d.art[k]?.url || '')) delete S.d.art[k];
+    });
   }
   return DB;
 }
