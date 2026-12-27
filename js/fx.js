@@ -1,4 +1,4 @@
-import { $, esc, ORB_COL, stCls } from './data.js';
+import { $, esc, ORB_COL, stCls } from './data.js?v=17';
 
 let _artFn = () => '';
 export function bindArtRenderer(fn) {
@@ -133,6 +133,42 @@ export const FX = {
       { transform: 'none', filter: 'none' }
     ], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
     this.burst(r.left + r.width / 2, r.top + r.height / 2, '#facc15', 12);
+  },
+  candySandwich(candyCard, stage2Card, targetEl, pt) {
+    if (!targetEl || !candyCard || !stage2Card) return Promise.resolve();
+    const r = targetEl.getBoundingClientRect();
+    const tx = r.left + r.width / 2, ty = r.top + r.height / 2;
+    const sx = pt ? pt.x : innerWidth / 2, sy = pt ? pt.y : innerHeight * 0.8;
+    const mkMini = (c, border, z) => this.node('', {
+      position: 'fixed', left: tx + 'px', top: ty + 'px', width: '92px', aspectRatio: '5/7',
+      borderRadius: '9px', background: 'var(--s2)', border: `2px solid ${border}`,
+      overflow: 'hidden', display: 'flex', flexDirection: 'column', zIndex: z,
+      boxShadow: `0 12px 28px rgba(0,0,0,.7), 0 0 18px ${border}`
+    }, `<div class="stripe ${stCls(c)}"></div><div style="padding:3px;font-weight:900;font-size:9.5px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.n)}</div><div style="padding:0 4px 4px;flex:1;min-height:0;display:flex">${_artFn(c, 1)}</div>`);
+
+    const cEl = mkMini(candyCard, '#c084fc', 492);
+    const s2El = mkMini(stage2Card, '#facc15', 494);
+    this.burst(tx, ty - 16, '#c084fc', 10);
+
+    const a1 = cEl.animate([
+      { transform: `translate(calc(-50% + ${(sx - tx) * 0.45}px), calc(-50% + ${Math.max(70, sy - ty)}px)) scale(.75) rotate(-12deg)`, opacity: 0.2 },
+      { transform: 'translate(-50%, -68%) scale(1.08) rotate(4deg)', opacity: 1, filter: 'brightness(1.3)', offset: 0.42 },
+      { transform: 'translate(-50%, -56%) scale(1.12) rotate(0deg)', opacity: 1, filter: 'brightness(1.8)', offset: 0.68 },
+      { transform: 'translate(-50%, -50%) scale(.65)', opacity: 0, filter: 'brightness(3)' }
+    ], { duration: 640, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+
+    const a2 = s2El.animate([
+      { transform: `translate(calc(-50% + ${(sx - tx) * 0.35}px), calc(-50% - 92px)) scale(1.06)`, opacity: 0.85 },
+      { transform: 'translate(-50%, -106%) scale(1.18)', opacity: 1, offset: 0.48 },
+      { transform: 'translate(-50%, -50%) scale(.96)', opacity: 1, filter: 'brightness(1.7)', offset: 0.82 },
+      { transform: 'translate(-50%, -50%) scale(1.08)', opacity: 0, filter: 'brightness(2.6)' }
+    ], { duration: 640, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+
+    return Promise.all([a1.finished, a2.finished]).then(() => {
+      cEl.remove(); s2El.remove();
+      this.burst(tx, ty, '#c084fc', 12);
+      this.burst(tx, ty, '#facc15', 10);
+    }).catch(() => { cEl.remove(); s2El.remove(); });
   },
   pop(el, txt, cls = '') {
     if (!el) return;

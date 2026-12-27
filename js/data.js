@@ -68,7 +68,7 @@ export const DB = {};
   ['iono', '奇樹', 'trainer', 'supporter', 'G', '雙方手牌洗勻放回各自牌庫底（原牌庫不洗），從牌庫頂抽等同剩餘獎賞張數。', ['tuck_draw:prize']],
   ['judge', '裁判', 'trainer', 'supporter', 'G', '雙方手牌放回牌庫重洗，各自從牌庫頂抽 4 張牌。', ['shuffle_draw:4']],
   ['boss', '老大的指令', 'trainer', 'supporter', 'G', '拖至對手備戰寶可夢發動：將該寶可夢拉上戰鬥場。', ['switch:opp']],
-  ['rare_candy', '神奇糖果', 'trainer', 'item', 'G', '先拖至場上基礎寶可夢，再親手將手牌對應 2 階進化卡拖上完成進化。', ['rare_candy']],
+  ['rare_candy', '神奇糖果', 'trainer', 'item', 'G', '手牌有此卡時，可直接將 2 階進化卡拖上對應基礎寶可夢完成糖果進化。', ['rare_candy']],
   ['ultra_ball', '高級球', 'trainer', 'item', 'G', '棄置 2 張其他手牌，從牌庫檢索任意 1 隻寶可夢並洗牌。', ['discard:2', 'search:pokemon']],
   ['potion', '傷藥', 'trainer', 'item', 'G', '回復 1 隻寶可夢 30 點 HP。', ['heal:30']],
   ['switch_c', '寶可夢交替', 'trainer', 'item', 'G', '我方戰鬥怪與備戰怪互換並解除異常。', ['switch:self']],
@@ -110,7 +110,7 @@ export function mergeCardMap(map) {
 
 export async function loadExternalCards() {
   try {
-    const res = await fetch('./data/cards_G.json?v=16', { cache: 'no-store' });
+    const res = await fetch('./data/cards_G.json?v=17', { cache: 'no-store' });
     if (res.ok) {
       const json = await res.json();
       mergeCardMap(json);

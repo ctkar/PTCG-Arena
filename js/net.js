@@ -1,5 +1,5 @@
-import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js';
-import { S, mergeCardMap } from './data.js';
+import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=17';
+import { S, mergeCardMap } from './data.js?v=17';
 
 /**
  * Standalone Firebase Auth + Firestore Profile Sync + Admin Card Patch + 4-Digit Room PvP.
@@ -403,8 +403,18 @@ export const Net = {
   },
 
   leaveRoom(notifyRole = null) {
-    if (notifyRole && this._roomCode && this.online && this.user && this._db) {
-      const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
+    const code = this._roomCode;
+    this._onRoomSnapshot = null;
+    this._onRematchReset = null;
+    this._detachRoom();
+    this._roomCode = null;
+    this._roomData = null;
+    this._lastActionSeq = 0;
+    this._roomVer = 0;
+    this._lastSnapSig = '';
+    this._lastSeenVer = -1;
+    if (notifyRole && code && this.online && this.user && this._db) {
+      const ref = this._fbFs.doc(this._db, 'rooms', code);
       const payload = this._clean({
         leftBy: notifyRole,
         leftName: S.d.user || '訓練家',
@@ -413,13 +423,5 @@ export const Net = {
       payload.ver = typeof this._bumpVer === 'function' ? this._bumpVer() : this._nextVer();
       this._fbFs.updateDoc(ref, payload).catch(() => {});
     }
-    if (typeof this._detachRoom === 'function') this._detachRoom();
-    else if (this._roomUnsub) { this._roomUnsub(); this._roomUnsub = null; }
-    this._roomCode = null;
-    this._roomData = null;
-    this._lastActionSeq = 0;
-    this._roomVer = 0;
-    this._lastSnapSig = '';
-    this._lastSeenVer = -1;
   }
 };

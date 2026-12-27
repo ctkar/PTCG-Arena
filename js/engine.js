@@ -1,6 +1,6 @@
-import { $, DB, S, getTag } from './data.js';
-import { FX } from './fx.js';
-import { Net } from './net.js';
+import { $, DB, S, getTag } from './data.js?v=17';
+import { FX } from './fx.js?v=17';
+import { Net } from './net.js?v=17';
 
 let V = null;
 export function bindView(view) {
@@ -95,7 +95,7 @@ export const E = {
     if (!g || g.ph !== 'main' || this.busy || !k?.startsWith('p-')) return false;
     const m = this.byKey(k), c = m && DB[m.id];
     if (!c?.abAct) return false;
-    if (c.abAct === 'tandem') return !m.abUsed && this.benFree('p').length > 0;
+    if (c.abAct === 'tandem') return !m.abUsed && this.benFree('p').length > 0 && g.p.dk.length > 0;
     if (c.abAct === 'embrace') {
       const hasPsy = g.p.dis.some(x => x.id === 'e_psy');
       const hasTarget = this.mons('p').some(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20);
@@ -106,56 +106,61 @@ export const E = {
   async useAbility(k) {
     if (!this.canUseAbility(k)) return;
     const g = this.G, m = this.byKey(k), c = DB[m.id];
-    this.busy = true;
+    this.setBusy(true);
     this.G.candy = null; V.swapMode = null;
-    if (c.abAct === 'tandem') {
-      const free = this.benFree('p');
-      const picks = await V.deckPick({
-        title: '聯合隊伍：最多選 2 隻基礎雷屬性寶可夢放上備戰區',
-        deck: g.p.dk,
-        filterFn: o => DB[o.id]?.cat === 'pokemon' && DB[o.id]?.st === 0 && DB[o.id]?.type === 'lightning',
-        maxPick: Math.min(2, free.length),
-        minPick: 0,
-        cancel: 1
-      });
-      if (picks !== null) {
-        m.abUsed = true;
-        const chosen = [...picks].sort((a, b) => b - a).map(di => g.p.dk.splice(di, 1)[0]);
-        chosen.reverse().forEach((o, idx) => {
-          const bi = +free[idx].split('-')[2];
-          g.p.ben[bi] = this.mon(o, g.t);
-          FX.slap(V.slotEl(free[idx]));
+    try {
+      if (c.abAct === 'tandem') {
+        const free = this.benFree('p');
+        const picks = await V.deckPick({
+          title: '聯合隊伍：最多選 2 隻基礎雷屬性寶可夢放上備戰區',
+          deck: g.p.dk,
+          filterFn: o => DB[o.id]?.cat === 'pokemon' && DB[o.id]?.st === 0 && DB[o.id]?.type === 'lightning',
+          maxPick: Math.min(2, free.length),
+          minPick: 0,
+          cancel: 1,
+          tag: 'ab'
         });
-        g.p.dk = this.shuf(g.p.dk);
-        this.bonus();
-        this.log(chosen.length ? `聯合隊伍：放置 ${chosen.map(x => DB[x.id].n).join('、')} 到備戰區` : '聯合隊伍：已檢視並重洗牌庫', 'p');
-        V.render();
-        this.syncPvpState();
-      }
-    } else if (c.abAct === 'embrace') {
-      const targets = this.mons('p').filter(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20);
-      const res = await V.pick({
-        title: '精神擁抱：選 1 隻超屬性寶可夢填附基本超能量並受 20 傷',
-        items: targets.map(x => ({ o: x.m, sub: `HP ${this.mHp(x.m) - x.m.dmg}`, val: x.k })),
-        need: 1,
-        cancel: 1
-      });
-      if (res?.length) {
-        const ei = g.p.dis.findIndex(x => x.id === 'e_psy');
-        const tm = this.byKey(res[0]);
-        if (ei >= 0 && tm) {
-          tm.en.push(g.p.dis.splice(ei, 1)[0]);
-          tm.dmg += 20;
+        if (picks !== null) {
+          m.abUsed = true;
+          const chosen = [...picks].sort((a, b) => b - a).map(di => g.p.dk.splice(di, 1)[0]);
+          chosen.reverse().forEach((o, idx) => {
+            const bi = +free[idx].split('-')[2];
+            g.p.ben[bi] = this.mon(o, g.t);
+            FX.slap(V.slotEl(free[idx]));
+          });
+          g.p.dk = this.shuf(g.p.dk);
           this.bonus();
-          FX.pop(V.slotEl(res[0]), '-20', 'weak');
-          this.log(`精神擁抱：填附基本超能量至「${DB[tm.id].n}」並受 20 傷`, 'p');
+          this.log(chosen.length ? `聯合隊伍：放置 ${chosen.map(x => DB[x.id].n).join('、')} 到備戰區` : '聯合隊伍：已檢視並重洗牌庫', 'p');
           V.render();
           this.syncPvpState();
         }
+      } else if (c.abAct === 'embrace') {
+        const targets = this.mons('p').filter(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20);
+        const res = await V.pick({
+          title: '精神擁抱：選 1 隻超屬性寶可夢填附基本超能量並受 20 傷',
+          items: targets.map(x => ({ o: x.m, sub: `HP ${this.mHp(x.m) - x.m.dmg}`, val: x.k })),
+          need: 1,
+          cancel: 1,
+          tag: 'ab'
+        });
+        if (res?.length) {
+          const ei = g.p.dis.findIndex(x => x.id === 'e_psy');
+          const tm = this.byKey(res[0]);
+          if (ei >= 0 && tm) {
+            tm.en.push(g.p.dis.splice(ei, 1)[0]);
+            tm.dmg += 20;
+            this.bonus();
+            FX.pop(V.slotEl(res[0]), '-20', 'weak');
+            this.log(`精神擁抱：填附基本超能量至「${DB[tm.id].n}」並受 20 傷`, 'p');
+            V.render();
+            this.syncPvpState();
+          }
+        }
       }
+    } finally {
+      this.setBusy(false);
+      V.render();
     }
-    this.busy = false;
-    V.render();
   },
   retCost(m) {
     if (!m) return 0;
@@ -210,7 +215,8 @@ export const E = {
     if (!c) return [];
     if (g.ph === 'setup') {
       if (g.mode === 'pvp' && g.p.prz.length > 0) return [];
-      return c.cat === 'pokemon' && c.st === 0 ? (!g.p.act ? ['p-act'] : this.benFree('p')) : [];
+      if (c.cat !== 'pokemon' || c.st !== 0) return [];
+      return [...(!g.p.act ? ['p-act'] : []), ...this.benFree('p')];
     }
     if (g.ph !== 'main') return [];
     if (g.candy) {
@@ -222,7 +228,15 @@ export const E = {
       return [];
     }
     if (c.cat === 'pokemon' && c.st === 0) return this.benFree('p');
-    if (c.cat === 'pokemon' && c.st > 0) return g.t <= 2 ? [] : this.mons('p').filter(x => this.canEvo(x.m) && DB[x.m.id].n === c.from).map(x => x.k);
+    if (c.cat === 'pokemon' && c.st > 0) {
+      if (g.t <= 2) return [];
+      const norm = this.mons('p').filter(x => this.canEvo(x.m) && DB[x.m.id].n === c.from).map(x => x.k);
+      if (c.st === 2 && c.chain && g.p.hand.some(h => h.id === 'rare_candy' || getTag(DB[h.id], 'rare_candy'))) {
+        const candyT = this.mons('p').filter(x => this.canEvo(x.m) && DB[x.m.id]?.st === 0 && DB[x.m.id]?.chain === c.chain).map(x => x.k);
+        return [...new Set([...norm, ...candyT])];
+      }
+      return norm;
+    }
     if (c.cat === 'energy') return g.q.en ? [] : this.mons('p').map(x => x.k);
     if (c.id === 'rare_candy' || getTag(c, 'rare_candy')) return g.t <= 2 ? [] : this.mons('p').filter(x => this.candyS2(x.m) >= 0).map(x => x.k);
     if (c.id === 'potion' || getTag(c, 'heal')) return this.mons('p').filter(x => x.m.dmg > 0).map(x => x.k);
@@ -332,6 +346,24 @@ export const E = {
       guest: gDeal.side
     };
   },
+  clearLeaveTimer() {
+    if (this._leaveTimer) { clearInterval(this._leaveTimer); this._leaveTimer = null; }
+  },
+  exitBattleToLobby() {
+    this.clearLeaveTimer();
+    Clock.clear();
+    if (this._promoWait) { const fn = this._promoWait; this._promoWait = null; fn(); }
+    const role = this._pvpRole;
+    const isPvp = this.G?.mode === 'pvp';
+    this._pvpRole = null;
+    this.G = null;
+    this.setBusy(false);
+    V.swapMode = null;
+    V.cleanDrag();
+    V.closeM();
+    Net.leaveRoom(isPvp ? role : null);
+    V.show('lobby');
+  },
   syncRematchUI(data = Net._roomData) {
     if (!data || !this._pvpRole || this.G?.mode !== 'pvp') return;
     const isHost = this._pvpRole === 'host';
@@ -339,32 +371,49 @@ export const E = {
     const oppReq = Boolean(isHost ? data.r0 : data.r1);
     const oppName = isHost ? (data.guestName || '對手') : (data.hostName || '房主');
     const inv = $('rm-invite'), btn = $('btn-rematch'), wt = $('rm-wait');
+    if (data.leftBy && data.leftBy !== this._pvpRole) {
+      if (btn) { btn.disabled = true; btn.className = 'btn'; btn.textContent = '對手已離場'; }
+      if (inv) { inv.style.display = 'block'; inv.className = 'rm-left-banner'; inv.textContent = `對手「${data.leftName || oppName}」已離開房間`; }
+      if (!this._leaveTimer) {
+        let sec = 3;
+        const tick = () => {
+          const w2 = $('rm-wait');
+          if (w2) w2.textContent = `對手已離場，${sec} 秒後自動返回大廳`;
+          if (sec <= 0) { this.exitBattleToLobby(); return; }
+          sec--;
+        };
+        tick();
+        this._leaveTimer = setInterval(tick, 1000);
+      }
+      return;
+    }
     if (oppReq && !myReq) {
       const tKey = `${data.code}_${this.G?.seed}`;
       if (this._lastRmInviteKey !== tKey) {
         this._lastRmInviteKey = tKey;
-        V?.toast?.(`🔔「${oppName}」邀請你再來一場！`);
+        V?.toast?.(`「${oppName}」邀請你再來一場`);
       }
-      if (inv) { inv.style.display = 'block'; inv.textContent = `🔔 對手「${oppName}」邀請你再來一場！`; }
-      if (btn) { btn.disabled = false; btn.className = 'btn btn-ok'; btn.textContent = '✓ 接受再戰邀請'; }
-      if (wt) wt.textContent = '點擊上方綠色按鈕立即重洗開新局';
+      if (inv) { inv.style.display = 'block'; inv.className = 'rm-inv-banner'; inv.textContent = `對手「${oppName}」邀請你再來一場`; }
+      if (btn) { btn.disabled = false; btn.className = 'btn btn-ok'; btn.textContent = '接受再戰邀請'; }
+      if (wt) wt.textContent = '點擊綠色按鈕立即重洗開新局（隨時可按離開回大廳）';
     } else if (myReq && !oppReq) {
       if (inv) inv.style.display = 'none';
-      if (btn) { btn.disabled = true; btn.className = 'btn btn-ok'; btn.textContent = '✓ 已發送再戰邀請'; }
-      if (wt) wt.textContent = `⏳ 已邀請「${oppName}」再來一場，等待對方接受...`;
+      if (btn) { btn.disabled = true; btn.className = 'btn btn-ok'; btn.textContent = '已發送再戰邀請'; }
+      if (wt) wt.textContent = `已邀請「${oppName}」再來一場，等待對方確認（隨時可按離開回大廳）`;
     } else if (myReq && oppReq) {
-      if (inv) { inv.style.display = 'block'; inv.textContent = '⚡ 雙方已確認！正在重洗牌組開新局...'; }
-      if (btn) { btn.disabled = true; btn.textContent = '開局中...'; }
+      if (inv) { inv.style.display = 'block'; inv.className = 'rm-inv-banner'; inv.textContent = '雙方已確認，正在重洗開新局'; }
+      if (btn) { btn.disabled = true; btn.textContent = '開局中'; }
       if (wt) wt.textContent = '';
     }
   },
   applyRoomSnapshot(data) {
+    if (!this._pvpRole) return;
     if (data) this.syncRematchUI(data);
     const st = data?.state;
     if (!st || !this._pvpRole) return;
     const seedChanged = !this.G || this.G.seed !== st.seed;
     if (!seedChanged && this.G.mode === 'pvp' && (st.rev || 0) <= (this.G.rev || 0)) return;
-    if (seedChanged) { V.swapMode = null; V.closeM(); }
+    if (seedChanged) { this.clearLeaveTimer(); V.swapMode = null; V.closeM(); }
     const isHost = this._pvpRole === 'host';
     const oppRole = isHost ? 'guest' : 'host';
     const myTurn = st.turn === this._pvpRole;
@@ -392,13 +441,26 @@ export const E = {
     this.setBusy(ph === 'opp' && st.pendingPromote !== this._pvpRole);
     if (!V.slotEl('p-act')) V.mountArena();
     V.render();
+    if (st.ph === 'setup' && this._coinShownSeed !== st.seed) {
+      this._coinShownSeed = st.seed;
+      const delay = this._justEnteredPvp ? 950 : 120;
+      this._justEnteredPvp = false;
+      setTimeout(() => {
+        if (this.G?.mode === 'pvp' && this.G.seed === st.seed && this.G.ph === 'setup') {
+          V.coinPvp(st.firstTurn === this._pvpRole, st.seed);
+        }
+      }, delay);
+    }
     if (st.ph === 'over' && st.winner) {
       this._showFinishModal(st.winner === this._pvpRole, st.endReason || '對戰結束', true);
     }
   },
   enterPvpFromRoom(data) {
     if (!data?.state) return;
+    this.clearLeaveTimer();
     this._pvpRole = Net.isHost() ? 'host' : 'guest';
+    this._justEnteredPvp = true;
+    this._coinShownSeed = null;
     Net.setRoomSnapshotHandler(d => this.applyRoomSnapshot(d));
     Net.setRematchResetHandler(async d => {
       const seed = Math.random();
@@ -411,6 +473,33 @@ export const E = {
     this.applyRoomSnapshot(data);
     const oppName = this._pvpRole === 'host' ? (data.guestName || '對手') : (data.hostName || '房主');
     FX.vsRibbon(`${S.d.user || '訓練家'}   VS   ${oppName}`);
+  },
+  moveSetupSlot(fromKey, toKey) {
+    const g = this.G;
+    if (!g || g.ph !== 'setup' || fromKey === toKey) return;
+    if (g.mode === 'pvp' && g.p.prz.length > 0) return;
+    const get = k => k === 'p-act' ? g.p.act : g.p.ben[+k.split('-')[2]];
+    const set = (k, val) => { if (k === 'p-act') g.p.act = val; else g.p.ben[+k.split('-')[2]] = val; };
+    const mFrom = get(fromKey);
+    if (!mFrom) return;
+    const rA = V.slotEl(fromKey)?.getBoundingClientRect(), rB = V.slotEl(toKey)?.getBoundingClientRect();
+    const mTo = get(toKey);
+    set(toKey, mFrom); set(fromKey, mTo || null);
+    V.render();
+    FX.crossSlide(V.slotEl(toKey), mTo ? V.slotEl(fromKey) : null, rB, rA);
+    this.syncPvpState();
+  },
+  returnSetupToHand(fromKey) {
+    const g = this.G;
+    if (!g || g.ph !== 'setup') return;
+    if (g.mode === 'pvp' && g.p.prz.length > 0) return;
+    const m = this.byKey(fromKey);
+    if (!m) return;
+    if (fromKey === 'p-act') g.p.act = null;
+    else g.p.ben[+fromKey.split('-')[2]] = null;
+    g.p.hand.push(...m.stack);
+    V.render();
+    this.syncPvpState();
   },
   promoteFromBench(slotKey) {
     const g = this.G;
@@ -461,12 +550,7 @@ export const E = {
       return;
     }
     if (g.ph === 'setup') {
-      if (g.mode === 'pvp' && g.p.prz.length > 0) return;
-      const rA = V.slotEl('p-act')?.getBoundingClientRect(), rB = V.slotEl(`p-ben-${bi}`)?.getBoundingClientRect();
-      const tmp = g.p.act; g.p.act = g.p.ben[bi]; g.p.ben[bi] = tmp;
-      V.render();
-      FX.crossSlide(V.slotEl('p-act'), V.slotEl(`p-ben-${bi}`), rA, rB);
-      this.syncPvpState();
+      this.moveSetupSlot(`p-ben-${bi}`, 'p-act');
       return;
     }
     if (g.ph !== 'main' || this.busy) return;
@@ -592,64 +676,75 @@ export const E = {
     this.nextTurn(this.G.f);
   },
   nextTurn(s) {
-    if (this.G.ph === 'over') return;
+    if (!this.G || this.G.ph === 'over') return;
     Clock.clear(); this.G.t++; this.G.cur = s;
+    this.G.candy = null; if (V) V.swapMode = null;
+    ['p', 'a'].forEach(sd => this.mons(sd).forEach(x => { x.m.abUsed = false; }));
     this.G.q = { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 };
-    if (!this.G[s].dk.length) return this.finish(s === 'p' ? 'a' : 'p', '牌庫已抽乾（Deck Out）');
+    if (!this.G[s].dk.length) return this.finish(s === 'p' ? 'a' : 'p', '牌庫已抽乾');
     if (this.G.mode === 'pvp') {
       const oppRole = this._pvpRole === 'host' ? 'guest' : 'host';
       this.G.turnRole = s === 'p' ? this._pvpRole : oppRole;
       this.G.ph = s === 'p' ? 'main' : 'opp';
-      this.busy = s !== 'p';
+      this.setBusy(s !== 'p');
       this.G.tm = 60;
       this.draw(s, 1, s === 'p' ? 1 : 0);
-      this.log(`T${this.G.t} ${s === 'p' ? '你的回合' : '對手回合'}`, s);
+      this.log(`第${this.G.t}回 ${s === 'p' ? '你的回合' : '對手回合'}`, s);
       V.render();
       this.syncPvpState();
       return;
     }
     if (s === 'p') {
-      this.G.ph = 'main'; this.busy = false; this.G.tm = 60;
-      this.log(`T${this.G.t} 你的回合`, 'p');
+      this.G.ph = 'main'; this.setBusy(false); this.G.tm = 60;
+      this.log(`第${this.G.t}回 你的回合`, 'p');
       this.draw('p', 1, 1);
       Clock.turn(() => {
-        if (this.G.ph !== 'main' || this.busy) return;
+        if (!this.G || this.G.ph !== 'main' || this.busy) return;
         this.G.tm--;
         V.syncTimer();
         if (this.G.tm <= 0) this.endCheck('p');
       });
     } else {
-      this.G.ph = 'ai'; this.busy = true;
-      this.log(`T${this.G.t} AI 回合`, 'a');
+      this.G.ph = 'ai'; this.setBusy(true);
+      this.log(`第${this.G.t}回 電腦回合`, 'a');
       this.draw('a', 1); V.render();
       this.runAI();
     }
   },
   async useStadium(remote = false) {
-    if (!remote && (this.busy || this.G.ph !== 'main' || !this.G.sta || this.G.q.staU)) return;
-    this.busy = true; this.G.q.staU = 1; this.bonus();
-    if (!remote) this.emit('useStadium', {});
-    const w = await V.coin(`手動發動競技場「${this.G.sta}」`, false);
-    if (w) {
-      const ms = this.G.p.dk.map((o, di) => ({ o, di })).filter(x => DB[x.o.id]?.cat === 'pokemon');
-      const uniq = [...new Map(ms.map(x => [x.o.id, x])).values()];
-      if (uniq.length) {
-        const res = await V.pick({ title: '桌台市正面：選擇 1 隻寶可夢', items: uniq.map(x => ({ o: x.o, val: x.di })), need: 1 });
+    if (!remote && (this.busy || !this.G || this.G.ph !== 'main' || !this.G.sta || this.G.q.staU)) return;
+    if (!this.G.p.dk.length) return V.toast('牌庫已空，無法發動競技場檢索');
+    this.setBusy(true);
+    this.G.candy = null; V.swapMode = null; this.G.q.staU = 1; this.bonus();
+    try {
+      const w = await V.coin(`發動競技場「${this.G.sta}」`, false);
+      if (w) {
+        const res = await V.deckPick({
+          title: '桌台市正面：選擇 1 隻寶可夢加入手牌',
+          deck: this.G.p.dk,
+          filterFn: o => DB[o.id]?.cat === 'pokemon',
+          maxPick: 1,
+          minPick: 0,
+          tag: 'sta'
+        });
         if (res?.length) {
           const g = this.G.p.dk.splice(res[0], 1)[0];
           this.G.p.hand.push(g);
-          this.G.p.dk = this.shuf(this.G.p.dk);
           this.log(`桌台市正面：檢索「${DB[g.id].n}」`, 'p');
           V.render(); V.flyNewHand(1, V.pileEl('p'), 0);
-        }
-      } else this.log('桌台市正面：牌庫無寶可夢', 'p');
-    } else this.log('桌台市：反面', 'p');
-    this.busy = false; V.render();
+        } else this.log('桌台市正面：未選擇寶可夢，已重洗牌庫', 'p');
+        this.G.p.dk = this.shuf(this.G.p.dk);
+      } else this.log('桌台市：反面', 'p');
+    } finally {
+      this.setBusy(false);
+      V.render();
+      this.syncPvpState();
+    }
   },
 
   async execDrop(idx, tk, pt, remote = false) {
     if (this.busy && !remote) return;
-    const g = this.G, p = g.p, o = p.hand[idx], c = o && DB[o.id];
+    const g = this.G, p = g?.p, o = p?.hand?.[idx], c = o && DB[o.id];
     if (!c) return;
     if (!remote) this.emit('execDrop', { idx, tk });
     if (g.ph === 'setup') {
@@ -660,126 +755,166 @@ export const E = {
       this.syncPvpState();
       return;
     }
-    this.busy = true;
-    const healTag = Number(getTag(c, 'heal') || 0);
-    const drawTag = Number(getTag(c, 'draw') || 0);
-    const shufDrawTag = Number(getTag(c, 'shuffle_draw') || 0);
+    this.setBusy(true);
+    try {
+      const healTag = Number(getTag(c, 'heal') || 0);
+      const drawTag = Number(getTag(c, 'draw') || 0);
+      const shufDrawTag = Number(getTag(c, 'shuffle_draw') || 0);
 
-    if (c.cat === 'pokemon' && c.st === 0) {
-      const bi = +tk.split('-')[2];
-      p.hand.splice(idx, 1);
-      p.ben[bi] = this.mon(o, g.t);
-      this.bonus();
-      this.log(`放置「${c.n}」至備戰 #${bi + 1}`, 'p');
-      V.render(); FX.slap(V.slotEl(tk));
-    } else if (c.cat === 'energy') {
-      const m = this.byKey(tk);
-      p.hand.splice(idx, 1); m.en.push(o); g.q.en = 1;
-      this.bonus();
-      this.log(`填附 ${c.n} 至「${DB[m.id].n}」`, 'p');
-      V.render(); await FX.bezierEnergy(pt, V.slotEl(tk), c.type); V.render();
-    } else if (c.cat === 'pokemon' && c.st > 0) {
-      const m = this.byKey(tk);
-      p.hand.splice(idx, 1); this.bonus();
-      this.doEvo('p', m, o, tk);
-    } else if (c.id === 'rare_candy' || getTag(c, 'rare_candy')) {
-      const m = this.byKey(tk), s2i = this.candyS2(m);
-      if (s2i >= 0) {
-        const s2 = p.hand[s2i];
-        p.hand = p.hand.filter(x => x.u !== o.u && x.u !== s2.u);
-        p.dis.push(o); this.bonus(); FX.cast(c, pt);
-        this.doEvo('p', m, s2, tk);
+      if (c.cat === 'pokemon' && c.st === 0) {
+        const bi = +tk.split('-')[2];
+        p.hand.splice(idx, 1);
+        p.ben[bi] = this.mon(o, g.t);
+        this.bonus();
+        this.log(`放置「${c.n}」至備戰 #${bi + 1}`, 'p');
+        V.render(); FX.slap(V.slotEl(tk));
+      } else if (c.cat === 'energy') {
+        const m = this.byKey(tk);
+        p.hand.splice(idx, 1); m.en.push(o); g.q.en = 1;
+        this.bonus();
+        this.log(`填附 ${c.n} 至「${DB[m.id].n}」`, 'p');
+        V.render(); await FX.bezierEnergy(pt, V.slotEl(tk), c.type); V.render();
+      } else if (c.cat === 'pokemon' && c.st > 0) {
+        const m = this.byKey(tk);
+        const mc = m && DB[m.id];
+        if (c.st === 2 && mc?.st === 0 && mc?.chain === c.chain) {
+          const ci = g.candy ? p.hand.findIndex(x => x.u === g.candy.u) : p.hand.findIndex(x => x.id === 'rare_candy' || getTag(DB[x.id], 'rare_candy'));
+          if (ci >= 0) {
+            const candyObj = p.hand[ci];
+            p.hand = p.hand.filter(x => x.u !== o.u && x.u !== candyObj.u);
+            p.dis.push(candyObj);
+            g.candy = null;
+            this.bonus();
+            V.render();
+            await FX.candySandwich(DB[candyObj.id], c, V.slotEl(tk), pt);
+            this.doEvo('p', m, o, tk);
+          }
+        } else {
+          p.hand.splice(idx, 1); this.bonus();
+          this.doEvo('p', m, o, tk);
+        }
+      } else if (c.id === 'rare_candy' || getTag(c, 'rare_candy')) {
+        const m = this.byKey(tk), bc = m && DB[m.id];
+        const s2Matches = p.hand.filter(h => DB[h.id]?.st === 2 && DB[h.id]?.chain === bc?.chain);
+        if (s2Matches.length === 1) {
+          const s2 = s2Matches[0];
+          p.hand = p.hand.filter(x => x.u !== o.u && x.u !== s2.u);
+          p.dis.push(o); g.candy = null; this.bonus();
+          V.render();
+          await FX.candySandwich(c, DB[s2.id], V.slotEl(tk), pt);
+          this.doEvo('p', m, s2, tk);
+        } else if (s2Matches.length > 1) {
+          g.candy = { u: o.u, tk, mu: m.u, chain: bc.chain };
+          V.toast('神奇糖果已就緒，請將手牌 2 階進化卡拖上目標寶可夢');
+        }
+      } else if (c.id === 'potion' || healTag > 0) {
+        const amt = healTag || 30;
+        const m = this.byKey(tk);
+        p.hand.splice(idx, 1); p.dis.push(o);
+        m.dmg = Math.max(0, m.dmg - amt);
+        this.bonus(); FX.cast(c, pt); FX.pop(V.slotEl(tk), `+${amt}`, 'heal');
+        this.log(`${c.n}回復「${DB[m.id].n}」${amt}`, 'p');
+        V.render();
+      } else if (c.sub === 'tool') {
+        const m = this.byKey(tk);
+        p.hand.splice(idx, 1); m.tool = o;
+        this.bonus(); FX.cast(c, pt); FX.slap(V.slotEl(tk));
+        this.log(`裝備 ${c.n} 至「${DB[m.id].n}」`, 'p');
+        V.render();
+      } else if (c.id === 'switch_c' || c.id === 'boss' || getTag(c, 'switch')) {
+        const isBoss = c.id === 'boss' || getTag(c, 'switch') === 'opp';
+        if (!isBoss && tk === 'p-act') {
+          const occ = this.benOcc('p');
+          if (occ.length === 1) {
+            tk = `p-ben-${occ[0].i}`;
+          } else if (occ.length > 1) {
+            V.swapMode = { kind: 'switch', u: o.u };
+            V.toast('請從備戰區拖拉要換上場的寶可夢至戰鬥場');
+            return;
+          }
+        }
+        const bi = +tk.split('-')[2], ts = isBoss ? 'a' : 'p', t = g[ts];
+        const elA = V.slotEl(ts + '-act'), elB = V.slotEl(`${ts}-ben-${bi}`);
+        const rA = elA?.getBoundingClientRect(), rB = elB?.getBoundingClientRect();
+        p.hand.splice(idx, 1); p.dis.push(o); if (isBoss) g.q.sup = 1;
+        const nw = t.ben[bi]; t.act.cond = null; t.ben[bi] = t.act; t.act = nw;
+        this.bonus(); FX.cast(c, pt); V.render();
+        FX.crossSlide(V.slotEl(ts + '-act'), V.slotEl(`${ts}-ben-${bi}`), rA, rB);
+        this.log(`「${c.n}」換上「${DB[nw.id].n}」`, 'p');
+      } else if (c.id === 'ultra_ball' || getTag(c, 'discard') === '2') {
+        await this.ultraBall(idx, pt);
+      } else if (c.sub === 'stadium') {
+        p.hand.splice(idx, 1); g.sta = c.n; g.q.sta = 1;
+        this.bonus(); FX.cast(c, pt); V.toast(`競技場「${c.n}」進場`);
+        this.log(`放置競技場「${c.n}」`, 'p');
+        V.render();
+      } else if (c.id === 'research' || getTag(c, 'discard_hand')) {
+        const n = drawTag || 7;
+        p.hand.splice(idx, 1); p.dis.push(o, ...p.hand); p.hand = [];
+        if (c.sub === 'supporter') g.q.sup = 1;
+        this.bonus(); FX.cast(c, pt);
+        this.log(`${c.n}：棄牌抽 ${n} 張（不洗牌）`, 'p');
+        this.draw('p', n, 1);
+      } else if (c.id === 'iono' || getTag(c, 'tuck_draw') === 'prize') {
+        p.hand.splice(idx, 1); p.dis.push(o); g.q.sup = 1;
+        ['p', 'a'].forEach(k => {
+          const pl = g[k];
+          pl.dk.push(...this.shuf(pl.hand));
+          pl.hand = [];
+          this.draw(k, pl.prz.length, k === 'p');
+        });
+        this.bonus(); FX.cast(c, pt);
+        this.log('奇樹：手牌洗勻放牌庫底再抽', 'p');
+        V.render();
+      } else if (c.id === 'judge' || shufDrawTag > 0) {
+        const n = shufDrawTag || 4;
+        p.hand.splice(idx, 1); p.dis.push(o);
+        if (c.sub === 'supporter') g.q.sup = 1;
+        ['p', 'a'].forEach(k => {
+          const pl = g[k];
+          pl.dk.push(...pl.hand); pl.hand = [];
+          pl.dk = this.shuf(pl.dk);
+          this.draw(k, n, k === 'p');
+        });
+        this.bonus(); FX.cast(c, pt);
+        this.log(`${c.n}：雙方重洗牌庫抽 ${n} 張`, 'p');
+        V.render();
+      } else if (drawTag > 0) {
+        p.hand.splice(idx, 1); p.dis.push(o);
+        if (c.sub === 'supporter') g.q.sup = 1;
+        this.bonus(); FX.cast(c, pt);
+        this.log(`${c.n}：抽 ${drawTag} 張`, 'p');
+        this.draw('p', drawTag, 1);
       }
-    } else if (c.id === 'potion' || healTag > 0) {
-      const amt = healTag || 30;
-      const m = this.byKey(tk);
-      p.hand.splice(idx, 1); p.dis.push(o);
-      m.dmg = Math.max(0, m.dmg - amt);
-      this.bonus(); FX.cast(c, pt); FX.pop(V.slotEl(tk), `+${amt}`, 'heal');
-      this.log(`${c.n}回復「${DB[m.id].n}」${amt}`, 'p');
+    } finally {
+      this.setBusy(false);
       V.render();
-    } else if (c.sub === 'tool') {
-      const m = this.byKey(tk);
-      p.hand.splice(idx, 1); m.tool = o;
-      this.bonus(); FX.cast(c, pt); FX.slap(V.slotEl(tk));
-      this.log(`裝備 ${c.n} 至「${DB[m.id].n}」`, 'p');
-      V.render();
-    } else if (c.id === 'switch_c' || c.id === 'boss' || getTag(c, 'switch')) {
-      const isBoss = c.id === 'boss' || getTag(c, 'switch') === 'opp';
-      const bi = +tk.split('-')[2], ts = isBoss ? 'a' : 'p', t = g[ts];
-      const elA = V.slotEl(ts + '-act'), elB = V.slotEl(`${ts}-ben-${bi}`);
-      const rA = elA?.getBoundingClientRect(), rB = elB?.getBoundingClientRect();
-      p.hand.splice(idx, 1); p.dis.push(o); if (isBoss) g.q.sup = 1;
-      const nw = t.ben[bi]; t.act.cond = null; t.ben[bi] = t.act; t.act = nw;
-      this.bonus(); FX.cast(c, pt); V.render();
-      FX.crossSlide(V.slotEl(ts + '-act'), V.slotEl(`${ts}-ben-${bi}`), rA, rB);
-      this.log(`「${c.n}」換上「${DB[nw.id].n}」`, 'p');
-    } else if (c.id === 'ultra_ball' || getTag(c, 'discard') === '2') {
-      await this.ultraBall(idx, pt);
-    } else if (c.sub === 'stadium') {
-      p.hand.splice(idx, 1); g.sta = c.n; g.q.sta = 1;
-      this.bonus(); FX.cast(c, pt); V.toast(`競技場「${c.n}」進場`);
-      this.log(`放置競技場「${c.n}」`, 'p');
-      V.render();
-    } else if (c.id === 'research' || getTag(c, 'discard_hand')) {
-      const n = drawTag || 7;
-      p.hand.splice(idx, 1); p.dis.push(o, ...p.hand); p.hand = [];
-      if (c.sub === 'supporter') g.q.sup = 1;
-      this.bonus(); FX.cast(c, pt);
-      this.log(`${c.n}：棄牌抽 ${n} 張（不洗牌）`, 'p');
-      this.draw('p', n, 1);
-    } else if (c.id === 'iono' || getTag(c, 'tuck_draw') === 'prize') {
-      p.hand.splice(idx, 1); p.dis.push(o); g.q.sup = 1;
-      ['p', 'a'].forEach(k => {
-        const pl = g[k];
-        pl.dk.push(...this.shuf(pl.hand)); // Bottom tuck
-        pl.hand = [];
-        this.draw(k, pl.prz.length, k === 'p');
-      });
-      this.bonus(); FX.cast(c, pt);
-      this.log('奇樹：手牌洗勻放牌庫底再抽', 'p');
-      V.render();
-    } else if (c.id === 'judge' || shufDrawTag > 0) {
-      const n = shufDrawTag || 4;
-      p.hand.splice(idx, 1); p.dis.push(o);
-      if (c.sub === 'supporter') g.q.sup = 1;
-      ['p', 'a'].forEach(k => {
-        const pl = g[k];
-        pl.dk.push(...pl.hand); pl.hand = [];
-        pl.dk = this.shuf(pl.dk);
-        this.draw(k, n, k === 'p');
-      });
-      this.bonus(); FX.cast(c, pt);
-      this.log(`${c.n}：雙方重洗牌庫抽 ${n} 張`, 'p');
-      V.render();
-    } else if (drawTag > 0) {
-      p.hand.splice(idx, 1); p.dis.push(o);
-      if (c.sub === 'supporter') g.q.sup = 1;
-      this.bonus(); FX.cast(c, pt);
-      this.log(`${c.n}：抽 ${drawTag} 張`, 'p');
-      this.draw('p', drawTag, 1);
+      this.syncPvpState();
     }
-    this.busy = false; V.render();
-    this.syncPvpState();
   },
   async ultraBall(ui, pt) {
     const p = this.G.p, ot = p.hand.map((o, i) => ({ o, val: i })).filter(x => x.val !== ui);
-    const dis = ot.length === 2 ? ot.map(x => x.val) : await V.pick({ title: '高級球：選擇棄置 2 張手牌', items: ot, need: 2, cancel: 1 });
+    const dis = ot.length === 2 ? ot.map(x => x.val) : await V.pick({ title: '高級球：選擇棄置 2 張手牌', items: ot, need: 2, cancel: 1, tag: 'ub' });
     if (!dis) return;
     const rs = new Set([ui, ...dis]);
     p.hand.forEach((o, i) => { if (rs.has(i)) p.dis.push(o); });
     p.hand = p.hand.filter((_, i) => !rs.has(i));
     this.bonus(); FX.cast(DB.ultra_ball, pt);
-    const ms = p.dk.map((o, di) => ({ o, val: di })).filter(x => DB[x.o.id]?.cat === 'pokemon');
-    const uniq = [...new Map(ms.map(x => [x.o.id, x])).values()];
-    if (!uniq.length) { p.dk = this.shuf(p.dk); this.log('高級球：牌庫無寶可夢（已重洗）', 'p'); return; }
-    const res = await V.pick({ title: '高級球：選擇 1 隻寶可夢加入手牌', items: uniq, need: 1 });
+    const res = await V.deckPick({
+      title: '高級球：選擇 1 隻寶可夢加入手牌',
+      deck: p.dk,
+      filterFn: o => DB[o.id]?.cat === 'pokemon',
+      maxPick: 1,
+      minPick: 0,
+      tag: 'ub'
+    });
     if (res?.length) {
       const g = p.dk.splice(res[0], 1)[0];
-      p.hand.push(g); p.dk = this.shuf(p.dk);
-      this.log(`高級球檢索「${DB[g.id].n}」（已重洗）`, 'p');
+      p.hand.push(g);
+      this.log(`高級球檢索「${DB[g.id].n}」`, 'p');
       V.render(); V.flyNewHand(1, V.pileEl('p'), 0);
-    }
+    } else this.log('高級球：未選擇寶可夢，已重洗牌庫', 'p');
+    p.dk = this.shuf(p.dk);
   },
   doEvo(s, m, o, k) {
     m.stack.push(o); m.id = o.id; m.cond = null; m.t = this.G.t;
@@ -797,55 +932,68 @@ export const E = {
 
   async attack(s, ai, remote = false) {
     if (s === 'p' && this.busy && !remote) return;
-    const opp = s === 'p' ? 'a' : 'p', att = this.G[s].act, def = this.G[opp].act;
+    const opp = s === 'p' ? 'a' : 'p', att = this.G?.[s]?.act, def = this.G?.[opp]?.act;
     if (!att || !def || (this.G.t === 1 && s === this.G.f) || att.cond === 'paralyzed') return;
     const ac = DB[att.id], dc = DB[def.id], atk = ac.atks[ai];
     if (!atk || !this.canPay(att.en, atk.c)) return;
-    this.busy = true;
-    if (s === 'p') { this.bonus(); if (!remote) this.emit('attack', { ai }); }
+    this.setBusy(true);
+    let committed = false;
+    try {
+      let dis = [];
+      if (atk.disE) {
+        if (s === 'p' && att.en.length >= atk.disE) {
+          dis = await V.ePick(att, atk.disE, `【${atk.n}】確認棄置 ${atk.disE} 張能量`);
+          if (!dis) return;
+        } else dis = Array.from({ length: Math.min(atk.disE, att.en.length) }, (_, k) => k);
+      }
+      let al = null;
+      const occ = this.benOcc(opp);
+      if (atk.spread && occ.length) {
+        if (s === 'p') {
+          al = await V.spreadPick(atk.spread, 1);
+          if (!al) return;
+        } else {
+          al = Array(5).fill(0); let rem = atk.spread;
+          occ.map(x => ({ i: x.i, r: this.mHp(x.m) - x.m.dmg })).sort((x, y) => x.r - y.r).forEach(o => {
+            const tk = Math.min(rem, Math.ceil(o.r / 10) * 10);
+            al[o.i] = tk; rem -= tk;
+          });
+          if (rem > 0) al[occ[0].i] += rem;
+        }
+      }
+      committed = true;
+      if (s === 'p') { this.bonus(); if (!remote) this.emit('attack', { ai }); }
 
-    let dis = [];
-    if (atk.disE) {
-      const types = this.enTypes(att);
-      if (s === 'p' && att.en.length > atk.disE && new Set(types).size > 1) {
-        dis = await V.ePick(att, atk.disE, '選擇棄置能量');
-        if (!dis) { this.busy = false; return; }
-      } else dis = Array.from({ length: Math.min(atk.disE, att.en.length) }, (_, k) => k);
-    }
-    let al = null;
-    const occ = this.benOcc(opp);
-    if (atk.spread && occ.length) {
-      if (s === 'p') al = await V.spreadPick(atk.spread);
-      else {
-        al = Array(5).fill(0); let rem = atk.spread;
-        occ.map(x => ({ i: x.i, r: this.mHp(x.m) - x.m.dmg })).sort((x, y) => x.r - y.r).forEach(o => {
-          const tk = Math.min(rem, Math.ceil(o.r / 10) * 10);
-          al[o.i] = tk; rem -= tk;
-        });
-        if (rem > 0) al[occ[0].i] += rem;
+      let dmg = atk.d + this.dmgBonus(att) + (atk.ps ? (6 - this.G[opp].prz.length) * atk.ps : 0);
+      const wk = dc.weak === ac.type;
+      if (wk) dmg *= 2;
+      const defMax = this.mHp(def);
+      if (def.id === 'pikachu' && def.dmg === 0 && dmg >= defMax) {
+        dmg = Math.max(0, defMax - 10);
+        this.log('皮卡丘 ex【堅定之心】發動，保留 10 HP', opp);
+      }
+      def.dmg += dmg; if (s === 'p') this.G.dmg += dmg;
+      [...dis].sort((a, b) => b - a).forEach(k => this.G[s].dis.push(att.en.splice(k, 1)[0]));
+      if (atk.rec) att.dmg += atk.rec;
+      if (atk.cond) def.cond = atk.cond;
+      if (al) al.forEach((v, i) => { if (v > 0 && this.G[opp].ben[i]) { this.G[opp].ben[i].dmg += v; if (s === 'p') this.G.dmg += v; } });
+      this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】${dmg}${wk ? ' 弱點×2' : ''}`, s);
+
+      await FX.lunge(V.slotEl(s + '-act'), V.slotEl(opp + '-act'), `-${dmg}${wk ? ' ×2' : ''}`, wk);
+      if (atk.rec) FX.pop(V.slotEl(s + '-act'), `-${atk.rec}`, 'weak');
+      if (al) al.forEach((v, i) => { if (v > 0) FX.pop(V.slotEl(`${opp}-ben-${i}`), `-${v}`); });
+      V.render();
+      await this.endCheck(s);
+    } finally {
+      if (!committed && this.G?.ph === 'main') {
+        this.setBusy(false);
+        V.render();
       }
     }
-
-    let dmg = atk.d + this.dmgBonus(att) + (atk.ps ? (6 - this.G[opp].prz.length) * atk.ps : 0);
-    const wk = dc.weak === ac.type;
-    if (wk) dmg *= 2;
-    def.dmg += dmg; if (s === 'p') this.G.dmg += dmg;
-    [...dis].sort((a, b) => b - a).forEach(k => this.G[s].dis.push(att.en.splice(k, 1)[0]));
-    if (atk.rec) att.dmg += atk.rec;
-    if (atk.cond) def.cond = atk.cond;
-    if (al) al.forEach((v, i) => { if (v > 0 && this.G[opp].ben[i]) { this.G[opp].ben[i].dmg += v; if (s === 'p') this.G.dmg += v; } });
-    this.log(`${s === 'p' ? '你' : 'AI'}【${atk.n}】${dmg}${wk ? ' 弱點' : ''}`, s);
-
-    await FX.lunge(V.slotEl(s + '-act'), V.slotEl(opp + '-act'), `-${dmg}${wk ? ' ×2' : ''}`, wk);
-    if (atk.rec) FX.pop(V.slotEl(s + '-act'), `-${atk.rec}`, 'weak');
-    if (al) al.forEach((v, i) => { if (v > 0) FX.pop(V.slotEl(`${opp}-ben-${i}`), `-${v}`); });
-    V.render();
-    await this.checkKO();
-    if (this.G.ph !== 'over') await this.endCheck(s);
   },
 
-  async checkKO() {
-    if (this.G.ph === 'over') return;
+  async checkKO(nextTurnSide = null) {
+    if (!this.G || this.G.ph === 'over') return;
     const pPrizeIdx = [];
     ['p', 'a'].forEach(s => {
       const opp = s === 'p' ? 'a' : 'p', me = this.G[s], op = this.G[opp];
@@ -872,80 +1020,97 @@ export const E = {
     const pOcc = this.benOcc('p'), aOcc = this.benOcc('a');
     const pw = !this.G.p.prz.length || (!this.G.a.act && !aOcc.length);
     const aw = !this.G.a.prz.length || (!this.G.p.act && !pOcc.length);
-    if (pw) return this.finish('p', aw ? '雙殺優先獲勝！' : '奪取全部獎賞或對手無怪！');
+    if (pw) return this.finish('p', aw ? '雙殺優先獲勝' : '奪取全部獎賞或對手無怪');
     if (aw) return this.finish('a', '對手達成獲勝條件');
+
+    if (this.G.mode === 'pvp') {
+      const oppRole = this._pvpRole === 'host' ? 'guest' : 'host';
+      const ntRole = nextTurnSide ? (nextTurnSide === 'p' ? this._pvpRole : oppRole) : null;
+      if (!this.G.p.act && pOcc.length) {
+        this.G.pendingPromote = this._pvpRole;
+        if (ntRole) this.G.pendingNextTurn = ntRole;
+        this.setBusy(false);
+        this.log('我方戰鬥寶可夢氣絕，請從備戰區拖拉或點擊寶可夢補位', 'k');
+        V.render();
+        this.syncPvpState();
+        return;
+      }
+      if (!this.G.a.act && aOcc.length) {
+        this.G.pendingPromote = oppRole;
+        if (ntRole) this.G.pendingNextTurn = ntRole;
+        this.setBusy(true);
+        this.log('等待對手選擇備戰寶可夢補位', 'a');
+        V.render();
+        this.syncPvpState();
+        return;
+      }
+      if (nextTurnSide) this.nextTurn(nextTurnSide);
+      else V.render();
+      return;
+    }
+
     if (!this.G.a.act && aOcc.length) {
       aOcc.sort((x, y) => y.m.en.length - x.m.en.length);
       this.G.a.act = aOcc[0].m; this.G.a.ben[aOcc[0].i] = null;
     }
     if (!this.G.p.act && pOcc.length) {
-      if (this.G.mode === 'pvp') {
-        this.G.pendingPromote = this._pvpRole;
-        this.setBusy(false);
-        this.log('我方戰鬥寶可夢氣絕！請點擊後備格補位', 'k');
-        V.render();
-        this.syncPvpState();
-        return;
-      }
-      let bi = pOcc[0].i;
-      if (pOcc.length > 1) {
-        const res = await V.pick({ title: '選擇補位寶可夢', items: pOcc.map(({ m, i }) => ({ o: m, sub: `${this.mHp(m) - m.dmg}/${this.mHp(m)}`, val: i })), need: 1, sec: 20 });
-        bi = res[0];
-      }
-      const rB = V.slotEl(`p-ben-${bi}`)?.getBoundingClientRect();
-      this.G.p.act = this.G.p.ben[bi]; this.G.p.ben[bi] = null;
-      V.render(); FX.crossSlide(V.slotEl('p-act'), null, null, rB);
-    }
-    if (this.G.mode === 'pvp' && !this.G.a.act && aOcc.length) {
-      this.G.pendingPromote = this._pvpRole === 'host' ? 'guest' : 'host';
-      this.log('等待對手選擇後備寶可夢補位...', 'a');
+      this.G.pendingPromote = 'p';
+      this.setBusy(false);
+      this.log('我方戰鬥寶可夢氣絕，請從備戰區拖拉或點擊寶可夢上場補位', 'k');
       V.render();
-      this.syncPvpState();
-      return;
+      await new Promise(r => { this._promoWait = r; });
     }
-    V.render();
+    if (this.G && this.G.ph !== 'over') {
+      if (nextTurnSide) this.nextTurn(nextTurnSide);
+      else V.render();
+    }
   },
   async endCheck(s, remote = false) {
     V.cleanDrag();
+    if (!this.G || this.G.ph === 'over') return;
     if (s === 'p' && !remote) this.emit('endTurn', {});
     const m = this.G[s].act;
     if (m && m.cond === 'paralyzed') m.cond = null;
-    await this.checkKO();
-    if (this.G.ph !== 'over' && !this.G.pendingPromote) this.nextTurn(s === 'p' ? 'a' : 'p');
+    await this.checkKO(s === 'p' ? 'a' : 'p');
   },
-  async retreat(remote = false) {
+  async retreat(remote = false, targetBi = null) {
     if (this.busy && !remote) return;
-    const p = this.G.p, pOcc = this.benOcc('p');
-    if (this.G.q.ret || !p.act || p.act.cond === 'paralyzed' || !pOcc.length) return;
-    const cost = DB[p.act.id].ret;
+    const p = this.G?.p, pOcc = p ? this.benOcc('p') : [];
+    if (!p || this.G.q.ret || !p.act || p.act.cond === 'paralyzed' || !pOcc.length) return;
+    const cost = this.retCost(p.act);
     if (p.act.en.length < cost) return V.toast(`需棄置 ${cost} 張能量`);
-    this.busy = true;
-    let dis = [];
-    if (cost > 0) {
-      const types = this.enTypes(p.act);
-      if (p.act.en.length > cost && new Set(types).size > 1) {
-        dis = await V.ePick(p.act, cost, '撤退：選擇棄置能量');
-        if (!dis) { this.busy = false; return; }
-      } else dis = Array.from({ length: cost }, (_, k) => k);
+    this.setBusy(true);
+    try {
+      let dis = [];
+      if (cost > 0) {
+        const types = this.enTypes(p.act);
+        if (p.act.en.length > cost && new Set(types).size > 1) {
+          dis = await V.ePick(p.act, cost, '撤退：選擇棄置能量');
+          if (!dis) return;
+        } else dis = Array.from({ length: cost }, (_, k) => k);
+      }
+      let bi = (targetBi !== null && p.ben[targetBi]) ? targetBi : pOcc[0].i;
+      if (targetBi === null && pOcc.length > 1) {
+        const res = await V.pick({ title: '撤退：選擇上場寶可夢', items: pOcc.map(({ m, i }) => ({ o: m, sub: `HP ${this.mHp(m) - m.dmg}/${this.mHp(m)}`, val: i })), need: 1, cancel: 1 });
+        if (!res) return;
+        bi = res[0];
+      }
+      if (!remote) this.emit('retreat', { dis, bi });
+      const rA = V.slotEl('p-act')?.getBoundingClientRect(), rB = V.slotEl(`p-ben-${bi}`)?.getBoundingClientRect();
+      [...dis].sort((a, b) => b - a).forEach(k => p.dis.push(p.act.en.splice(k, 1)[0]));
+      p.act.cond = null; const nw = p.ben[bi]; p.ben[bi] = p.act; p.act = nw;
+      this.G.q.ret = 1; this.bonus();
+      V.render();
+      FX.crossSlide(V.slotEl('p-act'), V.slotEl(`p-ben-${bi}`), rA, rB);
+      this.log(`撤退換上「${DB[nw.id].n}」`, 'p');
+      this.syncPvpState();
+    } finally {
+      this.setBusy(false);
+      V.render();
     }
-    let bi = pOcc[0].i;
-    if (pOcc.length > 1) {
-      const res = await V.pick({ title: '撤退：選擇上場寶可夢', items: pOcc.map(({ m, i }) => ({ o: m, sub: `${this.mHp(m) - m.dmg}/${this.mHp(m)}`, val: i })), need: 1, cancel: 1 });
-      if (!res) { this.busy = false; return; }
-      bi = res[0];
-    }
-    if (!remote) this.emit('retreat', { dis, bi });
-    const rA = V.slotEl('p-act')?.getBoundingClientRect(), rB = V.slotEl(`p-ben-${bi}`)?.getBoundingClientRect();
-    [...dis].sort((a, b) => b - a).forEach(k => p.dis.push(p.act.en.splice(k, 1)[0]));
-    p.act.cond = null; const nw = p.ben[bi]; p.ben[bi] = p.act; p.act = nw;
-    this.G.q.ret = 1; this.bonus();
-    this.busy = false; V.render();
-    FX.crossSlide(V.slotEl('p-act'), V.slotEl(`p-ben-${bi}`), rA, rB);
-    this.log(`撤退換上「${DB[nw.id].n}」`, 'p');
-    this.syncPvpState();
   },
   async sb(act, val) {
-    if (this.G.ph === 'over') return;
+    if (!this.G || this.G.ph === 'over') return;
     if (act === 'dA' && this.G.a.act) this.G.a.act.dmg += val;
     if (act === 'dP' && this.G.p.act) this.G.p.act.dmg += val;
     if (act === 'dr') this.draw('p', val, 1);
@@ -954,7 +1119,8 @@ export const E = {
   _showFinishModal(ok, rs, isPvp = false) {
     const dk = S.d.decks.find(x => x.id === this.G?.pd?.id);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-    V.modal(`<div style="text-align:center"><h2 style="font-size:21px;color:${ok ? 'var(--gold)' : '#fda4af'}">${ok ? '對戰勝利！' : '對戰落敗'}</h2><div style="font-size:12px;color:var(--tx2);margin-top:3px">${esc(rs)}</div></div><div class="col" style="background:var(--s2);padding:9px;border-radius:8px;font-size:12px"><div class="btw"><span>回合 / 累計傷害</span><strong class="mono">${this.G.t} 回 / ${this.G.dmg} 傷</strong></div><div class="btw"><span>總勝率</span><strong class="mono">${S.wr(S.d.w, S.d.l)} (${S.d.w}勝${S.d.l}負)</strong></div><div class="btw"><span>${esc(this.G.pd?.n || '')}</span><strong class="mono" style="color:#6ee7b7">${dk ? S.wr(dk.w || 0, dk.l || 0) : '0%'}</strong></div></div><div class="g2"><button class="btn btn-p" id="btn-rematch" data-a="${isPvp ? 'rematchPvp' : 'rematch'}">再嚟一鋪</button><button class="btn" data-a="toLobby">離開回大廳</button></div><div id="rm-wait" style="text-align:center;font-size:11px;color:var(--tx3)"></div>`, 1);
+    V.modal(`<div style="text-align:center"><h2 style="font-size:21px;color:${ok ? 'var(--gold)' : '#fda4af'}">${ok ? '對戰勝利' : '對戰落敗'}</h2><div style="font-size:12px;color:var(--tx2);margin-top:3px">${esc(rs)}</div></div><div class="col" style="background:var(--s2);padding:9px;border-radius:8px;font-size:12px"><div class="btw"><span>回合 / 累計傷害</span><strong class="mono">${this.G.t} 回 / ${this.G.dmg} 傷</strong></div><div class="btw"><span>總勝率</span><strong class="mono">${S.wr(S.d.w, S.d.l)} · ${S.d.w}勝${S.d.l}負</strong></div><div class="btw"><span>${esc(this.G.pd?.n || '')}</span><strong class="mono" style="color:#6ee7b7">${dk ? S.wr(dk.w || 0, dk.l || 0) : '0%'}</strong></div></div><div id="rm-invite" style="display:none"></div><div class="g2"><button class="btn btn-p" id="btn-rematch" data-a="${isPvp ? 'rematchPvp' : 'rematch'}">再嚟一鋪</button><button class="btn" data-a="toLobby">離開回大廳</button></div><div id="rm-wait" style="text-align:center;font-size:11px;color:var(--tx3)"></div>`, 1);
+    if (isPvp) this.syncRematchUI(Net._roomData);
   },
   finish(w, rs) {
     Clock.clear(); V.cleanDrag(); this.G.ph = 'over'; this.setBusy(false);
