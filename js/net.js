@@ -233,6 +233,27 @@ export const Net = {
     });
   },
 
+  async requestRematch() {
+    if (!this._roomCode || !this.online || !this.user || !this._db) return;
+    const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
+    await this._fbFs.updateDoc(ref, { ['r' + +this.isHost()]: 1 });
+  },
+
+  async resetRoom() {
+    if (!this._roomCode || !this.online || !this.user || !this._db) return;
+    const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
+    await this._fbFs.updateDoc(ref, {
+      r0: 0,
+      r1: 0,
+      state: null,
+      stateRev: 0,
+      seq: 0,
+      lastAction: null,
+      status: 'playing',
+      updatedAt: Date.now()
+    });
+  },
+
   async pushRoomAction(action) {
     if (!this._roomCode || !this.online || !this.user || !this._db) return;
     const seq = ++this._lastActionSeq;
@@ -253,6 +274,10 @@ export const Net = {
       if (!snap.exists()) return;
       const data = snap.data();
       this._roomData = data;
+      if (data.r0 && data.r1 && this.isHost()) {
+        this.resetRoom().catch(() => {});
+        return;
+      }
       if (typeof this._onRoomSnapshot === 'function') this._onRoomSnapshot(data);
       if (typeof onUpdate === 'function') onUpdate(data);
     });

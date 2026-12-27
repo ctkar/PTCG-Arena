@@ -5,6 +5,8 @@ export function bindArtRenderer(fn) {
   _artFn = fn;
 }
 
+export const fly=async(f,c,z,s=f?.getBoundingClientRect(),e=c?.getBoundingClientRect(),r='y 0deg',q='0 0 20px '+(z?'#fc0':'#0008'),D=(x,y)=>`${x-e.x}px ${y-e.y}px`,m=e&&D((innerWidth-e.width)/2,(innerHeight-e.height)/2))=>s&&e&&c.animate({translate:[D(s.x,s.y),m,m,'0'],scale:[.55,1.45,1.45,1],rotate:[z?'y 180deg':r,r,r,r],zIndex:[99,99],boxShadow:[q,q]},1500).finished;
+
 /* ================= FX ENGINE (4-Line FLIP + Pure Animations) ================= */
 export const FX = {
   node(cls, css, html = '') {

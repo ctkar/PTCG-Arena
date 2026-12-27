@@ -7,6 +7,8 @@ export function bindView(view) {
   V = view;
 }
 
+export const pick=(G,s,i,p=G.players[s],b=p.bench)=>i>=0?G.ko===s&&b[i]&&(p.active=b[i],b[i]=G.ko=null,1):b.some(x=>x)?G.ko=s:G.winner=s^1,busy=(o,v)=>(clearTimeout(o.busy),o.busy=v?setTimeout(()=>o.busy=0,4e3):0),rematch=(r,h,u)=>u(r,{['r'+ +h]:1});
+
 /* ================= CLOCK ================= */
 export const Clock = {
   t: null, a: null,
