@@ -1,5 +1,6 @@
 import { $, DB, S, getTag } from './data.js';
 import { FX } from './fx.js';
+import { Net } from './net.js';
 
 let V = null;
 export function bindView(view) {
@@ -18,23 +19,33 @@ export const Clock = {
 export const E = {
   G: null,
   busy: false,
+  _pvpRole: null,
   onAction: null, // Optional PvP broadcast hook set by net.js
   wait: ms => new Promise(r => setTimeout(r, ms)),
-  shuf(a) {
+  _rng(seed) {
+    let s = Math.floor((Number(seed) || 0.123456) * 0x100000000) >>> 0;
+    return () => {
+      s = (s + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  },
+  shuf(a, rand = Math.random) {
     a = [...a];
     for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(rand() * (i + 1));
       [a[i], a[j]] = [a[j], a[i]];
     }
     return a;
   },
-  exp(dk) {
+  exp(dk, rand = Math.random) {
     const a = [];
     let u = 1;
     Object.entries(dk.c).forEach(([id, q]) => {
       for (let i = 0; i < q; i++) a.push({ u: id + '_' + u++, id });
     });
-    return this.shuf(a);
+    return this.shuf(a, rand);
   },
   mon: (o, t) => ({ u: o.u, id: o.id, stack: [o], en: [], tool: null, dmg: 0, cond: null, t }),
   enTypes: m => m.en.map(e => DB[e.id]?.type || 'colorless'),
@@ -139,8 +150,131 @@ export const E = {
     return m;
   },
 
+  _dealSide(dk, rand) {
+    const side = { dk: this.exp(dk, rand), hand: [], act: null, ben: Array(5).fill(null), prz: [], dis: [] };
+    let m = 0;
+    while (m < 8) {
+      for (let i = 0; i < 7 && side.dk.length; i++) side.hand.push(side.dk.shift());
+      if (side.hand.some(x => DB[x.id]?.st === 0)) break;
+      m++;
+      side.dk = this.shuf([...side.dk, ...side.hand], rand);
+      side.hand = [];
+    }
+    return { side, mull: m };
+  },
+  serializeState() {
+    const g = this.G;
+    if (!g || !this._pvpRole) return null;
+    const isHost = this._pvpRole === 'host';
+    const turnRole = g.ph === 'main' ? this._pvpRole : g.ph === 'opp' ? (isHost ? 'guest' : 'host') : g.turnRole;
+    return {
+      rev: (g.rev || 0) + 1,
+      seed: g.seed,
+      firstTurn: g.firstTurn,
+      turn: turnRole || g.firstTurn || 'host',
+      t: g.t,
+      ph: g.ph === 'setup' || g.ph === 'over' ? g.ph : 'playing',
+      sta: g.sta || null,
+      q: { ...g.q },
+      tm: g.tm,
+      dmg: g.dmg,
+      log: g.log.slice(0, 30),
+      host: isHost ? g.p : g.a,
+      guest: isHost ? g.a : g.p
+    };
+  },
+  syncPvpState() {
+    if (!this.G || this.G.mode !== 'pvp') return;
+    const st = this.serializeState();
+    if (!st) return;
+    this.G.rev = st.rev;
+    Net.pushRoomState(st).catch(err => V?.toast?.('狀態同步失敗：' + (err?.message || err)));
+  },
+  applyRoomSnapshot(data) {
+    const st = data?.state;
+    if (!st || !this._pvpRole) return;
+    if (this.G && this.G.mode === 'pvp' && (st.rev || 0) <= (this.G.rev || 0)) return;
+    const isHost = this._pvpRole === 'host';
+    const oppRole = isHost ? 'guest' : 'host';
+    const myTurn = st.turn === this._pvpRole;
+    const ph = st.ph === 'setup' || st.ph === 'over' ? st.ph : (myTurn ? 'main' : 'opp');
+    const first = st.firstTurn === this._pvpRole ? 'p' : 'a';
+    const pd = isHost ? (data.hostDeck || this.G?.pd) : (data.guestDeck || this.G?.pd);
+    const ad = isHost ? (data.guestDeck || this.G?.ad) : (data.hostDeck || this.G?.ad);
+    this.G = {
+      pd, ad, lv: 'pvp', mode: 'pvp',
+      seed: st.seed, firstTurn: st.firstTurn, turnRole: st.turn, rev: st.rev || 0,
+      t: st.t || 0, f: first, cur: myTurn ? 'p' : 'a', ph,
+      sta: st.sta || null,
+      q: st.q || { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 },
+      tm: typeof st.tm === 'number' ? st.tm : 60,
+      dmg: st.dmg || 0,
+      log: Array.isArray(st.log) ? st.log : [],
+      p: st[this._pvpRole],
+      a: st[oppRole]
+    };
+    this.busy = ph === 'opp';
+    if (!V.slotEl('p-act')) V.mountArena();
+    V.render();
+  },
+
   async start(pd, ad, opts = {}) {
     Clock.clear(); V.cleanDrag(); this.busy = true;
+    if (opts.mode === 'pvp') {
+      const isHost = Net.isHost();
+      this._pvpRole = isHost ? 'host' : 'guest';
+      Net.setRoomSnapshotHandler(data => this.applyRoomSnapshot(data));
+      const room = Net._roomData;
+      const seed = typeof opts.coinSeed === 'number' ? opts.coinSeed : (room?.coinSeed ?? 0.5);
+      const firstTurn = room?.firstTurn || (opts.firstTurn === 'p' ? this._pvpRole : (isHost ? 'guest' : 'host'));
+      V.mountArena();
+      if (isHost) {
+        const rand = this._rng(seed);
+        const hDeck = room?.hostDeck || pd;
+        const gDeck = room?.guestDeck || ad;
+        const hDeal = this._dealSide(hDeck, rand);
+        const gDeal = this._dealSide(gDeck, rand);
+        const log = [{ m: '拖拉基礎怪上戰鬥場／任意備戰格', c: '' }];
+        if (hDeal.mull) log.unshift({ m: `房主重抽 ×${hDeal.mull}`, c: 'p' });
+        if (gDeal.mull) log.unshift({ m: `對手重抽 ×${gDeal.mull}`, c: 'a' });
+        const initState = {
+          rev: 1,
+          seed,
+          firstTurn,
+          turn: firstTurn,
+          t: 0,
+          ph: 'setup',
+          sta: null,
+          q: { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 },
+          tm: 60,
+          dmg: 0,
+          log,
+          host: hDeal.side,
+          guest: gDeal.side
+        };
+        this.applyRoomSnapshot({ ...room, state: initState });
+        await Net.pushRoomState(initState);
+      } else {
+        // Guest NEVER runs local initBattle fallback; render strictly from host's authoritative rooms/{code}.state
+        if (room?.state) {
+          this.applyRoomSnapshot(room);
+        } else {
+          this.G = {
+            pd, ad, lv: 'pvp', mode: 'pvp', seed, firstTurn, turnRole: firstTurn, rev: 0,
+            t: 0, f: opts.firstTurn || 'a', cur: 'a', ph: 'setup', sta: null,
+            q: { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 }, tm: 60, dmg: 0,
+            log: [{ m: '等待房主同步對戰狀態...', c: '' }],
+            p: { dk: [], hand: [], act: null, ben: Array(5).fill(null), prz: [], dis: [] },
+            a: { dk: [], hand: [], act: null, ben: Array(5).fill(null), prz: [], dis: [] }
+          };
+          V.render();
+        }
+      }
+      FX.vsRibbon(`${S.d.user || '訓練家'}   VS   ${opts.oppName || '對手'}`);
+      return;
+    }
+    this._pvpRole = null;
+    Net.setRoomSnapshotHandler(null);
     const lv = opts.lv || ($('sel-lv') ? $('sel-lv').value : 'smart');
     this.G = {
       pd, ad, lv, mode: opts.mode || 'ai', t: 0, f: 'p', cur: 'p', ph: 'coin', sta: null,
@@ -173,6 +307,19 @@ export const E = {
   },
   confirmSetup() {
     if (!this.G.p.act) return V.toast('請先拖拉基礎寶可夢上戰鬥場');
+    if (this.G.mode === 'pvp') {
+      if (!this.G.p.prz.length) {
+        for (let i = 0; i < 6 && this.G.p.dk.length; i++) this.G.p.prz.push(this.G.p.dk.shift());
+      }
+      if (this.G.a.act && this.G.a.prz.length) {
+        this.nextTurn(this.G.f);
+      } else {
+        this.log('已完成擺陣，等待對手確認...', 'p');
+        V.render();
+        this.syncPvpState();
+      }
+      return;
+    }
     for (let i = 0; i < 6; i++) {
       if (this.G.p.dk.length) this.G.p.prz.push(this.G.p.dk.shift());
       if (this.G.a.dk.length) this.G.a.prz.push(this.G.a.dk.shift());
@@ -184,6 +331,18 @@ export const E = {
     Clock.clear(); this.G.t++; this.G.cur = s;
     this.G.q = { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 };
     if (!this.G[s].dk.length) return this.finish(s === 'p' ? 'a' : 'p', '牌庫已抽乾（Deck Out）');
+    if (this.G.mode === 'pvp') {
+      const oppRole = this._pvpRole === 'host' ? 'guest' : 'host';
+      this.G.turnRole = s === 'p' ? this._pvpRole : oppRole;
+      this.G.ph = s === 'p' ? 'main' : 'opp';
+      this.busy = s !== 'p';
+      this.G.tm = 60;
+      this.draw(s, 1, s === 'p' ? 1 : 0);
+      this.log(`T${this.G.t} ${s === 'p' ? '你的回合' : '對手回合'}`, s);
+      V.render();
+      this.syncPvpState();
+      return;
+    }
     if (s === 'p') {
       this.G.ph = 'main'; this.busy = false; this.G.tm = 60;
       this.log(`T${this.G.t} 你的回合`, 'p');
@@ -233,6 +392,7 @@ export const E = {
       if (tk === 'p-act') p.act = this.mon(o, 0);
       else p.ben[+tk.split('-')[2]] = this.mon(o, 0);
       V.render(); FX.slap(V.slotEl(tk));
+      this.syncPvpState();
       return;
     }
     this.busy = true;
@@ -335,6 +495,7 @@ export const E = {
       this.draw('p', drawTag, 1);
     }
     this.busy = false; V.render();
+    this.syncPvpState();
   },
   async ultraBall(ui, pt) {
     const p = this.G.p, ot = p.hand.map((o, i) => ({ o, val: i })).filter(x => x.val !== ui);
@@ -501,6 +662,7 @@ export const E = {
     this.busy = false; V.render();
     FX.crossSlide(V.slotEl('p-act'), V.slotEl(`p-ben-${bi}`), rA, rB);
     this.log(`撤退換上「${DB[nw.id].n}」`, 'p');
+    this.syncPvpState();
   },
   async sb(act, val) {
     if (this.G.ph === 'over') return;
