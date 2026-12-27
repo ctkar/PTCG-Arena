@@ -1,15 +1,10 @@
-import { $, DB, S, getTag } from './data.js?v=19';
-import { FX } from './fx.js?v=19';
-import { Net } from './net.js?v=19';
+import { $, DB, S, getTag } from './data.js?v=20';
+import { FX } from './fx.js?v=20';
+import { Net } from './net.js?v=20';
 
 let V = null;
-export function bindView(view) {
-  V = view;
-}
+export const bindView = view => { V = view; };
 
-export const pick=(G,s,i,p=G.players[s],b=p.bench)=>i>=0?G.ko===s&&b[i]&&(p.active=b[i],b[i]=G.ko=null,1):b.some(x=>x)?G.ko=s:G.winner=s^1,busy=(o,v)=>(clearTimeout(o.busy),o.busy=v?setTimeout(()=>o.busy=0,4e3):0),rematch=(r,h,u)=>u(r,{['r'+ +h]:1});
-
-/* ================= CLOCK ================= */
 export const Clock = {
   t: null, a: null,
   clear() { clearInterval(this.t); clearInterval(this.a); this.t = this.a = null; },
@@ -96,87 +91,52 @@ export const E = {
     if (!g.p.hand.some(h => h.id === 'rare_candy' || getTag(DB[h.id], 'rare_candy'))) return false;
     return this.mons('p').some(x => this.canEvo(x.m) && DB[x.m.id]?.st === 0 && DB[x.m.id]?.chain === c.chain);
   },
-  canUseAbility(k) {
-    const g = this.G;
-    if (!g || g.ph !== 'main' || this.busy || !k?.startsWith('p-')) return false;
-    const m = this.byKey(k), c = m && DB[m.id];
-    if (!c?.abAct) return false;
-    if (c.abAct === 'tandem') return !m.abUsed && this.benFree('p').length > 0 && g.p.dk.length > 0;
-    if (c.abAct === 'embrace') {
-      const hasPsy = g.p.dis.some(x => x.id === 'e_psy');
-      const hasTarget = this.mons('p').some(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20);
-      return hasPsy && hasTarget;
-    }
-    return false;
-  },
   takeDeck(dk, uids, filterFn) {
-    if (!Array.isArray(uids) || !uids.length) return [];
-    const out = [];
-    uids.forEach(u => {
+    if (!Array.isArray(uids)) return [];
+    return uids.reduce((acc, u) => {
       const i = dk.findIndex(x => x.u === u);
-      if (i >= 0 && (!filterFn || filterFn(dk[i]))) out.push(dk.splice(i, 1)[0]);
-    });
-    return out;
+      if (i >= 0 && (!filterFn || filterFn(dk[i]))) acc.push(dk.splice(i, 1)[0]);
+      return acc;
+    }, []);
+  },
+  canUseAbility(k) {
+    const g = this.G, m = g && k?.startsWith('p-') ? this.byKey(k) : null, c = m && DB[m.id];
+    if (!g || g.ph !== 'main' || this.busy || !c?.abAct) return false;
+    if (c.abAct === 'tandem') return !m.abUsed && this.benFree('p').length > 0 && g.p.dk.length > 0;
+    return c.abAct === 'embrace' && g.p.dis.some(x => x.id === 'e_psy') &&
+      this.mons('p').some(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20);
   },
   async useAbility(k) {
     if (!this.canUseAbility(k)) return;
     const g = this.G, m = this.byKey(k), c = DB[m.id];
-    this.setBusy(true);
-    this.G.candy = null; V.swapMode = null;
+    this.setBusy(true); g.candy = null; V.swapMode = null;
     try {
       if (c.abAct === 'tandem') {
         const free = this.benFree('p');
-        const isBasicLight = o => DB[o.id]?.cat === 'pokemon' && DB[o.id]?.st === 0 && DB[o.id]?.type === 'lightning';
-        const picks = await V.deckPick({
-          title: '聯合隊伍：最多選 2 隻基礎雷屬性寶可夢放上備戰區',
-          deck: g.p.dk,
-          filterFn: isBasicLight,
-          maxPick: Math.min(2, free.length),
-          minPick: 0,
-          cancel: 1,
-          tag: 'ab'
-        });
+        const okFn = o => DB[o.id]?.cat === 'pokemon' && DB[o.id]?.st === 0 && DB[o.id]?.type === 'lightning';
+        const picks = await V.deckPick({ title: '聯合隊伍：最多選 2 隻基礎雷屬性寶可夢放上備戰區', deck: g.p.dk, filterFn: okFn, maxPick: Math.min(2, free.length), minPick: 0, cancel: 1, tag: 'ab' });
         if (picks !== null) {
           m.abUsed = true;
-          const chosen = this.takeDeck(g.p.dk, picks, isBasicLight);
-          chosen.forEach((o, idx) => {
-            const bi = +free[idx].split('-')[2];
-            g.p.ben[bi] = this.mon(o, g.t);
-            FX.slap(V.slotEl(free[idx]));
-          });
-          g.p.dk = this.shuf(g.p.dk);
-          this.bonus();
-          this.log(chosen.length ? `聯合隊伍：放置 ${chosen.map(x => DB[x.id].n).join('、')} 到備戰區` : '聯合隊伍：已檢視並重洗牌庫', 'p');
-          V.render();
-          this.syncPvpState();
+          const chosen = this.takeDeck(g.p.dk, picks, okFn);
+          chosen.forEach((o, idx) => { const bi = +free[idx].split('-')[2]; g.p.ben[bi] = this.mon(o, g.t); FX.slap(V.slotEl(free[idx])); });
+          g.p.dk = this.shuf(g.p.dk); this.bonus();
+          this.log(chosen.length ? `聯合隊伍：放置 ${chosen.map(x => DB[x.id].n).join('、')}` : '聯合隊伍：已重洗牌庫', 'p');
+          V.render(); this.syncPvpState();
         }
       } else if (c.abAct === 'embrace') {
-        const targets = this.mons('p').filter(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20);
-        const res = await V.pick({
-          title: '精神擁抱：選 1 隻超屬性寶可夢填附基本超能量並受 20 傷',
-          items: targets.map(x => ({ o: x.m, sub: `HP ${this.mHp(x.m) - x.m.dmg}`, val: x.k })),
-          need: 1,
-          cancel: 1,
-          tag: 'ab'
-        });
+        const tgs = this.mons('p').filter(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20);
+        const res = await V.pick({ title: '精神擁抱：選 1 隻超屬性寶可夢填超能並受 20 傷', items: tgs.map(x => ({ o: x.m, sub: `HP ${this.mHp(x.m) - x.m.dmg}`, val: x.k })), need: 1, cancel: 1, tag: 'ab' });
         if (res?.length) {
-          const ei = g.p.dis.findIndex(x => x.id === 'e_psy');
-          const tm = this.byKey(res[0]);
+          const ei = g.p.dis.findIndex(x => x.id === 'e_psy'), tm = this.byKey(res[0]);
           if (ei >= 0 && tm) {
-            tm.en.push(g.p.dis.splice(ei, 1)[0]);
-            tm.dmg += 20;
-            this.bonus();
+            tm.en.push(g.p.dis.splice(ei, 1)[0]); tm.dmg += 20; this.bonus();
             FX.pop(V.slotEl(res[0]), '-20', 'weak');
-            this.log(`精神擁抱：填附基本超能量至「${DB[tm.id].n}」並受 20 傷`, 'p');
-            V.render();
-            this.syncPvpState();
+            this.log(`精神擁抱：填附超能至「${DB[tm.id].n}」(-20)`, 'p');
+            V.render(); this.syncPvpState();
           }
         }
       }
-    } finally {
-      this.setBusy(false);
-      V.render();
-    }
+    } finally { this.setBusy(false); V.render(); }
   },
   retCost(m) {
     if (!m) return 0;
@@ -309,61 +269,33 @@ export const E = {
     const isHost = this._pvpRole === 'host';
     const turnRole = g.ph === 'main' ? this._pvpRole : g.ph === 'opp' ? (isHost ? 'guest' : 'host') : g.turnRole;
     return {
-      rev: (g.rev || 0) + 1,
-      seed: g.seed,
-      coinWinner: g.coinWinner || (g.seed < 0.5 ? 'host' : 'guest'),
-      firstChosen: Boolean(g.firstChosen),
-      firstTurn: g.firstTurn,
-      turn: turnRole || g.firstTurn || 'host',
-      t: g.t,
-      ph: g.ph === 'setup' || g.ph === 'over' ? g.ph : 'playing',
-      pendingPromote: g.pendingPromote || null,
-      pendingNextTurn: g.pendingNextTurn || null,
-      winner: g.winner || null,
-      endReason: g.endReason || null,
-      sta: g.sta || null,
-      q: { ...g.q },
-      tm: g.tm,
-      dmg: g.dmg,
-      log: g.log.slice(0, 30),
-      host: isHost ? g.p : g.a,
-      guest: isHost ? g.a : g.p
+      rev: (g.rev || 0) + 1, seed: g.seed,
+      coinCall: g.coinCall || null, coinWinner: g.coinWinner || null, firstChosen: Boolean(g.firstChosen),
+      firstTurn: g.firstTurn, turn: turnRole || g.firstTurn || 'host',
+      t: g.t, ph: g.ph === 'setup' || g.ph === 'over' ? g.ph : 'playing',
+      pendingPromote: g.pendingPromote || null, pendingNextTurn: g.pendingNextTurn || null,
+      winner: g.winner || null, endReason: g.endReason || null,
+      sta: g.sta || null, q: { ...g.q }, tm: g.tm, dmg: g.dmg, log: g.log.slice(0, 30),
+      host: isHost ? g.p : g.a, guest: isHost ? g.a : g.p
     };
   },
   syncPvpState() {
     if (!this.G || this.G.mode !== 'pvp') return;
-    const st = this.serializeState();
-    if (!st) return;
+    const st = this.serializeState(); if (!st) return;
     this.G.rev = st.rev;
     Net.pushRoomState(st).catch(err => V?.toast?.('狀態同步失敗：' + (err?.message || err)));
   },
-  buildPvpInitState(hostDeck, guestDeck, seed, firstTurn, firstChosen = false) {
-    const rand = this._rng(seed);
-    const hDeal = this._dealSide(hostDeck, rand);
-    const gDeal = this._dealSide(guestDeck, rand);
-    const log = [{ m: '請拖拉基礎寶可夢上戰鬥場／備戰格', c: '' }];
+  buildPvpInitState(hostDeck, guestDeck, seed, firstTurn = 'host') {
+    const rand = this._rng(seed), hDeal = this._dealSide(hostDeck, rand), gDeal = this._dealSide(guestDeck, rand);
+    const log = [{ m: '請完成開局擲幣並擺放基礎寶可夢', c: '' }];
     if (hDeal.mull) log.unshift({ m: `房主重抽 ×${hDeal.mull}`, c: 'p' });
     if (gDeal.mull) log.unshift({ m: `對手重抽 ×${gDeal.mull}`, c: 'a' });
     return {
-      rev: 1,
-      seed,
-      coinWinner: seed < 0.5 ? 'host' : 'guest',
-      firstChosen: Boolean(firstChosen),
-      firstTurn,
-      turn: firstTurn,
-      t: 0,
-      ph: 'setup',
-      pendingPromote: null,
-      pendingNextTurn: null,
-      winner: null,
-      endReason: null,
-      sta: null,
-      q: { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 },
-      tm: 60,
-      dmg: 0,
-      log,
-      host: hDeal.side,
-      guest: gDeal.side
+      rev: 1, seed, coinCall: null, coinWinner: null, firstChosen: false,
+      firstTurn, turn: firstTurn, t: 0, ph: 'setup',
+      pendingPromote: null, pendingNextTurn: null, winner: null, endReason: null,
+      sta: null, q: { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 }, tm: 60, dmg: 0, log,
+      host: hDeal.side, guest: gDeal.side
     };
   },
   clearLeaveTimer() {
@@ -431,81 +363,101 @@ export const E = {
     if (data) this.syncRematchUI(data);
     const st = data?.state;
     if (!st || !this._pvpRole) return;
-    const seedChanged = !this.G || this.G.seed !== st.seed;
-    if (!seedChanged && this.G.mode === 'pvp' && (st.rev || 0) <= (this.G.rev || 0)) return;
-    if (seedChanged) { this.clearLeaveTimer(); V.swapMode = null; V.closeM(); }
-    const isHost = this._pvpRole === 'host';
-    const oppRole = isHost ? 'guest' : 'host';
-    const myTurn = st.turn === this._pvpRole;
-    const ph = st.ph === 'setup' || st.ph === 'over' ? st.ph : (myTurn ? 'main' : 'opp');
-    const first = st.firstTurn === this._pvpRole ? 'p' : 'a';
-    if (data?.leftBy && data.leftBy !== this._pvpRole && st.ph === 'setup' && !st.firstChosen) {
+    if (data?.leftBy && data.leftBy !== this._pvpRole && st.ph !== 'over') {
       V.toast('對手已離開房間');
       this.exitBattleToLobby();
       return;
     }
-    const coinWinner = st.coinWinner || (st.seed < 0.5 ? 'host' : 'guest');
+    const seedChanged = !this.G || this.G.seed !== st.seed;
+    if (!seedChanged && this.G.mode === 'pvp' && (st.rev || 0) <= (this.G.rev || 0)) return;
+    if (seedChanged) {
+      this.clearLeaveTimer(); V.swapMode = null; V.closeM();
+      this._promptedCallSeed = this._flippedSeed = this._announcedFirstSeed = null;
+    }
+    const isHost = this._pvpRole === 'host', oppRole = isHost ? 'guest' : 'host', myTurn = st.turn === this._pvpRole;
+    const ph = st.ph === 'setup' || st.ph === 'over' ? st.ph : (myTurn ? 'main' : 'opp');
     const firstChosen = st.firstChosen !== undefined ? Boolean(st.firstChosen) : true;
-    const pd = isHost ? (data.hostDeck || this.G?.pd) : (data.guestDeck || this.G?.pd);
-    const ad = isHost ? (data.guestDeck || this.G?.ad) : (data.hostDeck || this.G?.ad);
     this.G = {
-      pd, ad, lv: 'pvp', mode: 'pvp',
-      seed: st.seed, coinWinner, firstChosen, firstTurn: st.firstTurn, turnRole: st.turn, rev: st.rev || 0,
-      t: st.t || 0, f: first, cur: myTurn ? 'p' : 'a', ph,
-      pendingPromote: st.pendingPromote || null,
-      pendingNextTurn: st.pendingNextTurn || null,
-      candy: null,
-      winner: st.winner || null,
-      endReason: st.endReason || null,
-      sta: st.sta || null,
-      q: st.q || { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 },
-      tm: typeof st.tm === 'number' ? st.tm : 60,
-      dmg: st.dmg || 0,
+      pd: isHost ? (data.hostDeck || this.G?.pd) : (data.guestDeck || this.G?.pd),
+      ad: isHost ? (data.guestDeck || this.G?.ad) : (data.hostDeck || this.G?.ad),
+      lv: 'pvp', mode: 'pvp', seed: st.seed,
+      coinCall: st.coinCall || null, coinWinner: st.coinWinner || null, firstChosen,
+      firstTurn: st.firstTurn, turnRole: st.turn, rev: st.rev || 0,
+      t: st.t || 0, f: st.firstTurn === this._pvpRole ? 'p' : 'a', cur: myTurn ? 'p' : 'a', ph,
+      pendingPromote: st.pendingPromote || null, pendingNextTurn: st.pendingNextTurn || null,
+      candy: null, winner: st.winner || null, endReason: st.endReason || null,
+      sta: st.sta || null, q: st.q || { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 },
+      tm: typeof st.tm === 'number' ? st.tm : 60, dmg: st.dmg || 0,
       log: Array.isArray(st.log) ? st.log : [],
-      p: st[this._pvpRole],
-      a: st[oppRole]
+      p: st[this._pvpRole], a: st[oppRole]
     };
     this.setBusy(ph === 'opp' && st.pendingPromote !== this._pvpRole);
     if (!V.slotEl('p-act')) V.mountArena();
     V.render();
     if (st.ph === 'setup') {
-      if (!firstChosen && this._coinShownSeed !== st.seed) {
-        this._coinShownSeed = st.seed;
-        this._waitingFirstSeed = st.seed;
-        const delay = this._justEnteredPvp ? 950 : 120;
+      if (!firstChosen) {
+        const delay = this._justEnteredPvp ? 850 : 60;
         this._justEnteredPvp = false;
-        setTimeout(() => {
-          if (this.G?.mode === 'pvp' && this.G.seed === st.seed && this.G.ph === 'setup' && !this.G.firstChosen) {
-            V.coinPvp(coinWinner === this._pvpRole, st.seed, goFirst => this.choosePvpFirst(goFirst));
-          }
-        }, delay);
-      } else if (firstChosen && this._waitingFirstSeed === st.seed) {
-        this._waitingFirstSeed = null;
-        V.closeM();
+        setTimeout(() => this._openPvpCoinStep(), delay);
+      } else if (this._announcedFirstSeed !== st.seed) {
+        this._announcedFirstSeed = st.seed;
+        this._justEnteredPvp = false;
+        if ($('modal')?.dataset.tag === 'pvp-coin') V.closeM();
         V.toast(st.firstTurn === this._pvpRole ? '對手選擇後攻 · 由你先攻' : '對手選擇先攻 · 由你後攻');
-      } else if (firstChosen && this._coinShownSeed !== st.seed) {
-        this._coinShownSeed = st.seed;
-        this._justEnteredPvp = false;
       }
     }
-    if (st.ph === 'over' && st.winner) {
-      this._showFinishModal(st.winner === this._pvpRole, st.endReason || '對戰結束', true);
+    if (st.ph === 'over' && st.winner) this._showFinishModal(st.winner === this._pvpRole, st.endReason || '對戰結束', true);
+  },
+  _openPvpCoinStep() {
+    const g = this.G;
+    if (!g || g.mode !== 'pvp' || g.ph !== 'setup' || g.firstChosen) return;
+    if (!g.coinCall) {
+      if (this._promptedCallSeed === g.seed) return;
+      this._promptedCallSeed = g.seed;
+      if (this._pvpRole === 'guest') {
+        V.coinBox('開局擲幣：請猜正面或反面（房主為另一面）', `<button class="btn btn-p" id="pvp-ch">猜正面</button><button class="btn" id="pvp-ct">猜反面</button><button class="btn btn-err" style="padding:2px 8px;min-height:28px" data-a="toLobby">退出</button>`);
+        $('pvp-ch').onclick = () => this.callPvpCoin(true);
+        $('pvp-ct').onclick = () => this.callPvpCoin(false);
+      } else {
+        V.coinBox('開局擲幣決定先後攻', `<span style="color:var(--tx2)">等待對手猜正反面...</span><button class="btn btn-err" style="padding:2px 8px;min-height:28px" data-a="toLobby">退出</button>`);
+      }
+      return;
     }
+    if (this._flippedSeed === g.seed) return;
+    this._flippedSeed = g.seed;
+    const heads = g.seed < 0.5, face = heads ? '正面' : '反面';
+    const myFace = (this._pvpRole === 'guest' ? g.coinCall === 'heads' : g.coinCall !== 'heads') ? '正面' : '反面';
+    const iWon = g.coinWinner === this._pvpRole;
+    V.spinCoin(`開局擲幣（你代表${myFace}）`, heads, r => {
+      if (!this.G || this.G.firstChosen) return;
+      if (iWon) {
+        r.innerHTML = `<span style="width:100%;font-size:12px">擲出${face} · 你贏得先後攻選擇權</span><button class="btn btn-p" id="pvp-f1">我方先攻</button><button class="btn" id="pvp-f2">我方後攻</button>`;
+        $('pvp-f1').onclick = () => this.choosePvpFirst(true);
+        $('pvp-f2').onclick = () => this.choosePvpFirst(false);
+      } else {
+        r.innerHTML = `<span style="color:var(--tx2)">擲出${face} · 等待對手選擇先後攻...</span><button class="btn btn-err" style="padding:2px 8px;min-height:28px" data-a="toLobby">退出</button>`;
+      }
+    });
+  },
+  callPvpCoin(pickHeads) {
+    const g = this.G;
+    if (!g || g.mode !== 'pvp' || g.ph !== 'setup' || g.coinCall) return;
+    g.coinCall = pickHeads ? 'heads' : 'tails';
+    g.coinWinner = (pickHeads === (g.seed < 0.5)) ? 'guest' : 'host';
+    this.syncPvpState();
+    this._openPvpCoinStep();
   },
   choosePvpFirst(goFirst) {
     const g = this.G;
-    if (!g || g.mode !== 'pvp' || g.ph !== 'setup' || g.firstChosen) return;
+    if (!g || g.mode !== 'pvp' || g.ph !== 'setup' || g.firstChosen || g.coinWinner !== this._pvpRole) return;
     const oppRole = this._pvpRole === 'host' ? 'guest' : 'host';
     const firstRole = goFirst ? this._pvpRole : oppRole;
-    g.firstTurn = firstRole;
-    g.turnRole = firstRole;
-    g.f = goFirst ? 'p' : 'a';
-    g.cur = g.f;
-    g.firstChosen = true;
-    this._waitingFirstSeed = null;
+    g.firstTurn = firstRole; g.turnRole = firstRole;
+    g.f = goFirst ? 'p' : 'a'; g.cur = g.f; g.firstChosen = true;
+    this._announcedFirstSeed = g.seed;
     this.log(`${S.d.user || '訓練家'} 選擇${goFirst ? '先攻' : '後攻'}`, 'p');
-    V.closeM();
-    V.render();
+    V.closeM(); V.render();
+    V.toast(`你選擇了${goFirst ? '先攻' : '後攻'}`);
     this.syncPvpState();
   },
   enterPvpFromRoom(data) {
@@ -513,13 +465,11 @@ export const E = {
     this.clearLeaveTimer();
     this._pvpRole = Net.isHost() ? 'host' : 'guest';
     this._justEnteredPvp = true;
-    this._coinShownSeed = null;
-    this._waitingFirstSeed = null;
+    this._promptedCallSeed = this._flippedSeed = this._announcedFirstSeed = null;
     Net.setRoomSnapshotHandler(d => this.applyRoomSnapshot(d));
     Net.setRematchResetHandler(async d => {
-      const seed = Math.random();
-      const firstTurn = seed < 0.5 ? 'host' : 'guest';
-      const nextState = this.buildPvpInitState(d.hostDeck || this.G?.pd, d.guestDeck || this.G?.ad, seed, firstTurn, false);
+      const seed = Math.random(), firstTurn = seed < 0.5 ? 'host' : 'guest';
+      const nextState = this.buildPvpInitState(d.hostDeck || this.G?.pd, d.guestDeck || this.G?.ad, seed, firstTurn);
       await Net.resetRoom(nextState, firstTurn);
     });
     Clock.clear(); V.cleanDrag(); V.swapMode = null; V.closeM();
@@ -622,80 +572,27 @@ export const E = {
   },
 
   async start(pd, ad, opts = {}) {
-    Clock.clear(); V.cleanDrag(); this.busy = true;
-    if (opts.mode === 'pvp') {
-      const isHost = Net.isHost();
-      this._pvpRole = isHost ? 'host' : 'guest';
-      Net.setRoomSnapshotHandler(data => this.applyRoomSnapshot(data));
-      const room = Net._roomData;
-      const seed = typeof opts.coinSeed === 'number' ? opts.coinSeed : (room?.coinSeed ?? 0.5);
-      const firstTurn = room?.firstTurn || (opts.firstTurn === 'p' ? this._pvpRole : (isHost ? 'guest' : 'host'));
-      V.mountArena();
-      if (isHost) {
-        const rand = this._rng(seed);
-        const hDeck = room?.hostDeck || pd;
-        const gDeck = room?.guestDeck || ad;
-        const hDeal = this._dealSide(hDeck, rand);
-        const gDeal = this._dealSide(gDeck, rand);
-        const log = [{ m: '拖拉基礎怪上戰鬥場／任意備戰格', c: '' }];
-        if (hDeal.mull) log.unshift({ m: `房主重抽 ×${hDeal.mull}`, c: 'p' });
-        if (gDeal.mull) log.unshift({ m: `對手重抽 ×${gDeal.mull}`, c: 'a' });
-        const initState = {
-          rev: 1,
-          seed,
-          firstTurn,
-          turn: firstTurn,
-          t: 0,
-          ph: 'setup',
-          sta: null,
-          q: { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 },
-          tm: 60,
-          dmg: 0,
-          log,
-          host: hDeal.side,
-          guest: gDeal.side
-        };
-        this.applyRoomSnapshot({ ...room, state: initState });
-        await Net.pushRoomState(initState);
-      } else {
-        // Guest NEVER runs local initBattle fallback; render strictly from host's authoritative rooms/{code}.state
-        if (room?.state) {
-          this.applyRoomSnapshot(room);
-        } else {
-          this.G = {
-            pd, ad, lv: 'pvp', mode: 'pvp', seed, firstTurn, turnRole: firstTurn, rev: 0,
-            t: 0, f: opts.firstTurn || 'a', cur: 'a', ph: 'setup', sta: null,
-            q: { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 }, tm: 60, dmg: 0,
-            log: [{ m: '等待房主同步對戰狀態...', c: '' }],
-            p: { dk: [], hand: [], act: null, ben: Array(5).fill(null), prz: [], dis: [] },
-            a: { dk: [], hand: [], act: null, ben: Array(5).fill(null), prz: [], dis: [] }
-          };
-          V.render();
-        }
-      }
-      FX.vsRibbon(`${S.d.user || '訓練家'}   VS   ${opts.oppName || '對手'}`);
-      return;
-    }
+    Clock.clear(); V.cleanDrag(); this.setBusy(true);
     this._pvpRole = null;
     Net.setRoomSnapshotHandler(null);
     const lv = opts.lv || ($('sel-lv') ? $('sel-lv').value : 'smart');
     this.G = {
-      pd, ad, lv, mode: opts.mode || 'ai', t: 0, f: 'p', cur: 'p', ph: 'coin', sta: null,
+      pd, ad, lv, mode: 'ai', t: 0, f: 'p', cur: 'p', ph: 'coin', sta: null,
       q: { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 }, tm: 60, dmg: 0, log: [],
       p: { dk: this.exp(pd), hand: [], act: null, ben: Array(5).fill(null), prz: [], dis: [] },
       a: { dk: this.exp(ad), hand: [], act: null, ben: Array(5).fill(null), prz: [], dis: [] }
     };
     V.mountArena(); V.render();
-    FX.vsRibbon(`${S.d.user || '訓練家'}   VS   ${opts.oppName || 'AI'}`);
-    await this.wait(1020);
-    const w = opts.firstTurn || await V.coin('開局擲精靈球硬幣決定先後攻', true, opts.coinSeed);
+    FX.vsRibbon(`${S.d.user || '訓練家'}   VS   ${opts.oppName || '電腦'}`);
+    await this.wait(950);
+    const w = opts.firstTurn || await V.pveCoin();
     this.setup(w);
   },
   setup(f) {
-    this.G.f = f; this.G.ph = 'setup'; this.busy = false;
+    this.G.f = f; this.G.ph = 'setup'; this.setBusy(false);
     const pm = this.mull('p'), am = this.mull('a');
     if (pm) { this.draw('a', pm); this.log(`你重抽 ×${pm}`, 'a'); }
-    if (am) { this.draw('p', am); this.log(`AI 重抽 ×${am}`, 'p'); }
+    if (am) { this.draw('p', am); this.log(`電腦重抽 ×${am}`, 'p'); }
     const ab = this.G.a.hand.filter(x => DB[x.id]?.st === 0).sort((x, y) => (DB[y.id]?.hp || 0) - (DB[x.id]?.hp || 0));
     if (ab.length) {
       this.G.a.hand = this.G.a.hand.filter(x => x.u !== ab[0].u);
@@ -705,23 +602,18 @@ export const E = {
         this.G.a.ben[i] = this.mon(b, 0);
       });
     }
-    this.log('拖拉基礎怪上戰鬥場／任意備戰格');
+    this.log(`擺陣階段（${f === 'p' ? '我方先攻' : '我方後攻'}）`);
     V.render();
   },
   confirmSetup() {
-    if (!this.G.p.act) return V.toast('請先拖拉基礎寶可夢上戰鬥場');
+    if (!this.G?.p?.act) return V.toast('請先放置基礎寶可夢到戰鬥場');
     if (this.G.mode === 'pvp') {
-      if (!this.G.firstChosen) return V.toast('請先選擇先攻或後攻');
+      if (!this.G.firstChosen) return V.toast('請先完成擲幣並選擇先後攻');
       if (!this.G.p.prz.length) {
         for (let i = 0; i < 6 && this.G.p.dk.length; i++) this.G.p.prz.push(this.G.p.dk.shift());
       }
-      if (this.G.a.act && this.G.a.prz.length) {
-        this.nextTurn(this.G.f);
-      } else {
-        this.log('已完成擺陣，等待對手確認...', 'p');
-        V.render();
-        this.syncPvpState();
-      }
+      if (this.G.a.act && this.G.a.prz.length) this.nextTurn(this.G.f);
+      else { this.log('已完成擺陣，等待對手確認', 'p'); V.render(); this.syncPvpState(); }
       return;
     }
     for (let i = 0; i < 6; i++) {
@@ -768,21 +660,13 @@ export const E = {
   },
   async useStadium(remote = false) {
     if (!remote && (this.busy || !this.G || this.G.ph !== 'main' || !this.G.sta || this.G.q.staU)) return;
-    if (!this.G.p.dk.length) return V.toast('牌庫已空，無法發動競技場檢索');
-    this.setBusy(true);
-    this.G.candy = null; V.swapMode = null; this.G.q.staU = 1; this.bonus();
+    if (!this.G.p.dk.length) return V.toast('牌庫已空');
+    this.setBusy(true); this.G.candy = null; V.swapMode = null; this.G.q.staU = 1; this.bonus();
     try {
-      const w = await V.coin(`發動競技場「${this.G.sta}」`, false);
-      if (w) {
-        const res = await V.deckPick({
-          title: '桌台市正面：選擇 1 隻寶可夢加入手牌',
-          deck: this.G.p.dk,
-          filterFn: o => DB[o.id]?.cat === 'pokemon',
-          maxPick: 1,
-          minPick: 0,
-          tag: 'sta'
-        });
-        const got = this.takeDeck(this.G.p.dk, res, o => DB[o.id]?.cat === 'pokemon');
+      if (await V.coin(`發動競技場「${this.G.sta}」`)) {
+        const okFn = o => DB[o.id]?.cat === 'pokemon';
+        const res = await V.deckPick({ title: '桌台市正面：選擇 1 隻寶可夢加入手牌', deck: this.G.p.dk, filterFn: okFn, maxPick: 1, minPick: 0, tag: 'sta' });
+        const got = this.takeDeck(this.G.p.dk, res, okFn);
         if (got.length) {
           this.G.p.hand.push(got[0]);
           this.log(`桌台市正面：檢索「${DB[got[0].id].n}」`, 'p');
@@ -790,13 +674,8 @@ export const E = {
         } else this.log('桌台市正面：未選擇寶可夢，已重洗牌庫', 'p');
         this.G.p.dk = this.shuf(this.G.p.dk);
       } else this.log('桌台市：反面', 'p');
-    } finally {
-      this.setBusy(false);
-      V.render();
-      this.syncPvpState();
-    }
+    } finally { this.setBusy(false); V.render(); this.syncPvpState(); }
   },
-
   async execDrop(idx, tk, pt, remote = false) {
     if (this.busy && !remote) return;
     const g = this.G, p = g?.p, o = p?.hand?.[idx], c = o && DB[o.id];
@@ -955,15 +834,9 @@ export const E = {
     p.hand.forEach((o, i) => { if (rs.has(i)) p.dis.push(o); });
     p.hand = p.hand.filter((_, i) => !rs.has(i));
     this.bonus(); FX.cast(DB.ultra_ball, pt);
-    const res = await V.deckPick({
-      title: '高級球：選擇 1 隻寶可夢加入手牌',
-      deck: p.dk,
-      filterFn: o => DB[o.id]?.cat === 'pokemon',
-      maxPick: 1,
-      minPick: 0,
-      tag: 'ub'
-    });
-    const got = this.takeDeck(p.dk, res, o => DB[o.id]?.cat === 'pokemon');
+    const okFn = o => DB[o.id]?.cat === 'pokemon';
+    const res = await V.deckPick({ title: '高級球：選擇 1 隻寶可夢加入手牌', deck: p.dk, filterFn: okFn, maxPick: 1, minPick: 0, tag: 'ub' });
+    const got = this.takeDeck(p.dk, res, okFn);
     if (got.length) {
       p.hand.push(got[0]);
       this.log(`高級球檢索「${DB[got[0].id].n}」`, 'p');

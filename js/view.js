@@ -1,9 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=19';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=19';
-import { Clock, E, bindView } from './engine.js?v=19';
-import { Net } from './net.js?v=19';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=20';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=20';
+import { Clock, E, bindView } from './engine.js?v=20';
+import { Net } from './net.js?v=20';
 
-/* ================= VIEW (Persistent 12-Slot Diff-Patch + Pointer Drag + Admin UI) ================= */
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, _flying: new Set(),
 
@@ -11,7 +10,7 @@ export const V = {
     if (!c) return '';
     if (c.cat !== 'pokemon') return `<span style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.n)}</span>`;
     const m = c.n.match(/^(.*?)\s*(ex|GX)$/);
-    return `<span class="pk-n">${I.ball(11)}<span>${esc(m ? m[1] : c.n)}</span>${m ? `<i class="ex-i">${m[2]}</i>` : ''}</span>`;
+    return `<span class="pk-n"><span>${esc(m ? m[1] : c.n)}</span>${m ? `<i class="ex-i">${m[2]}</i>` : ''}</span>`;
   },
   art(c, foil = 0) {
     if (!c) return '';
@@ -361,8 +360,8 @@ export const V = {
       if (hostInitKey === hKey) return;
       hostInitKey = hKey;
       try {
-        const firstTurn = data.firstTurn || (data.coinSeed < 0.5 ? 'host' : 'guest');
-        const state = E.buildPvpInitState(pd, data.guestDeck, data.coinSeed, firstTurn, false);
+        const firstTurn = data.coinSeed < 0.5 ? 'host' : 'guest';
+        const state = E.buildPvpInitState(pd, data.guestDeck, data.coinSeed, firstTurn);
         await Net.startRoomMatch({ firstTurn, state });
       } catch (e) {
         hostInitKey = null;
@@ -681,11 +680,8 @@ export const V = {
           if (!E.G) return;
           const m = $('modal');
           if (m?.classList.contains('open') && m.dataset.lk === '1') return this.toast('請先完成目前選牌');
-          if (m?.classList.contains('open') && m.classList.contains('peek') && m.dataset.tag === 'dis-' + v) {
-            return this.restorePeek();
-          }
-          const ls = E.G[v]?.dis || [];
-          const inBat = $('v-battle').classList.contains('on');
+          if (m?.classList.contains('open') && m.classList.contains('peek') && m.dataset.tag === 'dis-' + v) return this.restorePeek();
+          const ls = E.G[v]?.dis || [], inBat = $('v-battle').classList.contains('on');
           this.modal(`<div class="btw m-drag"><strong>${v === 'p' ? '我方' : '對手'}棄牌堆 · ${ls.length} 張</strong><div class="row">${inBat ? `<button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">收起看全場</button>` : ''}<button class="btn" style="min-height:28px;padding:2px 9px;font-size:11px" data-a="closeM">關閉</button></div></div><div class="m-body-hide">${ls.length ? `<div class="m-cards">${ls.map(o => `<div class="m-card-btn" style="cursor:default">${this.card(DB[o.id])}</div>`).join('')}</div>` : `<div style="color:var(--tx2);font-size:11px;padding:12px 0;text-align:center">棄牌堆目前為空</div>`}</div>`, 0, { midSheet: inBat, tag: 'dis-' + v });
         },
         end: () => {
@@ -868,7 +864,7 @@ export const V = {
       else if (g.candy) tb.innerHTML = `神奇糖果已指定：將手牌 2 階進化卡拖上目標寶可夢 <button class="btn" style="min-height:19px;padding:0 7px;font-size:10px;margin-left:6px" data-a="cancelSwap">取消</button>`;
       else if (this.swapMode) tb.innerHTML = `請從備戰區將寶可夢拖拉上戰鬥場換人 <button class="btn" style="min-height:19px;padding:0 7px;font-size:10px;margin-left:6px" data-a="cancelSwap">取消</button>`;
       else if (g.ph === 'setup') {
-        const ord = (g.mode === 'pvp' && !g.firstChosen) ? '' : (g.f === 'p' ? ' · 我方先攻' : ' · 我方後攻');
+        const ord = (g.mode === 'pvp' && !g.firstChosen) ? ' · 等待擲幣決定先後攻' : (g.f === 'p' ? ' · 我方先攻' : ' · 我方後攻');
         tb.textContent = mySetupReady ? `已準備完成${ord}，等待對手確認` : oppSetupReady ? `對手已就緒${ord}，請擺陣並按準備完成` : `擺陣階段${ord}`;
       }
       else if (isPvpOpp) tb.textContent = '對手回合';
@@ -1097,7 +1093,11 @@ export const V = {
     $('s-pact').addEventListener('pointerdown', startFieldDrag);
   },
 
-  /* Draggable Transparent Tournament Deck Search, Pickers & Synchronized PvP Coin */
+  /* Unified Solid-Slate Draggable Sheet & Exclusive-Call 3D Coin System */
+  sheet(title, badge, body, foot = '', tag = 'pick') {
+    const isPeek = $('modal')?.classList.contains('peek');
+    this.modal(`<div class="btw m-drag"><strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(title)}</strong><div class="row">${badge ? `<span class="badge mono">${badge}</span>` : ''}<button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">${isPeek ? '展開選牌' : '收起看全場'}</button></div></div><div class="m-body-hide col" style="gap:7px">${body}${foot ? `<div class="row" style="justify-content:flex-end">${foot}</div>` : ''}</div>`, 1, { midSheet: true, keepPeek: true, tag });
+  },
   deckPick({ title, deck, filterFn, maxPick = 1, minPick = 1, cancel = 0, tag = 'sta' }) {
     return new Promise(res => {
       const map = new Map();
@@ -1107,32 +1107,23 @@ export const V = {
         map.get(o.id).uids.push(o.u);
       });
       const groups = [...map.values()].sort((a, b) => Number(b.ok) - Number(a.ok));
-      const picked = new Map();
-      const totalPicked = () => [...picked.values()].reduce((s, a) => s + a.length, 0);
+      const picked = new Map(), tot = () => [...picked.values()].reduce((s, a) => s + a.length, 0);
       const done = out => { this.closeM(); res(out); };
       const draw = () => {
-        const isPeek = $('modal')?.classList.contains('peek');
-        const cnt = totalPicked();
-        const cardsHtml = groups.map(g => {
-          const n = g.uids.length;
-          const pCnt = (picked.get(g.id) || []).length;
-          const ghosts = Math.min(n - 1, 3);
-          const ghostHtml = Array.from({ length: ghosts }, (_, k) => `<div class="dk-ghost" style="left:${(k + 1) * 10}px;z-index:${5 - k}"></div>`).join('');
-          return `<div class="dk-grp ${g.ok ? '' : 'dk-dis'}" style="--st:${ghosts}"><div class="dk-stk">${ghostHtml}<button type="button" class="m-card-btn dk-top ${pCnt ? 'sel' : ''}" ${g.ok ? `data-dpid="${esc(g.id)}"` : 'disabled'}>${this.card(DB[g.id])}<span class="dk-qty mono">×${n}</span>${pCnt ? `<span class="dk-sel-tag mono">已選 ${pCnt}</span>` : ''}</button></div></div>`;
+        const cnt = tot();
+        const cards = groups.map(g => {
+          const n = g.uids.length, pCnt = (picked.get(g.id) || []).length, gh = Math.min(n - 1, 3);
+          const ghosts = Array.from({ length: gh }, (_, k) => `<div class="dk-ghost" style="left:${(k + 1) * 8}px;z-index:${5 - k}"></div>`).join('');
+          return `<div class="dk-grp ${g.ok ? '' : 'dk-dis'}" style="--st:${gh}"><div class="dk-stk">${ghosts}<button type="button" class="m-card-btn dk-top ${pCnt ? 'sel' : ''}" ${g.ok ? `data-dpid="${esc(g.id)}"` : 'disabled'}>${this.card(DB[g.id])}<span class="dk-qty mono">×${n}</span>${pCnt ? `<span class="dk-sel-tag mono">已選 ${pCnt}</span>` : ''}</button></div></div>`;
         }).join('');
-        this.modal(`<div class="btw m-drag"><strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(title)}</strong><div class="row"><span class="badge mono">${cnt}/${maxPick}</span><button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">${isPeek ? '展開選牌' : '收起看全場'}</button></div></div><div class="m-body-hide col" style="gap:7px"><div class="dk-row-grid">${cardsHtml}</div><div class="row" style="justify-content:flex-end">${cancel ? `<button class="btn" id="dp-can">取消</button>` : ''}${minPick === 0 ? `<button class="btn" id="dp-skip">不選擇</button>` : ''}<button class="btn btn-p" id="dp-ok" ${cnt >= minPick && cnt <= maxPick ? '' : 'disabled'}>確認 ${cnt}/${maxPick}</button></div></div>`, 1, { midSheet: true, keepPeek: true, tag });
+        const foot = `${cancel ? '<button class="btn" id="dp-can">取消</button>' : ''}${minPick === 0 ? '<button class="btn" id="dp-skip">不選擇</button>' : ''}<button class="btn btn-p" id="dp-ok" ${cnt >= minPick && cnt <= maxPick ? '' : 'disabled'}>確認 ${cnt}/${maxPick}</button>`;
+        this.sheet(title, `${cnt}/${maxPick}`, `<div class="dk-row-grid">${cards}</div>`, foot, tag);
         $('mbox').querySelectorAll('[data-dpid]').forEach(b => b.onclick = () => {
-          const id = b.dataset.dpid;
-          const grp = map.get(id);
-          if (!grp?.ok) return;
+          const grp = map.get(b.dataset.dpid); if (!grp?.ok) return;
           if (maxPick === 1 && minPick === 1) return done([grp.uids[0]]);
-          const cur = picked.get(id) || [];
-          if (cur.length < grp.uids.length && totalPicked() < maxPick) {
-            cur.push(grp.uids[cur.length]);
-            picked.set(id, cur);
-          } else if (cur.length > 0) {
-            picked.delete(id);
-          }
+          const cur = picked.get(grp.id) || [];
+          if (cur.length < grp.uids.length && tot() < maxPick) picked.set(grp.id, [...cur, grp.uids[cur.length]]);
+          else picked.delete(grp.id);
           draw();
         });
         if ($('dp-can')) $('dp-can').onclick = () => done(null);
@@ -1147,106 +1138,96 @@ export const V = {
       const sel = new Set(); let left = sec;
       const done = out => { clearInterval(Clock.a); Clock.a = null; this.closeM(); res(out); };
       const draw = () => {
-        const isPeek = $('modal')?.classList.contains('peek');
-        this.modal(`<div class="btw m-drag"><strong>${esc(title)}</strong><div class="row">${left ? `<span class="badge b-warn mono" id="pk-tm">${left}秒</span>` : `<span class="badge mono">${sel.size}/${need}</span>`}<button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">${isPeek ? '展開選牌' : '收起看全場'}</button></div></div><div class="m-body-hide col" style="gap:7px"><div class="m-cards">${items.map((it, i) => `<button type="button" class="m-card-btn ${sel.has(i) ? 'sel' : ''}" data-pi="${i}">${this.card(DB[it.o.id], it.sub || '', true)}</button>`).join('')}</div><div class="row" style="justify-content:flex-end">${cancel ? `<button class="btn" id="pk-can">取消</button>` : ''}${need > 1 ? `<button class="btn btn-p" id="pk-ok" ${sel.size === need ? '' : 'disabled'}>確認選擇 ${sel.size}/${need}</button>` : ''}</div></div>`, 1, { midSheet: true, keepPeek: true, tag });
+        const cards = items.map((it, i) => `<button type="button" class="m-card-btn ${sel.has(i) ? 'sel' : ''}" data-pi="${i}">${this.card(DB[it.o.id], it.sub || '', true)}</button>`).join('');
+        const foot = `${cancel ? '<button class="btn" id="pk-can">取消</button>' : ''}${need > 1 ? `<button class="btn btn-p" id="pk-ok" ${sel.size === need ? '' : 'disabled'}>確認 ${sel.size}/${need}</button>` : ''}`;
+        this.sheet(title, left ? `${left}秒` : `${sel.size}/${need}`, `<div class="m-cards">${cards}</div>`, foot, tag);
         $('mbox').querySelectorAll('[data-pi]').forEach(b => b.onclick = () => {
           const i = +b.dataset.pi;
           if (need === 1) return done([items[i].val]);
-          if (sel.has(i)) sel.delete(i); else if (sel.size < need) sel.add(i);
+          sel.has(i) ? sel.delete(i) : sel.size < need && sel.add(i);
           draw();
         });
         if ($('pk-can')) $('pk-can').onclick = () => done(null);
         if ($('pk-ok')) $('pk-ok').onclick = () => done([...sel].map(i => items[i].val));
       };
       draw();
-      if (sec > 0) Clock.aux(() => { left--; if ($('pk-tm')) $('pk-tm').textContent = left + '秒'; if (left <= 0) done(items.slice(0, need).map(x => x.val)); });
+      if (sec > 0) Clock.aux(() => { left--; const b = $('mbox')?.querySelector('.m-drag .badge'); if (b) b.textContent = left + '秒'; if (left <= 0) done(items.slice(0, need).map(x => x.val)); });
     });
   },
   ePick(mon, need, title) {
     return new Promise(res => {
-      const sel = new Set();
-      const types = new Set(mon.en.map(e => DB[e.id]?.type || 'colorless'));
-      if (types.size <= 1 || mon.en.length === need) {
-        for (let i = 0; i < Math.min(need, mon.en.length); i++) sel.add(i);
-      }
+      const sel = new Set(), types = new Set(mon.en.map(e => DB[e.id]?.type || 'colorless'));
+      if (types.size <= 1 || mon.en.length === need) for (let i = 0; i < Math.min(need, mon.en.length); i++) sel.add(i);
+      const done = out => { this.closeM(); res(out); };
       const draw = () => {
-        const isPeek = $('modal')?.classList.contains('peek');
-        this.modal(`<div class="btw m-drag"><strong>${esc(title)}</strong><div class="row"><span class="badge mono">${sel.size}/${need}</span><button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">${isPeek ? '展開選牌' : '收起看全場'}</button></div></div><div class="m-body-hide col" style="gap:8px"><div class="row" style="flex-wrap:wrap;justify-content:center;gap:8px;padding:6px 0">${mon.en.map((e, i) => { const c = DB[e.id], on = sel.has(i); return `<button class="btn" data-ei="${i}" style="padding:7px 11px;border-color:${on ? '#f43f5e' : 'var(--bds)'};box-shadow:${on ? '0 0 0 2px #f43f5e' : 'none'}">${orb(c.type, 20)} <span>${esc(c.n)}</span></button>`; }).join('')}</div><div class="g2"><button class="btn" id="ep-c">取消</button><button class="btn btn-p" id="ep-ok" ${sel.size === need ? '' : 'disabled'}>確認棄置</button></div></div>`, 1, { midSheet: true, keepPeek: true, tag: 'ep' });
-        $('mbox').querySelectorAll('[data-ei]').forEach(b => b.onclick = () => { const i = +b.dataset.ei; if (sel.has(i)) sel.delete(i); else if (sel.size < need) sel.add(i); draw(); });
-        $('ep-c').onclick = () => { this.closeM(); res(null); };
-        $('ep-ok').onclick = () => { this.closeM(); res([...sel]); };
+        const btns = mon.en.map((e, i) => { const c = DB[e.id], on = sel.has(i); return `<button class="btn" data-ei="${i}" style="padding:7px 11px;border-color:${on ? '#f43f5e' : 'var(--bds)'};box-shadow:${on ? '0 0 0 2px #f43f5e' : 'none'}">${orb(c.type, 20)}<span>${esc(c.n)}</span></button>`; }).join('');
+        this.sheet(title, `${sel.size}/${need}`, `<div class="row" style="flex-wrap:wrap;justify-content:center;gap:8px;padding:6px 0">${btns}</div><div class="g2"><button class="btn" id="ep-c">取消</button><button class="btn btn-p" id="ep-ok" ${sel.size === need ? '' : 'disabled'}>確認棄置</button></div>`, '', 'ep');
+        $('mbox').querySelectorAll('[data-ei]').forEach(b => b.onclick = () => { const i = +b.dataset.ei; sel.has(i) ? sel.delete(i) : sel.size < need && sel.add(i); draw(); });
+        $('ep-c').onclick = () => done(null);
+        $('ep-ok').onclick = () => done([...sel]);
       };
       draw();
     });
   },
   spreadPick(total, cancel = 0) {
     return new Promise(res => {
-      const al = [0, 0, 0, 0, 0], occ = E.benOcc('a');
-      const caps = [0, 0, 0, 0, 0];
+      const al = [0, 0, 0, 0, 0], caps = [0, 0, 0, 0, 0], occ = E.benOcc('a');
       occ.forEach(({ m, i }) => { caps[i] = Math.ceil(Math.max(0, E.mHp(m) - m.dmg) / 10) * 10; });
-      const needTotal = Math.min(total, occ.reduce((s, { i }) => s + caps[i], 0));
-      const rem = () => needTotal - al.reduce((a, b) => a + b, 0);
+      const needTot = Math.min(total, occ.reduce((s, { i }) => s + caps[i], 0)), rem = () => needTot - al.reduce((a, b) => a + b, 0);
+      const done = out => { this.closeM(); res(out); };
       const draw = () => {
-        const isPeek = $('modal')?.classList.contains('peek');
-        this.modal(`<div class="btw m-drag"><strong>分配後場傷害</strong><div class="row"><span class="badge b-warn mono">剩餘 ${rem()}</span><button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">${isPeek ? '展開分配' : '收起看全場'}</button></div></div><div class="m-body-hide col" style="gap:6px"><div class="col">${occ.map(({ m, i }) => { const c = DB[m.id], hp = Math.max(0, E.mHp(m) - m.dmg), leftHp = Math.max(0, hp - al[i]); return `<div class="btw" style="background:var(--s2);padding:5px 9px;border-radius:8px"><div>${this.fName(c)} <span class="mono" style="font-size:10px;color:${leftHp === 0 ? '#fda4af' : 'var(--tx2)'}">HP ${hp}${al[i] ? ` → ${leftHp}` : ''}</span></div><div class="row"><button class="btn" style="min-height:26px;padding:0 9px" data-sp="${i}:-10" ${al[i] <= 0 ? 'disabled' : ''}>−10</button><strong class="mono" style="width:32px;text-align:center;color:var(--gold)">${al[i]}</strong><button class="btn" style="min-height:26px;padding:0 9px" data-sp="${i}:10" ${(rem() <= 0 || al[i] >= caps[i]) ? 'disabled' : ''}>+10</button></div></div>`; }).join('')}</div><div class="${cancel ? 'g2' : 'col'}">${cancel ? `<button class="btn" id="sp-c">取消</button>` : ''}<button class="btn btn-p" id="sp-ok" ${rem() === 0 ? '' : 'disabled'}>確認分配</button></div></div>`, 1, { midSheet: true, keepPeek: true, tag: 'sp' });
-        $('mbox').querySelectorAll('[data-sp]').forEach(b => b.onclick = () => {
-          const [i, d] = b.dataset.sp.split(':').map(Number);
-          al[i] = Math.max(0, Math.min(caps[i], al[i] + d));
-          draw();
-        });
-        if ($('sp-c')) $('sp-c').onclick = () => { this.closeM(); res(null); };
-        $('sp-ok').onclick = () => { this.closeM(); res(al); };
+        const rows = occ.map(({ m, i }) => { const c = DB[m.id], hp = Math.max(0, E.mHp(m) - m.dmg), lf = Math.max(0, hp - al[i]); return `<div class="btw" style="background:var(--s2);padding:5px 9px;border-radius:8px"><div>${this.fName(c)} <span class="mono" style="font-size:10px;color:${lf ? 'var(--tx2)' : '#fda4af'}">HP ${hp}${al[i] ? `→${lf}` : ''}</span></div><div class="row"><button class="btn" style="min-height:26px;padding:0 9px" data-sp="${i}:-10" ${al[i] <= 0 ? 'disabled' : ''}>−10</button><strong class="mono" style="width:32px;text-align:center;color:var(--gold)">${al[i]}</strong><button class="btn" style="min-height:26px;padding:0 9px" data-sp="${i}:10" ${rem() <= 0 || al[i] >= caps[i] ? 'disabled' : ''}>+10</button></div></div>`; }).join('');
+        this.sheet('分配後場傷害', `剩餘 ${rem()}`, `<div class="col">${rows}</div><div class="${cancel ? 'g2' : 'col'}">${cancel ? '<button class="btn" id="sp-c">取消</button>' : ''}<button class="btn btn-p" id="sp-ok" ${rem() ? 'disabled' : ''}>確認分配</button></div>`, '', 'sp');
+        $('mbox').querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { const [i, d] = b.dataset.sp.split(':').map(Number); al[i] = Math.max(0, Math.min(caps[i], al[i] + d)); draw(); });
+        if ($('sp-c')) $('sp-c').onclick = () => done(null);
+        $('sp-ok').onclick = () => done(al);
       };
       draw();
     });
   },
-  coinPvp(iWonCoin, seed, onChoose = null) {
-    return new Promise(res => {
-      this.modal(`<div style="text-align:center"><strong>開局擲幣決定先後攻</strong><div class="coin-st"><div class="coin-3d" id="c3d"><div class="cface">${I.cF()}</div><div class="cface cback-coin">${I.cB()}</div></div></div><div id="c-res" style="min-height:38px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:900;font-size:13.5px;color:var(--gold)">擲幣中...</div></div>`, 1);
-      const c = $('c3d');
-      c.animate([
-        { transform: 'rotateX(0) scale(1)' },
-        { transform: 'rotateX(900deg) scale(1.26)', offset: 0.5 },
-        { transform: `rotateX(${iWonCoin ? 1800 : 1980}deg) scale(1)` }
-      ], { duration: 760, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).onfinish = () => {
-        const r = $('c-res');
-        if (!r) return;
-        if (iWonCoin) {
-          r.innerHTML = `<button class="btn btn-p" id="cf-p1">我方先攻</button><button class="btn" id="cf-p2">我方後攻</button>`;
-          $('cf-p1').onclick = () => { if (onChoose) onChoose(true); res(true); };
-          $('cf-p2').onclick = () => { if (onChoose) onChoose(false); res(false); };
-        } else {
-          r.innerHTML = `<span style="color:var(--tx2)">等待對手選擇先後攻...</span>`;
-          res(null);
-        }
-      };
-    });
+  coinBox(title, resHtml) {
+    this.modal(`<div style="text-align:center"><strong>${esc(title)}</strong><div class="coin-st"><div class="coin-3d" id="c3d"><div class="cface">${I.cF()}</div><div class="cface cback-coin">${I.cB()}</div></div></div><div id="c-res" style="min-height:38px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-weight:800;color:var(--gold)">${resHtml}</div></div>`, 1, { tag: 'pvp-coin' });
   },
-  coin(title, chooseFirst = false, seed = null) {
+  spinCoin(title, heads, onLand) {
+    this.coinBox(title, '擲幣中...');
+    const c = $('c3d');
+    if (!c) return;
+    c.animate([
+      { transform: 'rotateX(0) scale(1)' },
+      { transform: 'rotateX(900deg) scale(1.24)', offset: 0.5 },
+      { transform: `rotateX(${heads ? 1800 : 1980}deg) scale(1)` }
+    ], { duration: 740, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).onfinish = () => {
+      const r = $('c-res');
+      if (r) onLand(r);
+    };
+  },
+  pveCoin() {
     return new Promise(res => {
-      const win = (seed !== null ? seed : Math.random()) < 0.5;
-      this.modal(`<div style="text-align:center"><strong>${esc(title)}</strong><div class="coin-st"><div class="coin-3d" id="c3d"><div class="cface">${I.cF()}</div><div class="cface cback-coin">${I.cB()}</div></div></div><div id="c-res" style="min-height:38px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;color:var(--gold)">擲幣中...</div></div>`, 1);
-      const c = $('c3d');
-      c.animate([
-        { transform: 'rotateX(0) scale(1)' },
-        { transform: 'rotateX(900deg) scale(1.26)', offset: 0.5 },
-        { transform: `rotateX(${win ? 1800 : 1980}deg) scale(1)` }
-      ], { duration: 760, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).onfinish = () => {
-        const r = $('c-res'); if (!r) return;
-        if (chooseFirst) {
-          if (win) {
-            r.innerHTML = `<button class="btn btn-p" id="cf-p">正面 · 我方先攻</button><button class="btn" id="cf-a">我方後攻</button>`;
-            $('cf-p').onclick = () => { this.closeM(); res('p'); };
-            $('cf-a').onclick = () => { this.closeM(); res('a'); };
+      const pickSide = pickHeads => {
+        const heads = Math.random() < 0.5, face = heads ? '正面' : '反面';
+        this.spinCoin('開局擲幣決定先後攻', heads, r => {
+          if (pickHeads === heads) {
+            r.innerHTML = `<span style="width:100%;font-size:12px">擲出${face}（你猜中）· 請選先後攻</span><button class="btn btn-p" id="cf-1">我方先攻</button><button class="btn" id="cf-2">我方後攻</button>`;
+            $('cf-1').onclick = () => { this.closeM(); res('p'); };
+            $('cf-2').onclick = () => { this.closeM(); res('a'); };
           } else {
-            r.innerHTML = `<span style="color:var(--tx2)">反面 · 電腦先攻</span><button class="btn btn-p" id="cf-go">開始擺陣</button>`;
+            r.innerHTML = `<span style="color:var(--tx2)">擲出${face} · 電腦獲得先攻</span><button class="btn btn-p" id="cf-go">開始擺陣</button>`;
             $('cf-go').onclick = () => { this.closeM(); res('a'); };
           }
-        } else {
-          r.textContent = win ? '正面 · 成功' : '反面 · 未命中';
-          setTimeout(() => { this.closeM(); res(win); }, 480);
-        }
+        });
       };
+      this.coinBox('開局擲幣：請猜正面或反面', `<button class="btn btn-p" id="cc-h">猜正面</button><button class="btn" id="cc-t">猜反面</button>`);
+      $('cc-h').onclick = () => pickSide(true);
+      $('cc-t').onclick = () => pickSide(false);
+    });
+  },
+  coin(title) {
+    return new Promise(res => {
+      const heads = Math.random() < 0.5;
+      this.spinCoin(title, heads, r => {
+        r.textContent = heads ? '正面 · 成功' : '反面 · 未命中';
+        setTimeout(() => { this.closeM(); res(heads); }, 480);
+      });
     });
   }
 };
