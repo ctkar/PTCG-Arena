@@ -187,22 +187,9 @@ export const V = {
     };
   },
   openFriendModal() {
-    const fallbackCode = String(Math.floor(1000 + Math.random() * 9000));
-    this.modal(`
-      <strong>Friend 4位房號對戰</strong>
-      <div style="font-size:11px;color:var(--tx2)">${Net.online ? 'Firebase Firestore 雙人即時同步房間' : '離線預覽模式（填入 js/firebase-config.js 後自動啟用雲端同步）'}</div>
-      <div class="btw" style="background:var(--s2);padding:10px;border-radius:8px">
-        <span>開房號碼</span>
-        <strong id="rm-code" class="mono" style="font-size:20px;color:var(--gold);letter-spacing:3px">${fallbackCode}</strong>
-      </div>
-      <button class="btn btn-p" id="rm-create">建立房間</button>
-      <div class="row">
-        <input id="rm-in" maxlength="4" class="mono" style="flex:1;text-align:center;font-size:15px" placeholder="輸入朋友 4 位房號"/>
-        <button class="btn" id="rm-join">加入</button>
-      </div>
-      <div id="rm-status" style="font-size:10.5px;color:var(--tx3)"></div>
-      <button class="btn" data-a="closeM">關閉</button>
-    `);
+    if (!Net.online || !Net.user) {
+      return this.toast('請先登入 Google 帳號並確認已連線 Firebase');
+    }
     const getActiveDeck = () => {
       const pd = S.d.decks.find(x => x.id === S.d.actDk) || S.d.decks[0];
       return S.val(pd).ok ? pd : null;
@@ -239,29 +226,110 @@ export const V = {
         this.toast('建立同步對戰失敗：' + (e?.message || e));
       }
     };
-    $('rm-create').onclick = async () => {
+    const renderWaitingLobby = (code, data = null) => {
+      const hostName = esc(data?.hostName || S.d.user || '房主');
+      const hasGuest = Boolean(data?.guestUid);
+      const guestName = hasGuest ? esc(data?.guestName || '對手') : '';
+      this.modal(`
+        <div class="btw">
+          <strong>PvP 等待大廳</strong>
+          <span class="badge b-ok">線上同步中</span>
+        </div>
+        <div class="btw" style="background:var(--s2);padding:10px 12px;border-radius:10px;border:1px solid var(--gold)">
+          <div>
+            <div style="font-size:10px;color:var(--tx2)">4 位房間代碼</div>
+            <strong id="rm-wait-code" class="mono" style="font-size:28px;color:var(--gold);letter-spacing:5px">${esc(code)}</strong>
+          </div>
+          <button class="btn btn-p" id="rm-copy" style="min-height:34px">複製房號</button>
+        </div>
+        <div class="g2">
+          <div style="background:var(--s2);border:1.5px solid #10b981;border-radius:9px;padding:10px;text-align:center">
+            <div style="font-size:10px;color:#6ee7b7;font-weight:800">房主 (已就緒)</div>
+            <div style="font-weight:900;font-size:13px;margin-top:4px">${hostName}</div>
+          </div>
+          <div id="rm-guest-slot" style="background:var(--s2);border:1.5px ${hasGuest ? 'solid #10b981' : 'dashed var(--bds)'};border-radius:9px;padding:10px;text-align:center">
+            <div style="font-size:10px;color:${hasGuest ? '#6ee7b7' : 'var(--tx3)'};font-weight:800">${hasGuest ? '對手 (已就緒)' : '等待對手加入...'}</div>
+            <div style="font-weight:900;font-size:13px;margin-top:4px">${hasGuest ? guestName : '—'}</div>
+          </div>
+        </div>
+        <div id="rm-status" style="font-size:10.5px;color:var(--tx3);text-align:center">${hasGuest ? `對手「${guestName}」已加入，同步開局中...` : '請將 4 位房號傳給朋友'}</div>
+        <button class="btn btn-err" id="rm-cancel">取消房間</button>
+      `, 1);
+      $('rm-copy').onclick = () => {
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).catch(() => {});
+        this.toast('已複製房號 ' + code);
+      };
+      $('rm-cancel').onclick = () => {
+        Net.leaveRoom();
+        this.closeM();
+      };
+    };
+
+    this.modal(`
+      <strong>Friend 4位房號對戰</strong>
+      <div style="font-size:11px;color:var(--tx2)">Firebase Firestore 雙人即時同步房間</div>
+      <button class="btn btn-p" id="rm-create" style="min-height:38px">建立房間</button>
+      <div class="row">
+        <input id="rm-in" maxlength="4" inputmode="numeric" class="mono" style="flex:1;text-align:center;font-size:15px" placeholder="輸入朋友 4 位房號"/>
+        <button class="btn" id="rm-join" style="min-width:74px">加入</button>
+      </div>
+      <div id="rm-status" style="font-size:10.5px;color:var(--tx3)"></div>
+      <button class="btn" data-a="closeM">關閉</button>
+    `);
+
+    const btnCreate = $('rm-create');
+    const btnJoin = $('rm-join');
+    btnCreate.onclick = async () => {
+      if (!Net.online || !Net.user) return this.toast('請先登入 Google 帳號並確認已連線 Firebase');
       if (!getActiveDeck()) return this.toast('出戰牌組未滿 60 張或缺少基礎怪');
+      btnCreate.disabled = true;
+      btnCreate.textContent = '建立中...';
       try {
         const res = await Net.createRoom(data => {
-          const st = $('rm-status');
-          if (st) st.textContent = data.guestName ? `對手「${data.guestName}」已加入！同步中...` : '等待對手輸入房號加入...';
+          if (data.status === 'playing' && data.state) {
+            enterBattle(data);
+            return;
+          }
+          renderWaitingLobby(data.code, data);
           if (data.guestUid && data.status !== 'playing') hostMaybeStart(data);
-          if (data.status === 'playing' && data.state) enterBattle(data);
         });
-        $('rm-code').textContent = res.code;
-        $('rm-status').textContent = res.mode === 'firebase' ? `已建立房間 ${res.code}，等待對手加入...` : `離線預覽房號 ${res.code}`;
-      } catch (e) { this.toast(e.message || '建立失敗'); }
+        renderWaitingLobby(res.code, { code: res.code, hostName: S.d.user || '訓練家' });
+      } catch (e) {
+        btnCreate.disabled = false;
+        btnCreate.textContent = '建立房間';
+        this.toast('建立失敗：' + (e?.message || e));
+      }
     };
-    $('rm-join').onclick = async () => {
+    btnJoin.onclick = async () => {
+      const code = ($('rm-in')?.value || '').trim();
+      if (!Net.online || !Net.user) return this.toast('請先登入 Google 帳號並確認已連線 Firebase');
+      if (!/^\d{4}$/.test(code)) return this.toast('請輸入 4 位數字房號');
       if (!getActiveDeck()) return this.toast('出戰牌組未滿 60 張或缺少基礎怪');
+      btnJoin.disabled = true;
+      btnJoin.textContent = '加入中...';
+      const stEl = $('rm-status');
+      if (stEl) stEl.textContent = `正在加入房間 ${code}...`;
       try {
-        const res = await Net.joinRoom($('rm-in').value, data => {
-          const st = $('rm-status');
-          if (st) st.textContent = `已連線至房間 ${data.code}（房主：${data.hostName}），等待房主同步開局...`;
-          if (data.status === 'playing' && data.state) enterBattle(data);
+        const res = await Net.joinRoom(code, data => {
+          if (data.status === 'playing' && data.state) {
+            enterBattle(data);
+            return;
+          }
+          renderWaitingLobby(data.code, data);
         });
-        $('rm-status').textContent = res.mode === 'firebase' ? `已加入房間 ${res.code}，等待同步...` : `離線預覽房號 ${res.code}`;
-      } catch (e) { this.toast(e.message || '加入失敗'); }
+        renderWaitingLobby(res.code, { code: res.code, hostName: res.hostName, guestUid: Net.user.uid, guestName: S.d.user || '訓練家' });
+      } catch (e) {
+        const msg = e?.message || '加入失敗';
+        const s2 = $('rm-status');
+        if (s2) s2.textContent = msg;
+        this.toast(msg);
+      } finally {
+        const bj = $('rm-join');
+        if (bj) {
+          bj.disabled = false;
+          bj.textContent = '加入';
+        }
+      }
     };
   },
 
@@ -281,7 +349,24 @@ export const V = {
             this.toast('登入失敗：' + (err.message || '請稍後再試'));
           }
         },
-        logout: async () => { await Net.signOut(); this.syncAuthUI(); this.show('login'); },
+        logout: async () => {
+          try {
+            if (Net.online) {
+              const res = await Net.switchAccount();
+              if (res?.mode === 'redirect') return;
+              this.syncAuthUI();
+              this.show(Net.user ? 'lobby' : 'login');
+            } else {
+              await Net.signOut();
+              this.syncAuthUI();
+              this.show('login');
+            }
+          } catch (err) {
+            this.syncAuthUI();
+            this.show(Net.user ? 'lobby' : 'login');
+            this.toast('切換帳號失敗：' + (err?.message || err));
+          }
+        },
         thm: () => {
           S.d.thm = S.d.thm === 'dark' ? 'vibrant' : 'dark';
           document.documentElement.dataset.theme = S.d.thm;

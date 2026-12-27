@@ -19,6 +19,13 @@ export const Net = {
   _onRoomSnapshot: null,
   _onRematchReset: null,
   _lastActionSeq: 0,
+  _roomVer: 0,
+  _lastSeenVer: -1,
+
+  _nextVer() {
+    this._roomVer = Math.max(this._roomVer, this._roomData?.ver || 0) + 1;
+    return this._roomVer;
+  },
 
   _clean(obj) {
     return JSON.parse(JSON.stringify(obj));
@@ -65,19 +72,37 @@ export const Net = {
     return Boolean(this.online && this.user && ADMIN_UID && !ADMIN_UID.startsWith('REPLACE_') && this.user.uid === ADMIN_UID);
   },
 
-  async signInGoogle(fallbackNick = '訓練家') {
+  async signInGoogle(fallbackNick = '訓練家', forceSelect = false) {
     if (this.online && this._auth && this._fbAuth) {
       const provider = new this._fbAuth.GoogleAuthProvider();
-      const res = await this._fbAuth.signInWithPopup(this._auth, provider);
-      this.user = res.user;
-      S.d.user = res.user.displayName || fallbackNick || '訓練家';
-      await this.loadProfile();
-      S.save();
-      return { mode: 'firebase', user: this.user };
+      if (forceSelect && typeof provider.setCustomParameters === 'function') {
+        provider.setCustomParameters({ prompt: 'select_account' });
+      }
+      try {
+        const res = await this._fbAuth.signInWithPopup(this._auth, provider);
+        this.user = res.user;
+        S.d.user = res.user.displayName || fallbackNick || '訓練家';
+        await this.loadProfile();
+        S.save();
+        return { mode: 'firebase', user: this.user };
+      } catch (err) {
+        const code = err?.code || '';
+        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+          await this._fbAuth.signInWithRedirect(this._auth, provider);
+          return { mode: 'redirect' };
+        }
+        throw err;
+      }
     }
-    S.d.user = (fallbackNick || '').trim() || '訓練家';
-    S.save();
-    return { mode: 'offline', user: { displayName: S.d.user } };
+    throw new Error('Firebase 尚未連線，無法使用 Google 登入');
+  },
+
+  async switchAccount() {
+    await this.signOut();
+    if (this.online && this._auth && this._fbAuth) {
+      return this.signInGoogle('訓練家', true);
+    }
+    return { mode: 'offline' };
   },
 
   async signOut() {
@@ -175,14 +200,17 @@ export const Net = {
 
   /* Friend 4-Digit Room PvP (Firestore `rooms/{code}`) */
   async createRoom(onUpdate) {
-    const code = String(Math.floor(1000 + Math.random() * 9000));
     if (!this.online || !this.user || !this._db) {
-      return { code, mode: 'offline' };
+      throw new Error('請先登入 Google 帳號並確認已連線 Firebase');
     }
+    const code = String(Math.floor(1000 + Math.random() * 9000));
     const coinSeed = Math.random();
+    this._roomVer = 1;
+    this._lastSeenVer = -1;
     const ref = this._fbFs.doc(this._db, 'rooms', code);
     await this._fbFs.setDoc(ref, this._clean({
       code,
+      ver: 1,
       hostUid: this.user.uid,
       hostName: S.d.user || '訓練家',
       hostDeck: this._activeDeck(),
@@ -202,25 +230,32 @@ export const Net = {
       createdAt: Date.now()
     }));
     this._subscribeRoom(code, onUpdate);
-    return { code, coinSeed, mode: 'firebase' };
+    return { code, coinSeed, ver: 1, mode: 'firebase' };
   },
 
   async joinRoom(code, onUpdate) {
     code = String(code || '').trim();
     if (!/^\d{4}$/.test(code)) throw new Error('請輸入 4 位數字房號');
     if (!this.online || !this.user || !this._db) {
-      return { code, mode: 'offline' };
+      throw new Error('請先登入 Google 帳號並確認已連線 Firebase');
     }
     const ref = this._fbFs.doc(this._db, 'rooms', code);
     const snap = await this._fbFs.getDoc(ref);
     if (!snap.exists()) throw new Error('找不到此房號');
     const data = snap.data();
-    if (data.guestUid && data.guestUid !== this.user.uid && data.hostUid !== this.user.uid) {
+    const isMember = data.hostUid === this.user.uid || data.guestUid === this.user.uid;
+    if (data.guestUid && !isMember) {
       throw new Error('房間已滿');
     }
+    if (!isMember && data.status !== 'waiting') {
+      throw new Error('此房間已開始對戰，無法加入');
+    }
     const firstTurn = data.firstTurn || (data.coinSeed < 0.5 ? 'host' : 'guest');
+    this._roomData = data;
+    this._roomVer = Math.max(this._roomVer, data.ver || 0);
     if (data.hostUid !== this.user.uid) {
       await this._fbFs.updateDoc(ref, this._clean({
+        ver: this._nextVer(),
         guestUid: this.user.uid,
         guestName: S.d.user || '訓練家',
         guestDeck: this._activeDeck(),
@@ -236,6 +271,7 @@ export const Net = {
   async startRoomMatch({ firstTurn, state }) {
     if (!this._roomCode || !this.online || !this.user || !this._db || !state) return;
     const clean = this._clean({
+      ver: this._nextVer(),
       status: 'playing',
       firstTurn,
       state,
@@ -255,6 +291,7 @@ export const Net = {
     const clean = this._clean(state);
     const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
     await this._fbFs.updateDoc(ref, this._clean({
+      ver: this._nextVer(),
       state: clean,
       stateRev: clean.rev || 0,
       updatedAt: Date.now()
@@ -265,6 +302,7 @@ export const Net = {
     if (!this._roomCode || !this.online || !this.user || !this._db) return;
     const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
     await this._fbFs.updateDoc(ref, this._clean({
+      ver: this._nextVer(),
       ['r' + +this.isHost()]: 1,
       updatedAt: Date.now()
     }));
@@ -274,6 +312,7 @@ export const Net = {
     if (!this._roomCode || !this.online || !this.user || !this._db) return;
     const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
     const payload = {
+      ver: this._nextVer(),
       r0: 0,
       r1: 0,
       state: nextState,
@@ -294,6 +333,7 @@ export const Net = {
     const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
     try {
       await this._fbFs.updateDoc(ref, this._clean({
+        ver: this._nextVer(),
         seq,
         lastAction: { ...action, seq, uid: this.user.uid, at: Date.now() }
       }));
@@ -303,10 +343,17 @@ export const Net = {
   _subscribeRoom(code, onUpdate) {
     this.leaveRoom();
     this._roomCode = code;
+    this._lastSeenVer = -1;
     const ref = this._fbFs.doc(this._db, 'rooms', code);
     this._roomUnsub = this._fbFs.onSnapshot(ref, snap => {
       if (!snap.exists()) return;
       const data = snap.data();
+      const ver = typeof data.ver === 'number' ? data.ver : null;
+      if (ver !== null && ver <= this._lastSeenVer) return;
+      if (ver !== null) {
+        this._lastSeenVer = ver;
+        this._roomVer = Math.max(this._roomVer, ver);
+      }
       this._roomData = data;
       if (data.r0 && data.r1 && this.isHost()) {
         if (typeof this._onRematchReset === 'function') this._onRematchReset(data);
@@ -326,5 +373,7 @@ export const Net = {
     this._roomCode = null;
     this._roomData = null;
     this._lastActionSeq = 0;
+    this._roomVer = 0;
+    this._lastSeenVer = -1;
   }
 };
