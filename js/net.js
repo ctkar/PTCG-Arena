@@ -160,6 +160,8 @@ export const Net = {
       guestUid: null,
       guestName: null,
       participants: [this.user.uid],
+      status: 'waiting',
+      firstTurn: null,
       coinSeed,
       seq: 0,
       lastAction: null,
@@ -182,15 +184,18 @@ export const Net = {
     if (data.guestUid && data.guestUid !== this.user.uid && data.hostUid !== this.user.uid) {
       throw new Error('房間已滿');
     }
+    const firstTurn = data.firstTurn || (data.coinSeed < 0.5 ? 'host' : 'guest');
     if (data.hostUid !== this.user.uid) {
       await this._fbFs.updateDoc(ref, {
         guestUid: this.user.uid,
         guestName: S.d.user || '訓練家',
-        participants: [data.hostUid, this.user.uid]
+        participants: [data.hostUid, this.user.uid],
+        status: 'playing',
+        firstTurn
       });
     }
     this._subscribeRoom(code, onUpdate);
-    return { code, coinSeed: data.coinSeed, mode: 'firebase' };
+    return { code, coinSeed: data.coinSeed, firstTurn, hostName: data.hostName, mode: 'firebase' };
   },
 
   async pushRoomAction(action) {

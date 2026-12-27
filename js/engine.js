@@ -151,7 +151,7 @@ export const E = {
     V.mountArena(); V.render();
     FX.vsRibbon(`${S.d.user || '訓練家'}   VS   ${opts.oppName || 'AI'}`);
     await this.wait(1020);
-    const w = await V.coin('開局擲精靈球硬幣決定先後攻', true, opts.coinSeed);
+    const w = opts.firstTurn || await V.coin('開局擲精靈球硬幣決定先後攻', true, opts.coinSeed);
     this.setup(w);
   },
   setup(f) {

@@ -203,21 +203,47 @@ export const V = {
       <div id="rm-status" style="font-size:10.5px;color:var(--tx3)"></div>
       <button class="btn" data-a="closeM">關閉</button>
     `);
+    const getActiveDeck = () => {
+      const pd = S.d.decks.find(x => x.id === S.d.actDk) || S.d.decks[0];
+      return S.val(pd).ok ? pd : null;
+    };
+    let started = false;
+    const startPvp = (data, isHost) => {
+      if (started || !data || data.status !== 'playing') return;
+      const pd = getActiveDeck();
+      if (!pd) return this.toast('出戰牌組未滿 60 張或缺少基礎怪');
+      started = true;
+      const aid = $('sel-ai')?.value;
+      const ad = [...S.d.decks, ...PRESETS].find(x => x.id === aid) || PRESETS[1];
+      const firstTurn = data.firstTurn || (data.coinSeed < 0.5 ? 'host' : 'guest');
+      const first = (isHost ? firstTurn === 'host' : firstTurn === 'guest') ? 'p' : 'a';
+      const oppName = isHost ? (data.guestName || '對手') : (data.hostName || '房主');
+      this.closeM();
+      this.show('battle');
+      Promise.resolve(E.start(pd, ad, { mode: 'pvp', oppName, coinSeed: data.coinSeed, firstTurn: first })).catch(e => {
+        started = false;
+        this.toast('對戰啟動失敗：' + (e?.message || e));
+      });
+    };
     $('rm-create').onclick = async () => {
+      if (!getActiveDeck()) return this.toast('出戰牌組未滿 60 張或缺少基礎怪');
       try {
         const res = await Net.createRoom(data => {
           const st = $('rm-status');
           if (st) st.textContent = data.guestName ? `對手「${data.guestName}」已加入！` : '等待對手輸入房號加入...';
+          if (data.status === 'playing' && data.guestUid) startPvp(data, true);
         });
         $('rm-code').textContent = res.code;
         $('rm-status').textContent = res.mode === 'firebase' ? `已建立房間 ${res.code}，等待對手加入...` : `離線預覽房號 ${res.code}`;
       } catch (e) { this.toast(e.message || '建立失敗'); }
     };
     $('rm-join').onclick = async () => {
+      if (!getActiveDeck()) return this.toast('出戰牌組未滿 60 張或缺少基礎怪');
       try {
         const res = await Net.joinRoom($('rm-in').value, data => {
           const st = $('rm-status');
           if (st) st.textContent = `已連線至房間 ${data.code}（房主：${data.hostName}）`;
+          if (data.status === 'playing') startPvp(data, false);
         });
         $('rm-status').textContent = res.mode === 'firebase' ? `已加入房間 ${res.code}` : `離線預覽房號 ${res.code}`;
       } catch (e) { this.toast(e.message || '加入失敗'); }
