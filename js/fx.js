@@ -1,4 +1,4 @@
-import { $, esc, ORB_COL, stCls } from './data.js?v=17';
+import { $, esc, ORB_COL, stCls } from './data.js?v=18';
 
 let _artFn = () => '';
 export function bindArtRenderer(fn) {
@@ -26,10 +26,11 @@ export const FX = {
     d.textContent = txt;
     d.addEventListener('animationend', () => d.remove());
   },
-  fly(fromEl, toEl, prize = 0, delay = 0) {
-    if (!fromEl || !toEl) return;
+  fly(fromEl, toEl, prize = 0, delay = 0, onDone = null) {
+    const finish = () => { if (typeof onDone === 'function') onDone(); };
+    if (!fromEl || !toEl) return finish();
     const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
-    if (!a.width || !b.width) return;
+    if (!a.width || !b.width) return finish();
     const rot = isRot();
     const g = toEl.cloneNode(true);
     Object.assign(g.style, {
@@ -42,38 +43,17 @@ export const FX = {
       Object.assign(g.style, { left: leftR + 'px', top: topR + 'px', width: b.height + 'px', height: b.width + 'px' });
     }
     $('fx').appendChild(g);
-    toEl.style.visibility = 'hidden';
     const d0 = rotDelta(a.left - b.left, a.top - b.top);
-    const cx = rot ? (innerHeight - b.height) / 2 : (innerWidth - b.width) / 2;
-    const cy = rot ? (innerWidth - b.width) / 2 : (innerHeight - b.height) / 2;
-    const dc = rot ? { x: cx - b.top, y: cy - (innerWidth - b.right) } : { x: cx - b.left, y: cy - b.top };
     const sc0 = Math.max(0.45, Math.min(1, (rot ? a.height : a.width) / Math.max(1, rot ? b.height : b.width)));
-    const q = prize ? '0 0 26px rgba(250,204,21,.95)' : '0 0 22px rgba(56,189,248,.7)';
+    const q = prize ? '0 0 24px rgba(250,204,21,.95)' : '0 0 18px rgba(56,189,248,.65)';
+    const arcY = -Math.min(110, innerHeight * 0.16);
     g.animate([
-      {
-        transform: `translate(${d0.x}px,${d0.y}px) scale(${sc0}) rotateY(${prize ? 180 : 90}deg)`,
-        filter: prize ? 'brightness(1.8)' : 'none',
-        boxShadow: q
-      },
-      {
-        transform: `translate(${dc.x}px,${dc.y}px) scale(1.45) rotateY(0deg)`,
-        filter: 'none',
-        boxShadow: q,
-        offset: 0.28
-      },
-      {
-        transform: `translate(${dc.x}px,${dc.y}px) scale(1.45) rotateY(0deg)`,
-        filter: 'none',
-        boxShadow: q,
-        offset: 0.65
-      },
-      {
-        transform: 'none',
-        filter: 'none',
-        boxShadow: 'none'
-      }
-    ], { duration: 1350, delay, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' })
-      .onfinish = () => { toEl.style.visibility = ''; g.remove(); };
+      { transform: `translate(${d0.x}px,${d0.y}px) scale(${sc0}) rotateY(${prize ? 180 : 90}deg)`, opacity: 0, boxShadow: q },
+      { transform: `translate(${d0.x}px,${d0.y}px) scale(${sc0}) rotateY(${prize ? 180 : 90}deg)`, opacity: 1, boxShadow: q, offset: 0.04 },
+      { transform: `translate(${d0.x * 0.45}px,${d0.y * 0.45 + arcY}px) scale(1.12) rotateY(0deg)`, opacity: 1, boxShadow: q, offset: 0.48 },
+      { transform: 'none', opacity: 1, boxShadow: 'none' }
+    ], { duration: prize ? 980 : 620, delay, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' })
+      .onfinish = () => { g.remove(); finish(); };
   },
   burst(x, y, col = '#facc15', n = 10) {
     for (let i = 0; i < n; i++) {

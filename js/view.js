@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=17';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=17';
-import { Clock, E, bindView } from './engine.js?v=17';
-import { Net } from './net.js?v=17';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=18';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=18';
+import { Clock, E, bindView } from './engine.js?v=18';
+import { Net } from './net.js?v=18';
 
 /* ================= VIEW (Persistent 12-Slot Diff-Patch + Pointer Drag + Admin UI) ================= */
 export const V = {
-  ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null,
+  ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, _flying: new Set(),
 
   fName(c) {
     if (!c) return '';
@@ -44,18 +44,20 @@ export const V = {
   dmgHtml(base, live, spread = 0, wk = 1) {
     const sp = spread ? `+${spread}` : '';
     if (wk > 1 && live > base) {
-      return `<span class="dmg-swap mono" style="font-size:13px;font-weight:900"><span class="dmg-base">${base}${sp} <span class="mu-up">▲</span></span><span class="dmg-boost">${live}${sp}</span></span>`;
+      return `<span class="row" style="gap:3px;flex-shrink:0" title="原傷 ${base} ×2"><span class="mu-up mu-pulse">▲</span><strong class="mono" style="color:#4ade80;font-size:13px">${live}${sp}</strong></span>`;
     }
     return `<strong class="mono" style="color:${live > base ? '#6ee7b7' : 'var(--gold)'};font-size:13px;flex-shrink:0">${live}${sp}</strong>`;
   },
   enTuck(enObjs) {
     if (!enObjs?.length) return '';
-    const show = enObjs.slice(0, 5);
-    const cards = show.map(e => {
+    const show = enObjs.slice(0, 3);
+    const cards = show.map((e, i) => {
       const t = DB[e.id]?.type || 'colorless';
-      return `<span class="en-card en-card-${t}"><svg width="10" height="10" viewBox="0 0 24 24">${ORB_ICO[t] || ORB_ICO.colorless}</svg></span>`;
+      const top = -(9 + i * 5);
+      const pad = 6 + i * 14;
+      return `<span class="en-card en-card-${t}" style="top:${top}px;z-index:${4 - i};padding-left:${pad}px"><svg width="10" height="10" viewBox="0 0 24 24">${ORB_ICO[t] || ORB_ICO.colorless}</svg></span>`;
     }).join('');
-    const more = enObjs.length > 5 ? `<span class="en-tuck-cnt">+${enObjs.length - 5}</span>` : '';
+    const more = enObjs.length > 3 ? `<span class="en-tuck-cnt">×${enObjs.length}</span>` : '';
     return cards + more;
   },
   card(c, sub = '', inBat = false) {
@@ -86,9 +88,24 @@ export const V = {
   slotEl(k) { return this.slots[k] || null; },
   pileEl(s) { const el = $(`dk-p-${s}`); return (el && el.getBoundingClientRect().width) ? el : $('mh-dk'); },
   prizeEl(s, idx) { const el = document.querySelector(`[data-pz="${s}-${idx}"]`); return (el && el.getBoundingClientRect().width) ? el : $('mh-pr'); },
+  _launchFly(fromEl, cardEl, prize, delay) {
+    if (!cardEl) return;
+    const u = cardEl.dataset.u || '';
+    if (u) this._flying.add(u);
+    cardEl.style.visibility = 'hidden';
+    FX.fly(fromEl, cardEl, prize, delay, () => {
+      if (u) this._flying.delete(u);
+      const live = u ? $('p-hand')?.querySelector(`[data-u="${u}"]`) : cardEl;
+      if (live) live.style.visibility = '';
+    });
+  },
   flyNewHand(count, fromEl, prize) {
     const ch = $('p-hand').children;
-    for (let i = 0; i < count; i++) FX.fly(fromEl, ch[ch.length - count + i], prize, i * 55);
+    for (let i = 0; i < count; i++) this._launchFly(fromEl, ch[ch.length - count + i], prize, i * 75);
+  },
+  flyPrize(pzIdxs) {
+    const ch = $('p-hand').children;
+    pzIdxs.forEach((pz, i) => this._launchFly(this.prizeEl('p', pz), ch[ch.length - pzIdxs.length + i], 1, i * 95));
   },
 
   async init() {
@@ -221,7 +238,7 @@ export const V = {
     const p = $('pop'), g = E.G;
     let actBtn = '';
     if (g && slotKey.startsWith('p-') && E.canUseAbility(slotKey)) {
-      actBtn += `<button class="btn btn-p" style="width:100%" data-a="useAb" data-v="${slotKey}">發動特性（亦可雙擊卡牌）</button>`;
+      actBtn += `<button class="btn btn-p" style="width:100%" data-a="useAb" data-v="${slotKey}">發動特性</button>`;
     }
     if (g && slotKey.startsWith('p-ben-')) {
       const bi = +slotKey.split('-')[2];
@@ -849,8 +866,8 @@ export const V = {
       else if (g.candy) tb.innerHTML = `神奇糖果已指定：將手牌 2 階進化卡拖上目標寶可夢 <button class="btn" style="min-height:19px;padding:0 7px;font-size:10px;margin-left:6px" data-a="cancelSwap">取消</button>`;
       else if (this.swapMode) tb.innerHTML = `請從備戰區將寶可夢拖拉上戰鬥場換人 <button class="btn" style="min-height:19px;padding:0 7px;font-size:10px;margin-left:6px" data-a="cancelSwap">取消</button>`;
       else if (g.ph === 'setup') tb.textContent = mySetupReady ? '已準備完成，等待對手確認' : oppSetupReady ? '對手已就緒，請擺陣並按準備完成' : '擺陣階段：可先放戰鬥場或備戰區（需至少 1 隻出戰怪）';
-      else if (isPvpOpp) tb.textContent = '對手回合 · 可自由瀏覽手牌與場上詳情';
-      else if (isOpp) tb.textContent = '電腦回合 · 可自由瀏覽手牌與場上詳情';
+      else if (isPvpOpp) tb.textContent = '對手回合';
+      else if (isOpp) tb.textContent = '電腦回合';
       else if (g.ph === 'over') tb.textContent = '對戰結束';
       else tb.textContent = '你的回合';
     }
@@ -905,9 +922,10 @@ export const V = {
     $('p-hand').innerHTML = g.p.hand.map((o, i) => {
       const isArmedCandy = Boolean(g.candy && g.candy.u === o.u);
       const ok = !isArmedCandy && E.canPlay(i);
-      const cls = ok ? 'play-ok' : (g.ph === 'main' && !isOpp) || isArmedCandy ? 'locked' : '';
+      const cls = ok ? 'play-ok' : (g.ph === 'main' && !isOpp && !E.busy) || isArmedCandy ? 'locked' : '';
       const tag = isArmedCandy ? '已指定糖果' : '';
-      return `<div class="hcard ${cls}" data-hi="${i}" data-cid="${o.id}">${this.card(DB[o.id], tag, true)}</div>`;
+      const hid = this._flying.has(o.u) ? 'style="visibility:hidden"' : '';
+      return `<div class="hcard ${cls}" data-u="${o.u}" data-hi="${i}" data-cid="${o.id}" ${hid}>${this.card(DB[o.id], tag, true)}</div>`;
     }).join('');
 
     const act = g.p.act, ad = $('act-dock');
@@ -1094,10 +1112,10 @@ export const V = {
           const n = g.idxs.length;
           const pCnt = (picked.get(g.id) || []).length;
           const ghosts = Math.min(n - 1, 3);
-          const ghostHtml = Array.from({ length: ghosts }, (_, k) => `<div class="dk-ghost" style="transform:translate(${(k + 1) * 5}px,${(k + 1) * 3}px)"></div>`).join('');
-          return `<div class="dk-grp ${g.ok ? '' : 'dk-dis'}" style="padding-right:${ghosts * 5}px"><div class="dk-stk">${ghostHtml}<button type="button" class="m-card-btn dk-top ${pCnt ? 'sel' : ''}" ${g.ok ? `data-dpid="${esc(g.id)}"` : 'disabled'}>${this.card(DB[g.id])}<span class="dk-qty mono">×${n}</span>${pCnt ? `<span class="dk-sel-tag mono">已選 ${pCnt}</span>` : ''}</button></div></div>`;
+          const ghostHtml = Array.from({ length: ghosts }, (_, k) => `<div class="dk-ghost" style="left:${(k + 1) * 10}px;z-index:${5 - k}"></div>`).join('');
+          return `<div class="dk-grp ${g.ok ? '' : 'dk-dis'}" style="--st:${ghosts}"><div class="dk-stk">${ghostHtml}<button type="button" class="m-card-btn dk-top ${pCnt ? 'sel' : ''}" ${g.ok ? `data-dpid="${esc(g.id)}"` : 'disabled'}>${this.card(DB[g.id])}<span class="dk-qty mono">×${n}</span>${pCnt ? `<span class="dk-sel-tag mono">已選 ${pCnt}</span>` : ''}</button></div></div>`;
         }).join('');
-        this.modal(`<div class="btw m-drag"><div class="row" style="gap:6px;min-width:0"><strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(title)}</strong><span style="font-size:9.5px;color:var(--tx3);white-space:nowrap">按頂欄可拖動</span></div><div class="row"><span class="badge mono">牌庫 ${deck.length} 張 · ${cnt}/${maxPick}</span><button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">${isPeek ? '展開選牌' : '收起看全場'}</button></div></div><div class="m-body-hide col" style="gap:7px"><div class="dk-row-grid">${cardsHtml}</div><div class="btw"><span style="font-size:10px;color:var(--tx3)">滾輪橫向瀏覽整副牌庫 · 可選卡排前，後方灰卡為牌庫其餘張數</span><div class="row">${cancel ? `<button class="btn" id="dp-can">取消</button>` : ''}${minPick === 0 ? `<button class="btn" id="dp-skip">不選擇</button>` : ''}<button class="btn btn-p" id="dp-ok" ${cnt >= minPick && cnt <= maxPick ? '' : 'disabled'}>確認選擇 ${cnt}/${maxPick}</button></div></div></div>`, 1, { midSheet: true, keepPeek: true, tag });
+        this.modal(`<div class="btw m-drag"><strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(title)}</strong><div class="row"><span class="badge mono">${cnt}/${maxPick}</span><button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">${isPeek ? '展開選牌' : '收起看全場'}</button></div></div><div class="m-body-hide col" style="gap:7px"><div class="dk-row-grid">${cardsHtml}</div><div class="row" style="justify-content:flex-end">${cancel ? `<button class="btn" id="dp-can">取消</button>` : ''}${minPick === 0 ? `<button class="btn" id="dp-skip">不選擇</button>` : ''}<button class="btn btn-p" id="dp-ok" ${cnt >= minPick && cnt <= maxPick ? '' : 'disabled'}>確認 ${cnt}/${maxPick}</button></div></div>`, 1, { midSheet: true, keepPeek: true, tag });
         $('mbox').querySelectorAll('[data-dpid]').forEach(b => b.onclick = () => {
           const id = b.dataset.dpid;
           const grp = map.get(id);
@@ -1125,7 +1143,7 @@ export const V = {
       const done = out => { clearInterval(Clock.a); Clock.a = null; this.closeM(); res(out); };
       const draw = () => {
         const isPeek = $('modal')?.classList.contains('peek');
-        this.modal(`<div class="btw m-drag"><div class="row" style="gap:6px;min-width:0"><strong>${esc(title)}</strong><span style="font-size:9.5px;color:var(--tx3)">按頂欄可拖動</span></div><div class="row">${left ? `<span class="badge b-warn mono" id="pk-tm">${left}秒</span>` : `<span class="badge mono">${sel.size}/${need}</span>`}<button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">${isPeek ? '展開選牌' : '收起看全場'}</button></div></div><div class="m-body-hide col" style="gap:7px"><div class="m-cards">${items.map((it, i) => `<button type="button" class="m-card-btn ${sel.has(i) ? 'sel' : ''}" data-pi="${i}">${this.card(DB[it.o.id], it.sub || '', true)}</button>`).join('')}</div><div class="row" style="justify-content:flex-end">${cancel ? `<button class="btn" id="pk-can">取消</button>` : ''}${need > 1 ? `<button class="btn btn-p" id="pk-ok" ${sel.size === need ? '' : 'disabled'}>確認選擇 ${sel.size}/${need}</button>` : ''}</div></div>`, 1, { midSheet: true, keepPeek: true, tag });
+        this.modal(`<div class="btw m-drag"><strong>${esc(title)}</strong><div class="row">${left ? `<span class="badge b-warn mono" id="pk-tm">${left}秒</span>` : `<span class="badge mono">${sel.size}/${need}</span>`}<button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">${isPeek ? '展開選牌' : '收起看全場'}</button></div></div><div class="m-body-hide col" style="gap:7px"><div class="m-cards">${items.map((it, i) => `<button type="button" class="m-card-btn ${sel.has(i) ? 'sel' : ''}" data-pi="${i}">${this.card(DB[it.o.id], it.sub || '', true)}</button>`).join('')}</div><div class="row" style="justify-content:flex-end">${cancel ? `<button class="btn" id="pk-can">取消</button>` : ''}${need > 1 ? `<button class="btn btn-p" id="pk-ok" ${sel.size === need ? '' : 'disabled'}>確認選擇 ${sel.size}/${need}</button>` : ''}</div></div>`, 1, { midSheet: true, keepPeek: true, tag });
         $('mbox').querySelectorAll('[data-pi]').forEach(b => b.onclick = () => {
           const i = +b.dataset.pi;
           if (need === 1) return done([items[i].val]);
@@ -1148,7 +1166,7 @@ export const V = {
       }
       const draw = () => {
         const isPeek = $('modal')?.classList.contains('peek');
-        this.modal(`<div class="btw m-drag"><div class="row" style="gap:6px"><strong>${esc(title)}</strong><span style="font-size:9.5px;color:var(--tx3)">未確認前可按取消返回主階段</span></div><div class="row"><span class="badge mono">${sel.size}/${need}</span><button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">${isPeek ? '展開選牌' : '收起看全場'}</button></div></div><div class="m-body-hide col" style="gap:8px"><div class="row" style="flex-wrap:wrap;justify-content:center;gap:8px;padding:6px 0">${mon.en.map((e, i) => { const c = DB[e.id], on = sel.has(i); return `<button class="btn" data-ei="${i}" style="padding:7px 11px;border-color:${on ? '#f43f5e' : 'var(--bds)'};box-shadow:${on ? '0 0 0 2px #f43f5e' : 'none'}">${orb(c.type, 20)} <span>${esc(c.n)}</span></button>`; }).join('')}</div><div class="g2"><button class="btn" id="ep-c">取消（返回主階段）</button><button class="btn btn-p" id="ep-ok" ${sel.size === need ? '' : 'disabled'}>確認棄置並發動</button></div></div>`, 1, { midSheet: true, keepPeek: true, tag: 'ep' });
+        this.modal(`<div class="btw m-drag"><strong>${esc(title)}</strong><div class="row"><span class="badge mono">${sel.size}/${need}</span><button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">${isPeek ? '展開選牌' : '收起看全場'}</button></div></div><div class="m-body-hide col" style="gap:8px"><div class="row" style="flex-wrap:wrap;justify-content:center;gap:8px;padding:6px 0">${mon.en.map((e, i) => { const c = DB[e.id], on = sel.has(i); return `<button class="btn" data-ei="${i}" style="padding:7px 11px;border-color:${on ? '#f43f5e' : 'var(--bds)'};box-shadow:${on ? '0 0 0 2px #f43f5e' : 'none'}">${orb(c.type, 20)} <span>${esc(c.n)}</span></button>`; }).join('')}</div><div class="g2"><button class="btn" id="ep-c">取消</button><button class="btn btn-p" id="ep-ok" ${sel.size === need ? '' : 'disabled'}>確認棄置</button></div></div>`, 1, { midSheet: true, keepPeek: true, tag: 'ep' });
         $('mbox').querySelectorAll('[data-ei]').forEach(b => b.onclick = () => { const i = +b.dataset.ei; if (sel.has(i)) sel.delete(i); else if (sel.size < need) sel.add(i); draw(); });
         $('ep-c').onclick = () => { this.closeM(); res(null); };
         $('ep-ok').onclick = () => { this.closeM(); res([...sel]); };
@@ -1165,7 +1183,7 @@ export const V = {
       const rem = () => needTotal - al.reduce((a, b) => a + b, 0);
       const draw = () => {
         const isPeek = $('modal')?.classList.contains('peek');
-        this.modal(`<div class="btw m-drag"><div class="row" style="gap:6px"><strong>分配後場傷害</strong><span style="font-size:9.5px;color:var(--tx3)">按頂欄可拖動</span></div><div class="row"><span class="badge b-warn mono">剩餘 ${rem()}</span><button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">${isPeek ? '展開分配' : '收起看全場'}</button></div></div><div class="m-body-hide col" style="gap:6px"><div class="col">${occ.map(({ m, i }) => { const c = DB[m.id], hp = Math.max(0, E.mHp(m) - m.dmg), leftHp = Math.max(0, hp - al[i]); return `<div class="btw" style="background:var(--s2);padding:5px 9px;border-radius:8px"><div>${this.fName(c)} <span class="mono" style="font-size:10px;color:${leftHp === 0 ? '#fda4af' : 'var(--tx2)'}">HP ${hp}${al[i] ? ` → ${leftHp}` : ''}</span></div><div class="row"><button class="btn" style="min-height:26px;padding:0 9px" data-sp="${i}:-10" ${al[i] <= 0 ? 'disabled' : ''}>−10</button><strong class="mono" style="width:32px;text-align:center;color:var(--gold)">${al[i]}</strong><button class="btn" style="min-height:26px;padding:0 9px" data-sp="${i}:10" ${(rem() <= 0 || al[i] >= caps[i]) ? 'disabled' : ''}>+10</button></div></div>`; }).join('')}</div><div class="${cancel ? 'g2' : 'col'}">${cancel ? `<button class="btn" id="sp-c">取消</button>` : ''}<button class="btn btn-p" id="sp-ok" ${rem() === 0 ? '' : 'disabled'}>確認分配</button></div></div>`, 1, { midSheet: true, keepPeek: true, tag: 'sp' });
+        this.modal(`<div class="btw m-drag"><strong>分配後場傷害</strong><div class="row"><span class="badge b-warn mono">剩餘 ${rem()}</span><button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">${isPeek ? '展開分配' : '收起看全場'}</button></div></div><div class="m-body-hide col" style="gap:6px"><div class="col">${occ.map(({ m, i }) => { const c = DB[m.id], hp = Math.max(0, E.mHp(m) - m.dmg), leftHp = Math.max(0, hp - al[i]); return `<div class="btw" style="background:var(--s2);padding:5px 9px;border-radius:8px"><div>${this.fName(c)} <span class="mono" style="font-size:10px;color:${leftHp === 0 ? '#fda4af' : 'var(--tx2)'}">HP ${hp}${al[i] ? ` → ${leftHp}` : ''}</span></div><div class="row"><button class="btn" style="min-height:26px;padding:0 9px" data-sp="${i}:-10" ${al[i] <= 0 ? 'disabled' : ''}>−10</button><strong class="mono" style="width:32px;text-align:center;color:var(--gold)">${al[i]}</strong><button class="btn" style="min-height:26px;padding:0 9px" data-sp="${i}:10" ${(rem() <= 0 || al[i] >= caps[i]) ? 'disabled' : ''}>+10</button></div></div>`; }).join('')}</div><div class="${cancel ? 'g2' : 'col'}">${cancel ? `<button class="btn" id="sp-c">取消</button>` : ''}<button class="btn btn-p" id="sp-ok" ${rem() === 0 ? '' : 'disabled'}>確認分配</button></div></div>`, 1, { midSheet: true, keepPeek: true, tag: 'sp' });
         $('mbox').querySelectorAll('[data-sp]').forEach(b => b.onclick = () => {
           const [i, d] = b.dataset.sp.split(':').map(Number);
           al[i] = Math.max(0, Math.min(caps[i], al[i] + d));

@@ -1,6 +1,6 @@
-import { $, DB, S, getTag } from './data.js?v=17';
-import { FX } from './fx.js?v=17';
-import { Net } from './net.js?v=17';
+import { $, DB, S, getTag } from './data.js?v=18';
+import { FX } from './fx.js?v=18';
+import { Net } from './net.js?v=18';
 
 let V = null;
 export function bindView(view) {
@@ -29,11 +29,17 @@ export const E = {
     this._busyTimer = null;
     this.busy = !!v;
     if (this.busy) {
-      this._busyTimer = setTimeout(() => {
+      const guard = () => {
+        const m = $('modal');
+        if (m?.classList.contains('open') && m.dataset.lk === '1') {
+          this._busyTimer = setTimeout(guard, 2000);
+          return;
+        }
         this.busy = false;
         this._busyTimer = null;
         V?.render?.();
-      }, 4000);
+      };
+      this._busyTimer = setTimeout(guard, 4000);
     }
   },
   wait: ms => new Promise(r => setTimeout(r, ms)),
@@ -1013,8 +1019,7 @@ export const E = {
     });
     V.render();
     if (pPrizeIdx.length) {
-      const hs = $('p-hand').children;
-      pPrizeIdx.forEach((pz, i) => FX.fly(V.prizeEl('p', pz), hs[hs.length - pPrizeIdx.length + i], 1, i * 80));
+      V.flyPrize(pPrizeIdx);
       await this.wait(420);
     }
     const pOcc = this.benOcc('p'), aOcc = this.benOcc('a');

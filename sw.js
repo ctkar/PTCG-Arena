@@ -1,17 +1,17 @@
-/* ptcg-v17 */
-const CACHE = 'ptcg-arena-v17';
+/* ptcg-v18 */
+const CACHE = 'ptcg-arena-v18';
 const CORE = [
   './',
   './index.html',
   './manifest.json',
-  './css/app.css?v=17',
-  './js/firebase-config.js?v=17',
-  './js/data.js?v=17',
-  './js/fx.js?v=17',
-  './js/engine.js?v=17',
-  './js/net.js?v=17',
-  './js/view.js?v=17',
-  './data/cards_G.json?v=17'
+  './css/app.css?v=18',
+  './js/firebase-config.js?v=18',
+  './js/data.js?v=18',
+  './js/fx.js?v=18',
+  './js/engine.js?v=18',
+  './js/net.js?v=18',
+  './js/view.js?v=18',
+  './data/cards_G.json?v=18'
 ];
 
 self.addEventListener('install', e => {
