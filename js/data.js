@@ -110,7 +110,7 @@ export function mergeCardMap(map) {
 
 export async function loadExternalCards() {
   try {
-    const res = await fetch('./data/cards_G.json?v=18', { cache: 'no-store' });
+    const res = await fetch('./data/cards_G.json?v=19', { cache: 'no-store' });
     if (res.ok) {
       const json = await res.json();
       mergeCardMap(json);

@@ -1,5 +1,5 @@
-import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=18';
-import { S, mergeCardMap } from './data.js?v=18';
+import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=19';
+import { S, mergeCardMap } from './data.js?v=19';
 
 /**
  * Standalone Firebase Auth + Firestore Profile Sync + Admin Card Patch + 4-Digit Room PvP.

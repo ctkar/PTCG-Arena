@@ -1,7 +1,7 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=18';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=18';
-import { Clock, E, bindView } from './engine.js?v=18';
-import { Net } from './net.js?v=18';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=19';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=19';
+import { Clock, E, bindView } from './engine.js?v=19';
+import { Net } from './net.js?v=19';
 
 /* ================= VIEW (Persistent 12-Slot Diff-Patch + Pointer Drag + Admin UI) ================= */
 export const V = {
@@ -362,7 +362,7 @@ export const V = {
       hostInitKey = hKey;
       try {
         const firstTurn = data.firstTurn || (data.coinSeed < 0.5 ? 'host' : 'guest');
-        const state = E.buildPvpInitState(pd, data.guestDeck, data.coinSeed, firstTurn);
+        const state = E.buildPvpInitState(pd, data.guestDeck, data.coinSeed, firstTurn, false);
         await Net.startRoomMatch({ firstTurn, state });
       } catch (e) {
         hostInitKey = null;
@@ -680,6 +680,7 @@ export const V = {
         disView: () => {
           if (!E.G) return;
           const m = $('modal');
+          if (m?.classList.contains('open') && m.dataset.lk === '1') return this.toast('請先完成目前選牌');
           if (m?.classList.contains('open') && m.classList.contains('peek') && m.dataset.tag === 'dis-' + v) {
             return this.restorePeek();
           }
@@ -700,6 +701,7 @@ export const V = {
         surrOk: () => { this.closeM(); E.finish('a', '我方主動投降'); },
         sbOpen: () => {
           if (!E.G || E.G.ph === 'over') return;
+          if ($('modal')?.classList.contains('open') && $('modal')?.dataset.lk === '1') return this.toast('請先完成目前選牌');
           this.modal(`<div class="btw m-drag"><strong>戰術沙盒測試</strong><button class="btn" style="min-height:24px;padding:2px 8px" data-a="closeM">關閉</button></div><div class="g2"><button class="btn" data-a="sbAct" data-v="dA:100">敵出戰 +100傷</button><button class="btn" data-a="sbAct" data-v="dA:350">一擊氣絕敵出戰</button><button class="btn" data-a="sbAct" data-v="dP:50">我出戰 +50傷</button><button class="btn" data-a="sbAct" data-v="dr:2">我方抽 2 張</button></div>`, 0, { midSheet: true });
         },
         sbAct: () => { const [k, n] = v.split(':'); this.closeM(); E.sb(k, +n); },
@@ -865,7 +867,10 @@ export const V = {
       if (isMyPromo) tb.innerHTML = '戰鬥寶可夢氣絕，請從備戰區拖拉或點擊寶可夢上場';
       else if (g.candy) tb.innerHTML = `神奇糖果已指定：將手牌 2 階進化卡拖上目標寶可夢 <button class="btn" style="min-height:19px;padding:0 7px;font-size:10px;margin-left:6px" data-a="cancelSwap">取消</button>`;
       else if (this.swapMode) tb.innerHTML = `請從備戰區將寶可夢拖拉上戰鬥場換人 <button class="btn" style="min-height:19px;padding:0 7px;font-size:10px;margin-left:6px" data-a="cancelSwap">取消</button>`;
-      else if (g.ph === 'setup') tb.textContent = mySetupReady ? '已準備完成，等待對手確認' : oppSetupReady ? '對手已就緒，請擺陣並按準備完成' : '擺陣階段：可先放戰鬥場或備戰區（需至少 1 隻出戰怪）';
+      else if (g.ph === 'setup') {
+        const ord = (g.mode === 'pvp' && !g.firstChosen) ? '' : (g.f === 'p' ? ' · 我方先攻' : ' · 我方後攻');
+        tb.textContent = mySetupReady ? `已準備完成${ord}，等待對手確認` : oppSetupReady ? `對手已就緒${ord}，請擺陣並按準備完成` : `擺陣階段${ord}`;
+      }
       else if (isPvpOpp) tb.textContent = '對手回合';
       else if (isOpp) tb.textContent = '電腦回合';
       else if (g.ph === 'over') tb.textContent = '對戰結束';
@@ -1096,10 +1101,10 @@ export const V = {
   deckPick({ title, deck, filterFn, maxPick = 1, minPick = 1, cancel = 0, tag = 'sta' }) {
     return new Promise(res => {
       const map = new Map();
-      deck.forEach((o, di) => {
+      deck.forEach(o => {
         const ok = Boolean(filterFn(o));
-        if (!map.has(o.id)) map.set(o.id, { id: o.id, o, ok, idxs: [] });
-        map.get(o.id).idxs.push(di);
+        if (!map.has(o.id)) map.set(o.id, { id: o.id, o, ok, uids: [] });
+        map.get(o.id).uids.push(o.u);
       });
       const groups = [...map.values()].sort((a, b) => Number(b.ok) - Number(a.ok));
       const picked = new Map();
@@ -1109,7 +1114,7 @@ export const V = {
         const isPeek = $('modal')?.classList.contains('peek');
         const cnt = totalPicked();
         const cardsHtml = groups.map(g => {
-          const n = g.idxs.length;
+          const n = g.uids.length;
           const pCnt = (picked.get(g.id) || []).length;
           const ghosts = Math.min(n - 1, 3);
           const ghostHtml = Array.from({ length: ghosts }, (_, k) => `<div class="dk-ghost" style="left:${(k + 1) * 10}px;z-index:${5 - k}"></div>`).join('');
@@ -1120,10 +1125,10 @@ export const V = {
           const id = b.dataset.dpid;
           const grp = map.get(id);
           if (!grp?.ok) return;
-          if (maxPick === 1 && minPick === 1) return done([grp.idxs[0]]);
+          if (maxPick === 1 && minPick === 1) return done([grp.uids[0]]);
           const cur = picked.get(id) || [];
-          if (cur.length < grp.idxs.length && totalPicked() < maxPick) {
-            cur.push(grp.idxs[cur.length]);
+          if (cur.length < grp.uids.length && totalPicked() < maxPick) {
+            cur.push(grp.uids[cur.length]);
             picked.set(id, cur);
           } else if (cur.length > 0) {
             picked.delete(id);
@@ -1195,19 +1200,25 @@ export const V = {
       draw();
     });
   },
-  coinPvp(iAmFirst, seed) {
+  coinPvp(iWonCoin, seed, onChoose = null) {
     return new Promise(res => {
-      const win = (typeof seed === 'number' ? seed : 0.5) < 0.5;
-      this.modal(`<div style="text-align:center"><strong>開局擲幣決定先後攻</strong><div class="coin-st"><div class="coin-3d" id="c3d"><div class="cface">${I.cF()}</div><div class="cface cback-coin">${I.cB()}</div></div></div><div id="c-res" style="min-height:32px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:var(--gold)">擲幣中...</div></div>`, 1);
+      this.modal(`<div style="text-align:center"><strong>開局擲幣決定先後攻</strong><div class="coin-st"><div class="coin-3d" id="c3d"><div class="cface">${I.cF()}</div><div class="cface cback-coin">${I.cB()}</div></div></div><div id="c-res" style="min-height:38px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:900;font-size:13.5px;color:var(--gold)">擲幣中...</div></div>`, 1);
       const c = $('c3d');
       c.animate([
         { transform: 'rotateX(0) scale(1)' },
         { transform: 'rotateX(900deg) scale(1.26)', offset: 0.5 },
-        { transform: `rotateX(${win ? 1800 : 1980}deg) scale(1)` }
+        { transform: `rotateX(${iWonCoin ? 1800 : 1980}deg) scale(1)` }
       ], { duration: 760, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).onfinish = () => {
         const r = $('c-res');
-        if (r) r.textContent = iAmFirst ? '你獲得先攻' : '對手獲得先攻';
-        setTimeout(() => { this.closeM(); res(); }, 850);
+        if (!r) return;
+        if (iWonCoin) {
+          r.innerHTML = `<button class="btn btn-p" id="cf-p1">我方先攻</button><button class="btn" id="cf-p2">我方後攻</button>`;
+          $('cf-p1').onclick = () => { if (onChoose) onChoose(true); res(true); };
+          $('cf-p2').onclick = () => { if (onChoose) onChoose(false); res(false); };
+        } else {
+          r.innerHTML = `<span style="color:var(--tx2)">等待對手選擇先後攻...</span>`;
+          res(null);
+        }
       };
     });
   },
