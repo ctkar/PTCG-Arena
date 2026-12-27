@@ -17,7 +17,12 @@ export const Net = {
   _roomData: null,
   _roomUnsub: null,
   _onRoomSnapshot: null,
+  _onRematchReset: null,
   _lastActionSeq: 0,
+
+  _clean(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  },
 
   async init(onAuthChange) {
     if (!isFirebaseConfigured()) {
@@ -164,6 +169,10 @@ export const Net = {
     this._onRoomSnapshot = typeof fn === 'function' ? fn : null;
   },
 
+  setRematchResetHandler(fn) {
+    this._onRematchReset = typeof fn === 'function' ? fn : null;
+  },
+
   /* Friend 4-Digit Room PvP (Firestore `rooms/{code}`) */
   async createRoom(onUpdate) {
     const code = String(Math.floor(1000 + Math.random() * 9000));
@@ -172,7 +181,7 @@ export const Net = {
     }
     const coinSeed = Math.random();
     const ref = this._fbFs.doc(this._db, 'rooms', code);
-    await this._fbFs.setDoc(ref, {
+    await this._fbFs.setDoc(ref, this._clean({
       code,
       hostUid: this.user.uid,
       hostName: S.d.user || '訓練家',
@@ -186,10 +195,12 @@ export const Net = {
       coinSeed,
       state: null,
       stateRev: 0,
+      r0: 0,
+      r1: 0,
       seq: 0,
       lastAction: null,
       createdAt: Date.now()
-    });
+    }));
     this._subscribeRoom(code, onUpdate);
     return { code, coinSeed, mode: 'firebase' };
   },
@@ -209,49 +220,72 @@ export const Net = {
     }
     const firstTurn = data.firstTurn || (data.coinSeed < 0.5 ? 'host' : 'guest');
     if (data.hostUid !== this.user.uid) {
-      await this._fbFs.updateDoc(ref, {
+      await this._fbFs.updateDoc(ref, this._clean({
         guestUid: this.user.uid,
         guestName: S.d.user || '訓練家',
         guestDeck: this._activeDeck(),
         participants: [data.hostUid, this.user.uid],
-        status: 'playing',
-        firstTurn
-      });
+        firstTurn,
+        updatedAt: Date.now()
+      }));
     }
     this._subscribeRoom(code, onUpdate);
     return { code, coinSeed: data.coinSeed, firstTurn, hostName: data.hostName, mode: 'firebase' };
   },
 
+  async startRoomMatch({ firstTurn, state }) {
+    if (!this._roomCode || !this.online || !this.user || !this._db || !state) return;
+    const clean = this._clean({
+      status: 'playing',
+      firstTurn,
+      state,
+      stateRev: state.rev || 1,
+      r0: 0,
+      r1: 0,
+      seq: 0,
+      lastAction: null,
+      updatedAt: Date.now()
+    });
+    const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
+    await this._fbFs.updateDoc(ref, clean);
+  },
+
   async pushRoomState(state) {
     if (!this._roomCode || !this.online || !this.user || !this._db || !state) return;
-    const clean = JSON.parse(JSON.stringify(state));
+    const clean = this._clean(state);
     const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
-    await this._fbFs.updateDoc(ref, {
+    await this._fbFs.updateDoc(ref, this._clean({
       state: clean,
       stateRev: clean.rev || 0,
       updatedAt: Date.now()
-    });
+    }));
   },
 
   async requestRematch() {
     if (!this._roomCode || !this.online || !this.user || !this._db) return;
     const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
-    await this._fbFs.updateDoc(ref, { ['r' + +this.isHost()]: 1 });
+    await this._fbFs.updateDoc(ref, this._clean({
+      ['r' + +this.isHost()]: 1,
+      updatedAt: Date.now()
+    }));
   },
 
-  async resetRoom() {
+  async resetRoom(nextState = null, firstTurn = null) {
     if (!this._roomCode || !this.online || !this.user || !this._db) return;
     const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
-    await this._fbFs.updateDoc(ref, {
+    const payload = {
       r0: 0,
       r1: 0,
-      state: null,
-      stateRev: 0,
+      state: nextState,
+      stateRev: nextState?.rev || 0,
       seq: 0,
       lastAction: null,
       status: 'playing',
       updatedAt: Date.now()
-    });
+    };
+    if (firstTurn) payload.firstTurn = firstTurn;
+    if (typeof nextState?.seed === 'number') payload.coinSeed = nextState.seed;
+    await this._fbFs.updateDoc(ref, this._clean(payload));
   },
 
   async pushRoomAction(action) {
@@ -259,10 +293,10 @@ export const Net = {
     const seq = ++this._lastActionSeq;
     const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
     try {
-      await this._fbFs.updateDoc(ref, {
+      await this._fbFs.updateDoc(ref, this._clean({
         seq,
         lastAction: { ...action, seq, uid: this.user.uid, at: Date.now() }
-      });
+      }));
     } catch (_) {}
   },
 
@@ -275,7 +309,8 @@ export const Net = {
       const data = snap.data();
       this._roomData = data;
       if (data.r0 && data.r1 && this.isHost()) {
-        this.resetRoom().catch(() => {});
+        if (typeof this._onRematchReset === 'function') this._onRematchReset(data);
+        else this.resetRoom().catch(() => {});
         return;
       }
       if (typeof this._onRoomSnapshot === 'function') this._onRoomSnapshot(data);

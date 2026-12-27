@@ -191,3 +191,33 @@ body.mode-mobile .hcard{height:clamp(80px,28vh,114px)}
 .m-card-btn{position:relative;aspect-ratio:5/7;width:100%;background:var(--s2);border:2px solid var(--bds);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;text-align:left;cursor:pointer;transition:transform .14s var(--ease),border-color .14s}.m-card-btn:hover{transform:translateY(-4px);border-color:var(--gold)}.m-card-btn.sel{border-color:#f43f5e;box-shadow:0 0 0 2px #f43f5e}
 #toasts{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:600;display:flex;flex-direction:column;gap:4px;pointer-events:none}.toast{background:var(--s1);border:1.5px solid var(--gold);padding:6px 14px;border-radius:9px;font-size:12px;font-weight:800;box-shadow:0 10px 24px rgba(0,0,0,.5)}
 #board{--c:#0cf;box-shadow:inset 0 0 16px var(--c),0 0 0 2px var(--c)}#board.opp{--c:#f55}[inert]{opacity:.4}.ko{outline:3px solid #fc0}@media(max-height:520px){.mat,.lane{display:grid;gap:4px}.mat{grid:1fr 1fr/72px 1fr 116px;height:100dvh;padding:4px}.lane{grid:auto/repeat(5,1fr)}.lane>:first-child{grid-column:1/-1;width:34%;margin:auto}.opp>:first-child{order:2}.hand{position:fixed;inset:auto 120px 0 76px;overflow:visible;transition:.2s;z-index:40}.hand:not(:hover,:focus-within){translate:0 62%}}
+
+/* Delta Force auto-landscape on mobile portrait */
+@media (max-width:950px) and (orientation:portrait){
+  html,body{overflow:hidden;width:100%;height:100%}
+  body{position:fixed;top:0;left:100vw;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg);overflow-y:auto;overflow-x:hidden}
+  #p-hint{display:none!important}
+}
+
+/* Turn banner & glowing playmat border */
+.turn-banner{height:24px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font:900 11.5px var(--sans);letter-spacing:.08em;background:rgba(14,165,233,.25);border-bottom:1.5px solid #38bdf8;color:#e0f2fe;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.turn-banner.mine{background:linear-gradient(90deg,rgba(14,165,233,.32),rgba(250,204,21,.28),rgba(14,165,233,.32));border-color:#0cf;color:#fef08a}
+.turn-banner.opp{background:rgba(244,63,94,.28);border-color:#f55;color:#fecdd3}
+.turn-banner.ko-b{background:rgba(250,204,21,.34);border-color:#facc15;color:#fff;animation:goldPulse 1s ease-in-out infinite}
+.turn-banner.setup{background:rgba(16,185,129,.26);border-color:#10b981;color:#d1fae5}
+#playmat.my-turn{box-shadow:inset 0 0 18px rgba(0,204,255,.55),0 0 0 2px #0cf}
+#playmat.opp{box-shadow:inset 0 0 18px rgba(255,85,85,.6),0 0 0 2px #f55}
+.fslot.ko{outline:3px solid #facc15;border-color:#facc15!important;animation:goldPulse .9s ease-in-out infinite;cursor:pointer!important}
+
+/* Compact landscape playmat: keep left (stadium/prize) & right (deck/discard) visible */
+@media (max-height:520px){
+  .arena-grid{grid-template-columns:76px 1fr 122px;gap:4px;padding:4px}
+  .prize-rail{padding:3px}
+  .pgrid{width:64px;gap:2px}
+  .playmat{grid-template-columns:86px 1fr 94px;grid-template-rows:1fr 1.05fr 1.05fr 1fr auto;gap:3px;padding:3px}
+  .sta-dock{max-width:82px;aspect-ratio:1}
+  .pile-card,.pile-dis{width:34px}
+  #hand-dock{transition:transform .2s var(--ease);overflow:visible}
+  #hand-dock:not(:hover):not(:focus-within) .hand-strip .hcard{height:clamp(68px,22vh,92px)}
+  .right-rail{padding:4px;gap:3px}
+}

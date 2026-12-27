@@ -5,6 +5,10 @@ export function bindArtRenderer(fn) {
   _artFn = fn;
 }
 
+export const isRot = () => innerWidth < innerHeight && innerWidth <= 950;
+export const toRotPt = (x, y) => isRot() ? { x: y, y: innerWidth - x } : { x, y };
+const rotDelta = (dx, dy) => isRot() ? { x: dy, y: -dx } : { x: dx, y: dy };
+
 export const fly=async(f,c,z,s=f?.getBoundingClientRect(),e=c?.getBoundingClientRect(),r='y 0deg',q='0 0 20px '+(z?'#fc0':'#0008'),D=(x,y)=>`${x-e.x}px ${y-e.y}px`,m=e&&D((innerWidth-e.width)/2,(innerHeight-e.height)/2))=>s&&e&&c.animate({translate:[D(s.x,s.y),m,m,'0'],scale:[.55,1.45,1.45,1],rotate:[z?'y 180deg':r,r,r,r],zIndex:[99,99],boxShadow:[q,q]},1500).finished;
 
 /* ================= FX ENGINE (4-Line FLIP + Pure Animations) ================= */
@@ -26,20 +30,49 @@ export const FX = {
     if (!fromEl || !toEl) return;
     const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
     if (!a.width || !b.width) return;
+    const rot = isRot();
     const g = toEl.cloneNode(true);
     Object.assign(g.style, {
       position: 'fixed', left: b.left + 'px', top: b.top + 'px',
-      width: b.width + 'px', height: b.height + 'px', margin: 0, zIndex: 490, pointerEvents: 'none'
+      width: b.width + 'px', height: b.height + 'px', margin: 0, zIndex: 490, pointerEvents: 'none',
+      visibility: 'visible'
     });
+    if (rot) {
+      const topR = (innerWidth - b.right), leftR = b.top;
+      Object.assign(g.style, { left: leftR + 'px', top: topR + 'px', width: b.height + 'px', height: b.width + 'px' });
+    }
     $('fx').appendChild(g);
     toEl.style.visibility = 'hidden';
+    const d0 = rotDelta(a.left - b.left, a.top - b.top);
+    const cx = rot ? (innerHeight - b.height) / 2 : (innerWidth - b.width) / 2;
+    const cy = rot ? (innerWidth - b.width) / 2 : (innerHeight - b.height) / 2;
+    const dc = rot ? { x: cx - b.top, y: cy - (innerWidth - b.right) } : { x: cx - b.left, y: cy - b.top };
+    const sc0 = Math.max(0.45, Math.min(1, (rot ? a.height : a.width) / Math.max(1, rot ? b.height : b.width)));
+    const q = prize ? '0 0 26px rgba(250,204,21,.95)' : '0 0 22px rgba(56,189,248,.7)';
     g.animate([
       {
-        transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width}) rotateY(${prize ? 180 : 90}deg)`,
-        filter: prize ? 'brightness(2.2) drop-shadow(0 0 18px #facc15)' : 'none'
+        transform: `translate(${d0.x}px,${d0.y}px) scale(${sc0}) rotateY(${prize ? 180 : 90}deg)`,
+        filter: prize ? 'brightness(1.8)' : 'none',
+        boxShadow: q
       },
-      { transform: 'none', filter: 'none' }
-    ], { duration: prize ? 460 : 320, delay, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' })
+      {
+        transform: `translate(${dc.x}px,${dc.y}px) scale(1.45) rotateY(0deg)`,
+        filter: 'none',
+        boxShadow: q,
+        offset: 0.28
+      },
+      {
+        transform: `translate(${dc.x}px,${dc.y}px) scale(1.45) rotateY(0deg)`,
+        filter: 'none',
+        boxShadow: q,
+        offset: 0.65
+      },
+      {
+        transform: 'none',
+        filter: 'none',
+        boxShadow: 'none'
+      }
+    ], { duration: 1350, delay, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' })
       .onfinish = () => { toEl.style.visibility = ''; g.remove(); };
   },
   burst(x, y, col = '#facc15', n = 10) {
@@ -77,8 +110,9 @@ export const FX = {
   crossSlide(elA, elB, rA, rB) {
     const glide = (el, from, to) => {
       if (!el || !from || !to) return;
+      const d = rotDelta(from.left - to.left, from.top - to.top);
       el.animate([
-        { transform: `translate(${from.left - to.left}px,${from.top - to.top}px) scale(1.06)`, zIndex: 30 },
+        { transform: `translate(${d.x}px,${d.y}px) scale(1.06)`, zIndex: 30 },
         { transform: 'none', zIndex: 2 }
       ], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' });
     };
@@ -171,7 +205,8 @@ export const FX = {
   lunge(aEl, dEl, txt, wk = 0) {
     if (!aEl || !dEl) return Promise.resolve();
     const ar = aEl.getBoundingClientRect(), dr = dEl.getBoundingClientRect();
-    const dx = (dr.left - ar.left) * 0.62, dy = (dr.top - ar.top) * 0.62;
+    const raw = rotDelta((dr.left - ar.left) * 0.62, (dr.top - ar.top) * 0.62);
+    const dx = raw.x, dy = raw.y;
     aEl.animate([
       { transform: 'none' },
       { transform: `translate(${-dx * 0.12}px,${-dy * 0.12}px) scale(1.07)`, offset: 0.22 },

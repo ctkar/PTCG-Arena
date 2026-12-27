@@ -1,4 +1,4 @@
-const CACHE = 'ptcg-arena-v12-1';
+const CACHE = 'ptcg-arena-v13';
 const CORE = [
   './',
   './index.html',
@@ -26,12 +26,12 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (u.origin !== location.origin) return;
   e.respondWith(
-    caches.match(e.request).then(cached => cached || fetch(e.request).then(res => {
+    fetch(e.request).then(res => {
       if (res.ok) {
         const cp = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, cp));
       }
       return res;
-    }).catch(() => cached))
+    }).catch(() => caches.match(e.request))
   );
 });

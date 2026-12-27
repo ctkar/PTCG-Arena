@@ -8,7 +8,7 @@
 <title>PTCG ARENA — 繁中對戰模擬器 PWA</title>
 <link rel="manifest" href="manifest.json"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&family=JetBrains+Mono:wght@700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="css/app.css"/>
+<link rel="stylesheet" href="css/app.css?v=13"/>
 </head>
 <body>
 <div id="p-hint"><strong style="font-size:16px;color:var(--gold)">請將手機橫向旋轉</strong><button class="btn btn-p" data-a="noPh">繼續預覽</button></div>
@@ -93,6 +93,7 @@
 
 <section id="v-battle" class="view">
   <div class="arena-wrap" id="ar-root">
+    <div id="turn-banner" class="turn-banner"></div>
     <div class="m-hud">
       <div class="row" style="gap:4px">
         <span class="badge mono" id="mh-t">T0</span>
@@ -151,7 +152,7 @@
 </section>
 <div id="modal" class="modal"><div class="mbox" id="mbox"></div></div>
 
-<script type="module" src="js/view.js"></script>
+<script type="module" src="js/view.js?v=13"></script>
 <script>if('serviceWorker' in navigator && location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}</script>
 </body>
 </html>

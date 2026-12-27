@@ -1,5 +1,5 @@
 import { $, qAll, esc, safeUrl, SUB, I, orb, orbs, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js';
-import { FX, bindArtRenderer } from './fx.js';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js';
 import { Clock, E, bindView } from './engine.js';
 import { Net } from './net.js';
 
@@ -207,31 +207,46 @@ export const V = {
       const pd = S.d.decks.find(x => x.id === S.d.actDk) || S.d.decks[0];
       return S.val(pd).ok ? pd : null;
     };
-    let started = false;
-    const startPvp = (data, isHost) => {
-      if (started || !data || data.status !== 'playing') return;
+    let enteredKey = null;
+    let hostInitKey = null;
+    const enterBattle = data => {
+      if (!data || data.status !== 'playing' || !data.state) return;
+      const key = `${data.code}_${data.state.seed}`;
+      if (enteredKey === key) return;
+      enteredKey = key;
+      try {
+        E.enterPvpFromRoom(data);
+      } catch (e) {
+        enteredKey = null;
+        this.toast('對戰啟動失敗：' + (e?.message || e));
+      }
+    };
+    const hostMaybeStart = async data => {
+      if (!data || !data.guestUid || data.status === 'playing' || data.state) return;
+      const hKey = `${data.code}_${data.guestUid}_${data.coinSeed}`;
+      if (hostInitKey === hKey) return;
       const pd = getActiveDeck();
       if (!pd) return this.toast('出戰牌組未滿 60 張或缺少基礎怪');
-      started = true;
-      const aid = $('sel-ai')?.value;
-      const ad = [...S.d.decks, ...PRESETS].find(x => x.id === aid) || PRESETS[1];
-      const firstTurn = data.firstTurn || (data.coinSeed < 0.5 ? 'host' : 'guest');
-      const first = (isHost ? firstTurn === 'host' : firstTurn === 'guest') ? 'p' : 'a';
-      const oppName = isHost ? (data.guestName || '對手') : (data.hostName || '房主');
-      this.closeM();
-      this.show('battle');
-      Promise.resolve(E.start(pd, ad, { mode: 'pvp', oppName, coinSeed: data.coinSeed, firstTurn: first })).catch(e => {
-        started = false;
-        this.toast('對戰啟動失敗：' + (e?.message || e));
-      });
+      hostInitKey = hKey;
+      try {
+        const aid = $('sel-ai')?.value;
+        const ad = data.guestDeck || [...S.d.decks, ...PRESETS].find(x => x.id === aid) || PRESETS[1];
+        const firstTurn = data.firstTurn || (data.coinSeed < 0.5 ? 'host' : 'guest');
+        const state = E.buildPvpInitState(pd, ad, data.coinSeed, firstTurn);
+        await Net.startRoomMatch({ firstTurn, state });
+      } catch (e) {
+        hostInitKey = null;
+        this.toast('建立同步對戰失敗：' + (e?.message || e));
+      }
     };
     $('rm-create').onclick = async () => {
       if (!getActiveDeck()) return this.toast('出戰牌組未滿 60 張或缺少基礎怪');
       try {
         const res = await Net.createRoom(data => {
           const st = $('rm-status');
-          if (st) st.textContent = data.guestName ? `對手「${data.guestName}」已加入！` : '等待對手輸入房號加入...';
-          if (data.status === 'playing' && data.guestUid) startPvp(data, true);
+          if (st) st.textContent = data.guestName ? `對手「${data.guestName}」已加入！同步中...` : '等待對手輸入房號加入...';
+          if (data.guestUid && data.status !== 'playing') hostMaybeStart(data);
+          if (data.status === 'playing' && data.state) enterBattle(data);
         });
         $('rm-code').textContent = res.code;
         $('rm-status').textContent = res.mode === 'firebase' ? `已建立房間 ${res.code}，等待對手加入...` : `離線預覽房號 ${res.code}`;
@@ -242,10 +257,10 @@ export const V = {
       try {
         const res = await Net.joinRoom($('rm-in').value, data => {
           const st = $('rm-status');
-          if (st) st.textContent = `已連線至房間 ${data.code}（房主：${data.hostName}）`;
-          if (data.status === 'playing') startPvp(data, false);
+          if (st) st.textContent = `已連線至房間 ${data.code}（房主：${data.hostName}），等待房主同步開局...`;
+          if (data.status === 'playing' && data.state) enterBattle(data);
         });
-        $('rm-status').textContent = res.mode === 'firebase' ? `已加入房間 ${res.code}` : `離線預覽房號 ${res.code}`;
+        $('rm-status').textContent = res.mode === 'firebase' ? `已加入房間 ${res.code}，等待同步...` : `離線預覽房號 ${res.code}`;
       } catch (e) { this.toast(e.message || '加入失敗'); }
     };
   },
@@ -358,7 +373,16 @@ export const V = {
         sta: () => E.useStadium(),
         atk: () => E.attack('p', +v),
         ret: () => E.retreat(),
-        slotTap: () => { if (!E.G || E.busy) return; const m = E.byKey(v); if (m) this.openPop(m.id); },
+        slotTap: () => {
+          if (!E.G) return;
+          if (E.G.pendingPromote && E.G.mode === 'pvp' && E.G.pendingPromote === E._pvpRole && v.startsWith('p-ben-')) {
+            E.promoteFromBench(v);
+            return;
+          }
+          if (E.busy) return;
+          const m = E.byKey(v);
+          if (m) this.openPop(m.id);
+        },
         disView: () => {
           if (!E.G) return;
           const ls = E.G[v]?.dis || [];
@@ -380,8 +404,26 @@ export const V = {
           this.modal(`<strong>戰術沙盒測試</strong><div class="g2"><button class="btn" data-a="sbAct" data-v="dA:100">敵出戰 +100傷</button><button class="btn" data-a="sbAct" data-v="dA:350">一擊氣絕敵出戰</button><button class="btn" data-a="sbAct" data-v="dP:50">我出戰 +50傷</button><button class="btn" data-a="sbAct" data-v="dr:2">我方抽 2 張</button></div><button class="btn" data-a="closeM">關閉</button>`);
         },
         sbAct: () => { const [k, n] = v.split(':'); this.closeM(); E.sb(k, +n); },
-        rematch: () => { this.closeM(); E.start(E.G.pd, E.G.ad); },
-        toLobby: () => { this.closeM(); this.show('lobby'); }
+        rematch: () => {
+          if (E.G?.mode === 'pvp') {
+            A.rematchPvp();
+            return;
+          }
+          this.closeM(); E.start(E.G.pd, E.G.ad);
+        },
+        rematchPvp: async () => {
+          const btn = $('btn-rematch'), wt = $('rm-wait');
+          if (btn) { btn.disabled = true; btn.textContent = '已請求再戰'; }
+          if (wt) wt.textContent = '等待對手確認再戰...';
+          try {
+            await Net.requestRematch();
+          } catch (e) {
+            if (btn) { btn.disabled = false; btn.textContent = '再嚟一鋪'; }
+            if (wt) wt.textContent = '';
+            this.toast('再戰請求失敗：' + (e?.message || e));
+          }
+        },
+        toLobby: () => { if (E.G?.mode === 'pvp') Net.leaveRoom(); this.closeM(); this.show('lobby'); }
       };
       if (A[a]) A[a]();
     });
@@ -461,6 +503,9 @@ export const V = {
       el.className = 'fslot'; el.dataset.u = m.u; el.dataset.cid = m.id;
       el.innerHTML = `<div class="btw" style="font-size:10px;gap:3px"><div style="min-width:0">${this.fName(c)}</div><span class="mono js-hp" style="font-weight:900;font-size:10px;flex-shrink:0"></span></div><div class="f-art">${this.art(c, 1)}</div><div class="col" style="gap:3px"><div class="btrack"><div class="bfill js-bar"></div></div><div class="btw" style="min-height:15px"><div class="js-en"></div><div class="row js-st" style="gap:2px"></div></div></div>`;
     }
+    const g = E.G;
+    const isKoPick = Boolean(g?.pendingPromote && g.mode === 'pvp' && g.pendingPromote === E._pvpRole && k.startsWith('p-ben-') && m);
+    el.classList.toggle('ko', isKoPick);
     el.querySelector('.js-hp').textContent = `${rem}/${mx}`;
     const bar = el.querySelector('.js-bar');
     bar.style.transform = `scaleX(${pct})`;
@@ -470,6 +515,20 @@ export const V = {
   },
   render() {
     const g = E.G; if (!g) return;
+    const pm = $('playmat'), tb = $('turn-banner');
+    const isOpp = g.ph === 'opp' || g.ph === 'ai';
+    const isMyPromo = Boolean(g.pendingPromote && g.mode === 'pvp' && g.pendingPromote === E._pvpRole);
+    if (pm) {
+      pm.classList.toggle('opp', isOpp && !isMyPromo);
+      pm.classList.toggle('my-turn', !isOpp && g.ph !== 'over');
+    }
+    if (tb) {
+      tb.className = 'turn-banner ' + (isMyPromo ? 'ko-b' : isOpp ? 'opp' : g.ph === 'setup' ? 'setup' : g.ph === 'over' ? 'over' : 'mine');
+      tb.textContent = isMyPromo ? '⚡ 戰鬥寶可夢氣絕！請點擊發光的後備格補位' : g.ph === 'setup' ? '擺陣階段：拖拉基礎寶可夢上戰鬥場' : isOpp ? '對手回合' : g.ph === 'over' ? '對戰結束' : '你的回合';
+    }
+    const hd = $('hand-dock'), adk = $('act-dock');
+    if (hd) { if (isOpp && !isMyPromo) hd.setAttribute('inert', ''); else hd.removeAttribute('inert'); }
+    if (adk) { if (isOpp && !isMyPromo) adk.setAttribute('inert', ''); else adk.removeAttribute('inert'); }
     $('a-pn').textContent = g.a.prz.length; $('p-pn').textContent = g.p.prz.length;
     ['a', 'p'].forEach(s => {
       $(`${s}-pg`).innerHTML = Array.from({ length: 6 }, (_, i) => `<div class="cback ${i >= g[s].prz.length ? 'taken' : ''}" data-pz="${s}-${i}"></div>`).join('');
@@ -532,12 +591,15 @@ export const V = {
     $('p-hand').addEventListener('pointerdown', ev => {
       const cardEl = ev.target.closest('.hcard');
       if (!cardEl || ev.button > 0) return;
-      const idx = +cardEl.dataset.hi, cid = cardEl.dataset.cid, sx = ev.clientX, sy = ev.clientY;
+      const idx = +cardEl.dataset.hi, cid = cardEl.dataset.cid;
+      const sPt = toRotPt(ev.clientX, ev.clientY);
+      const sx = sPt.x, sy = sPt.y;
       let drag = 0, gh = null, tgs = [], hv = null, lx = sx, ly = sy;
       const cz = $('cast-zone');
 
       const move = e => {
-        const dx = e.clientX - sx, dy = e.clientY - sy;
+        const pt = toRotPt(e.clientX, e.clientY);
+        const dx = pt.x - sx, dy = pt.y - sy;
         if (!drag) {
           if (Math.hypot(dx, dy) < 7) return;
           if (E.busy || !E.canPlay(idx)) return;
@@ -555,10 +617,10 @@ export const V = {
             cz.classList.add('show'); cz.dataset.ok = '1';
           }
         }
-        const vx = Math.max(-20, Math.min(20, (e.clientX - lx) * 1.3));
-        const vy = Math.max(-18, Math.min(18, (ly - e.clientY) * 1.1));
-        lx = e.clientX; ly = e.clientY;
-        gh.style.transform = `translate(${e.clientX - 47}px,${e.clientY - 66}px) perspective(500px) rotateY(${vx}deg) rotateX(${vy}deg) scale(1.06)`;
+        const vx = Math.max(-20, Math.min(20, (pt.x - lx) * 1.3));
+        const vy = Math.max(-18, Math.min(18, (ly - pt.y) * 1.1));
+        lx = pt.x; ly = pt.y;
+        gh.style.transform = `translate(${pt.x - 47}px,${pt.y - 66}px) perspective(500px) rotateY(${vx}deg) rotateX(${vy}deg) scale(1.06)`;
         const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-drop]');
         const okHit = hit && hit.dataset.ok === '1' ? hit : null;
         if (hv && hv !== okHit) hv.classList.remove('drop-hv');
@@ -568,19 +630,22 @@ export const V = {
 
       const up = e => {
         removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-        if (!drag) { if (Math.hypot(e.clientX - sx, e.clientY - sy) < 7) this.openPop(cid); return; }
+        const pt = toRotPt(e.clientX, e.clientY);
+        if (!drag) { if (Math.hypot(pt.x - sx, pt.y - sy) < 7) this.openPop(cid); return; }
         if (hv && e.type !== 'pointercancel') {
           const raw = hv.dataset.drop, tk = raw === 'CAST' && tgs[0] !== 'CAST' ? tgs[0] : raw;
           this.cleanDrag();
-          E.execDrop(idx, tk, { x: e.clientX, y: e.clientY });
+          E.execDrop(idx, tk, { x: pt.x, y: pt.y });
         } else {
           const r = cardEl.getBoundingClientRect();
+          const rl = isViewportRot() ? r.top : r.left, rt = isViewportRot() ? innerWidth - r.right : r.top;
+          const rw = isViewportRot() ? r.height : r.width;
           qAll('[data-drop]').forEach(x => { x.classList.remove('drop-ok', 'drop-hv'); x.dataset.ok = '0'; });
           cz.classList.remove('show', 'drop-hv');
-          if (gh && r.width) {
+          if (gh && rw) {
             gh.animate([
-              { transform: `translate(${e.clientX - 47}px,${e.clientY - 66}px) scale(1.04)` },
-              { transform: `translate(${r.left}px,${r.top}px) scale(${r.width / 94})` }
+              { transform: `translate(${pt.x - 47}px,${pt.y - 66}px) scale(1.04)` },
+              { transform: `translate(${rl}px,${rt}px) scale(${rw / 94})` }
             ], { duration: 170, easing: 'cubic-bezier(.22,1,.36,1)' }).onfinish = () => this.cleanDrag();
           } else this.cleanDrag();
         }
