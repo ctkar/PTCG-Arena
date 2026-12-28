@@ -1,6 +1,6 @@
-/* ptcg-v29 */
-const CACHE = 'ptcg-arena-v29';
-const CORE = ['./', './index.html', './manifest.json', './css/app.css?v=29', './js/firebase-config.js?v=29', './js/data.js?v=29', './js/fx.js?v=29', './js/engine.js?v=29', './js/net.js?v=29', './js/view.js?v=29', './data/cards_G.json?v=29'];
+/* ptcg-v30 */
+const CACHE = 'ptcg-arena-v30';
+const CORE = ['./', './index.html', './manifest.json', './css/app.css?v=30', './js/firebase-config.js?v=30', './js/data.js?v=30', './js/fx.js?v=30', './js/engine.js?v=30', './js/net.js?v=30', './js/view.js?v=30', './data/cards_G.json?v=30'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
