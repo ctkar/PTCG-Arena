@@ -1,4 +1,4 @@
-import { $, esc, ORB_COL, stCls } from './data.js?v=32';
+import { $, esc, ORB_COL, stCls } from './data.js?v=33';
 
 let _artFn = () => '';
 export const bindArtRenderer = fn => { _artFn = fn; };
@@ -70,8 +70,10 @@ export const FX = {
       { transform: 'translate(-50%,-50%) scale(3.4)', opacity: 0 }
     ], { duration: 380 }).onfinish = () => r.remove();
   },
+  haptic(ms = 10) { try { navigator.vibrate?.(ms); } catch (_) {} },
   slap(el, col = '#facc15') {
     if (!el) return;
+    this.haptic(8);
     const r = el.getBoundingClientRect();
     el.animate([
       { transform: 'perspective(600px) scale(1.15) rotateX(18deg)', filter: 'brightness(1.3)' },
@@ -244,6 +246,7 @@ export const FX = {
         { transform: 'translate(4px,-3px)' },
         { transform: 'none' }
       ], { duration: 200 });
+      this.haptic(wk ? 22 : 14);
       this.burst(dr.left + dr.width / 2, dr.top + dr.height / 2, wk ? '#facc15' : '#f97316', 12);
       this.pop(dEl, txt, wk ? 'weak' : '');
       setTimeout(res, 260);

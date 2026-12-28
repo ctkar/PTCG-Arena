@@ -1,5 +1,5 @@
-import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=32';
-import { S, mergeCardMap } from './data.js?v=32';
+import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=33';
+import { S, mergeCardMap } from './data.js?v=33';
 
 export const Net = {
   online: false,
@@ -379,10 +379,12 @@ export const Net = {
     this._roomUnsub = this._fbFs.onSnapshot(ref, snap => {
       if (!snap.exists()) return;
       const data = snap.data();
+      if (typeof data.ver === 'number' && data.ver < this._lastSeenVer) return;
       const sig = this._snapSig(data);
       if (sig === this._lastSnapSig) return;
       this._lastSnapSig = sig;
       if (typeof data.ver === 'number') {
+        this._lastSeenVer = Math.max(this._lastSeenVer, data.ver);
         this._roomVer = Math.max(this._roomVer, data.ver);
       }
       this._roomData = data;

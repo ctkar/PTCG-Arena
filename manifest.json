@@ -3,7 +3,7 @@
   "short_name": "PTCG ARENA",
   "description": "Zero-Build G-H 繁中寶可夢卡牌對戰 PWA",
   "start_url": "./index.html",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#102a63",
   "theme_color": "#1d4ed8",

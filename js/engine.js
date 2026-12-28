@@ -1,6 +1,6 @@
-import { $, DB, S, getTag } from './data.js?v=32';
-import { FX } from './fx.js?v=32';
-import { Net } from './net.js?v=32';
+import { $, DB, S, getTag } from './data.js?v=33';
+import { FX } from './fx.js?v=33';
+import { Net } from './net.js?v=33';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -219,6 +219,7 @@ export const E = {
     if (att.cond === 'asleep') return '💤 因睡眠狀態，本回合無法使用招式！';
     const atk = DB[att.id]?.atks?.[ai];
     if (!atk) return '招式無效';
+    if (atk.gx && g.p.gxUsed) return 'GX 招式每局限用 1 次';
     if (!this.canPay(att.en, atk.c)) return `能量不足，無法使用【${atk.n}】`;
     return '';
   },
@@ -994,7 +995,12 @@ export const E = {
       if (healed) FX.pop(V.slotEl(s + '-act'), `+${healed}`, 'heal');
       if (al) al.forEach((v, i) => { if (v > 0) FX.pop(V.slotEl(`${opp}-ben-${i}`), `-${v}`); });
       if (atk.coinDisAllE && att.en.length) {
-        const heads = s === 'p' ? await V.coin(`【${atk.n}】擲硬幣（反面棄置全部能量）`, false) : Math.random() < 0.5;
+        const flip = Math.random() < 0.5;
+        if (s === 'p' && this.G.mode === 'pvp') {
+          this.G.coinEvt = { id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, by: this._pvpRole, title: `${S.d.user || '對手'} 【${atk.n}】擲幣`, heads: flip };
+          this.syncPvpState();
+        }
+        const heads = s === 'p' ? await V.coin(`【${atk.n}】擲硬幣（反面棄置全部能量）`, flip) : flip;
         if (!heads) {
           const n = att.en.length;
           this.G[s].dis.push(...att.en);
@@ -1255,7 +1261,7 @@ export const E = {
       }
     }
     /* 6. Attack evaluation (Easy: first affordable | Smart/Master: lethal & max damage) */
-    if (a.act && g.p.act && !(g.t === 1 && g.f === 'a') && a.act.cond !== 'paralyzed') {
+    if (a.act && g.p.act && !(g.t === 1 && g.f === 'a') && a.act.cond !== 'paralyzed' && a.act.cond !== 'asleep') {
       const ac = DB[a.act.id], dc = DB[g.p.act.id], rem = this.mHp(g.p.act) - g.p.act.dmg;
       let bi = -1, bs = -1;
       (ac.atks || []).forEach((k, i) => {

@@ -1,7 +1,7 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=32';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=32';
-import { Clock, E, bindView } from './engine.js?v=32';
-import { Net } from './net.js?v=32';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=33';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=33';
+import { Clock, E, bindView } from './engine.js?v=33';
+import { Net } from './net.js?v=33';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -15,7 +15,8 @@ export const V = {
   art(c, foil = 0, mode = 'slot') {
     if (!c) return '';
     const cu = S.d?.art?.[c.id];
-    const pokeApi = c.dex ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${c.dex}.png` : '';
+    const dexNum = Number(c.dex) > 0 ? Math.floor(Number(c.dex)) : 0;
+    const pokeApi = dexNum ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${dexNum}.png` : '';
     const scanUrl = safeUrl(cu?.url) || safeUrl(c.artUrl);
     if (mode === 'detail' && scanUrl && !(cu?.url && cu.crop)) {
       const fb = this.art(c, foil, 'slot');
@@ -106,7 +107,7 @@ export const V = {
       const base = a.d + psB + tlB;
       const live = base * wk;
       return `<div class="btw" style="background:var(--s2);padding:5px 7px;border-radius:6px"><div><div class="row" style="gap:3px;font-weight:800;font-size:11px">${a.c.map(x => orb(x, 13)).join('')} ${esc(a.n)}</div><div style="font-size:9.5px;color:var(--tx2)">${esc(a.desc)}</div></div>${E.G ? this.dmgHtml(base, live, a.spread, wk) : `<strong class="mono" style="font-size:14px;color:var(--gold)">${a.perE && !a.d ? a.perE + '×' : a.d}${a.spread ? '+' + a.spread : ''}</strong>`}</div>`;
-    }).join('')}${c.desc ? `<div style="font-size:10.5px;color:var(--tx2)">${esc(c.desc)}</div>` : ''}${withEdit ? `<div class="row" style="gap:4px"><input id="art-u" style="flex:1;padding:3px 6px;font-size:10px" placeholder="官方卡圖 URL..." value="${esc(cu.url)}"/><label class="row" style="font-size:10px;gap:2px"><input type="checkbox" id="art-c" ${cu.crop ? 'checked' : ''}/>裁中框</label><button class="btn btn-p" style="min-height:24px;padding:2px 7px;font-size:10px" data-a="art" data-v="${id}">換圖</button></div>` : ''}`;
+    }).join('')}${c.desc ? `<div style="font-size:10.5px;color:var(--tx2)">${esc(c.desc)}</div>` : ''}${withEdit ? `<div class="row" style="gap:4px"><input id="art-u" style="flex:1;padding:3px 6px;font-size:10px" placeholder="官方卡圖 URL..." value="${esc(cu.url)}"/><label class="row" style="font-size:10px;gap:2px"><input type="checkbox" id="art-c" ${cu.crop ? 'checked' : ''}/>裁中框</label><button class="btn btn-p" style="min-height:24px;padding:2px 7px;font-size:10px" data-a="art" data-v="${esc(id)}">換圖</button></div>` : ''}`;
   },
   slotEl(k) { return this.slots[k] || null; },
   pileEl(s) { const el = $(`dk-p-${s}`); return (el && el.getBoundingClientRect().width) ? el : $('mh-dk'); },
@@ -147,6 +148,10 @@ export const V = {
     h.addEventListener('wheel', e => { if (e.deltaY || e.deltaX) { e.preventDefault(); h.scrollLeft += (e.deltaY || e.deltaX) * 1.4; } }, { passive: false });
     $('b-q').addEventListener('input', () => this.renBuilder());
     document.addEventListener('pointerdown', e => { if (!e.target.closest('#pop') && !e.target.closest('.hcard')) this.closePop(); });
+    const isForm = t => Boolean(t?.closest?.('input,textarea,select'));
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+    document.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });
+    ['contextmenu', 'selectstart', 'dragstart'].forEach(ev => document.addEventListener(ev, e => { if (!isForm(e.target)) e.preventDefault(); }));
 
     /* Global Ghost Killer & Intuitive Outside-Tap / Esc Close listeners */
     addEventListener('blur', () => this.cleanDrag());
@@ -609,6 +614,15 @@ export const V = {
           document.documentElement.dataset.theme = S.d.thm;
           $('b-thm').textContent = S.d.thm === 'dark' ? '深藍夜場' : '活力彩藍';
           Net.syncProfile();
+        },
+        fs: () => {
+          try {
+            if (!document.fullscreenElement) {
+              document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+            } else {
+              document.exitFullscreen?.().catch(() => {});
+            }
+          } catch (_) {}
         },
         mode: () => {
           const m = document.body.classList.contains('mode-mobile') ? 'desktop' : 'mobile';
@@ -1084,11 +1098,16 @@ export const V = {
     } else if (!act) ad.innerHTML = `<div style="text-align:center;color:var(--tx3);font-size:10.5px">${isMyPromo ? '請將備戰區寶可夢拖上戰鬥場' : g.ph === 'setup' ? '可先拖基礎怪上戰鬥場或備戰區' : '等待派出寶可夢'}</div>`;
     else {
       const ac = DB[act.id], defC = g.a.act ? DB[g.a.act.id] : null;
-      const noA = g.ph !== 'main' || E.busy || (g.t === 1 && g.f === 'p') || act.cond === 'paralyzed';
+      const noA = g.ph !== 'main' || E.busy || (g.t === 1 && g.f === 'p') || act.cond === 'paralyzed' || act.cond === 'asleep';
       const rCost = E.retCost(act);
       const canRet = E.canRetreatNow();
       const canActAb = E.canUseAbility('p-act');
-      const condWarn = act.cond === 'paralyzed' ? `<div class="badge b-warn" style="justify-content:center;font-size:10px">⚡ 麻痺中：本回合無法攻擊與撤退</div>` : act.cond === 'poisoned' ? `<div class="badge" style="justify-content:center;font-size:10px;background:rgba(147,51,234,.35);border-color:#c084fc;color:#f3e8ff">☠ 中毒中：回合間扣 10 傷害</div>` : '';
+      const condWarn = ({
+        paralyzed: `<div class="badge b-warn" style="justify-content:center;font-size:10px">⚡ 麻痺中：本回合無法攻擊與撤退</div>`,
+        asleep: `<div class="badge" style="justify-content:center;font-size:10px;background:rgba(29,78,216,.38);border-color:#60a5fa;color:#dbeafe">💤 睡眠中：目前無法攻擊與撤退</div>`,
+        poisoned: `<div class="badge" style="justify-content:center;font-size:10px;background:rgba(147,51,234,.35);border-color:#c084fc;color:#f3e8ff">☠ 中毒中：回合間扣 10 傷害</div>`,
+        burned: `<div class="badge b-err" style="justify-content:center;font-size:10px">🔥 灼傷中：回合間扣 20 傷害</div>`
+      })[act.cond] || '';
       const abBtn = ac.abAct ? `<button class="btn ${canActAb ? 'btn-p' : 'is-off'}" style="min-height:24px;padding:1px 8px;font-size:10px;width:100%;margin-top:3px" data-a="useAb" data-v="p-act">${act.abUsed ? '本回合已發動特性' : '發動特性'}</button>` : '';
       const abHtml = ac.ab ? `<div class="ab-strip">${esc(ac.ab)}${abBtn}</div>` : '';
       const atksHtml = (ac.atks || []).map((a, i) => {
@@ -1105,7 +1124,7 @@ export const V = {
       }).join('');
       const isRetMode = this.swapMode?.kind === 'retreat';
       ad.innerHTML = condWarn + abHtml + atksHtml +
-        `<button class="btn ${isRetMode ? 'btn-warn' : canRet ? '' : 'is-off'}" style="min-height:26px;font-size:10.5px" data-a="ret">${isRetMode ? '取消撤退' : act.cond === 'paralyzed' ? '⚡ 麻痺無法撤退' : '撤退'} ${Array.from({ length: rCost }, () => orb('colorless', 11)).join('') || '0'}</button>`;
+        `<button class="btn ${isRetMode ? 'btn-warn' : canRet ? '' : 'is-off'}" style="min-height:26px;font-size:10.5px" data-a="ret">${isRetMode ? '取消撤退' : act.cond === 'paralyzed' ? '⚡ 麻痺無法撤退' : act.cond === 'asleep' ? '💤 睡眠無法撤退' : '撤退'} ${Array.from({ length: rCost }, () => orb('colorless', 11)).join('') || '0'}</button>`;
     }
     this.syncTimer(); this.syncLog();
   },
