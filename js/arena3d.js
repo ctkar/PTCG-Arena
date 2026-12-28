@@ -1315,7 +1315,7 @@ export const Arena3D = {
     if (!this.ready) return; SFX.play('cast');
     const slab = this._makeCardSlab(c, 1.32, 1.85);
     slab.traverse(o => { if (o.material && !Array.isArray(o.material)) { o.material.transparent = true; } });
-    slab.position.set(0, 2.0, 0.65); slab.rotation.x = 0.58; this.scene.add(slab);
+    slab.position.set(0, 2.0, 0.65); slab.rotation.x = 0.58; this._ensureOverlayScene(); this.overlayScene.add(slab);
     const dp = DIS_POS[side] || DIS_POS.p;
     let dissolved = false;
     this._anims.push({
@@ -1335,7 +1335,7 @@ export const Arena3D = {
         }
       },
       done: () => {
-        this.scene.remove(slab);
+        this.overlayScene?.remove(slab); this.scene?.remove(slab);
         this._spawnRing(dp.x, MAT_Y + 0.08, dp.z, '#fde047', 2.0);
         const wO = this._discards[side];
         if (wO?.topCard) {
@@ -1463,8 +1463,8 @@ export const Arena3D = {
     const so = this._slotObjs[k]; if (!this.ready || !so) return Promise.resolve();
     SFX.play('evo'); this._spawnRing(so.pos.x, MAT_Y + 0.14, so.pos.z, candyCard ? '#c084fc' : '#fde047', 3);
     this._spawnParticles(so.pos.x, 0.5, so.pos.z, candyCard ? '#c084fc' : '#fde047', 22, 4.4);
-    const slab = this._makeCardSlab(evoCard, so.w, so.h); this.scene.add(slab);
-    return new Promise(res => { this._anims.push({ t:0, dur:candyCard ? 0.36 : 0.28, update:u => { slab.position.set(so.pos.x, 2.1 * (1 - u) + MAT_Y + 0.14, so.pos.z); slab.rotation.z = (1 - u) * 0.15; }, done:() => { this.scene.remove(slab); res(); } }); });
+    const slab = this._makeCardSlab(evoCard, so.w, so.h); this._ensureOverlayScene(); this.overlayScene.add(slab);
+    return new Promise(res => { this._anims.push({ t:0, dur:candyCard ? 0.36 : 0.28, update:u => { slab.position.set(so.pos.x, 2.1 * (1 - u) + MAT_Y + 0.14, so.pos.z); slab.rotation.z = (1 - u) * 0.15; }, done:() => { this.overlayScene?.remove(slab); this.scene?.remove(slab); res(); } }); });
   },
 
   _loop() {
