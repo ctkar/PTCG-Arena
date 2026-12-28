@@ -117,6 +117,32 @@ export const Arena3D = {
     document.querySelectorAll('[data-a3d-cam]').forEach(b => b.classList.toggle('on', b.dataset.a3dCam === k));
     SFX.play('tap');
   },
+  setCam(k, autoMs = 0) {
+    clearTimeout(this._camTimer); this._camTimer = null;
+    this.setCamera(k);
+    document.querySelectorAll('[data-cam-btn]').forEach(b => b.classList.toggle('on', b.dataset.camBtn === k));
+    if (autoMs > 0 && k !== 'battle') this._camTimer = setTimeout(() => this.setCamera('battle'), autoMs);
+  },
+  sleep() { this.setActive(false); },
+  wake() {},
+  init() {},
+  setTurn(isOpp) {
+    if (!this.ready || !this._ledMat) return;
+    const c = isOpp ? '#ef4444' : '#38bdf8';
+    this._ledMat.color.set(c); this._ledMat.emissive.set(c);
+    this._turnLights?.forEach(l => l.color.set(c));
+  },
+  burst(x, y, col = '#facc15', n = 14) {
+    if (!this.ready || !this.active) return;
+    this._setNdc(x, y); this._raycaster.setFromCamera(this._ndc, this.camera);
+    const h = this._raycaster.intersectObject(this._matMesh, false)[0];
+    const p = h ? h.point : { x: 0, y: 0.4, z: 0 };
+    this._spawnParticles(p.x, Math.max(0.35, p.y + 0.25), p.z, col, Math.min(n, 24), 3.8);
+  },
+  beam(x1, y1, x2, y2, col = '#38bdf8', n = 16) {
+    if (!this.ready || !this.active) return;
+    this.burst(x2, y2, col, Math.min(n, 16));
+  },
 
   _clearGrp(grp) {
     while (grp.children.length) {
@@ -134,6 +160,7 @@ export const Arena3D = {
 
   _ensureHud(root) {
     if (!root) return;
+    const _fp = document.getElementById('ar-fps')?.parentElement; if (_fp && _fp.id !== 'ar-root' && !_fp.classList.contains('arena-wrap')) _fp.classList.add('a3d-legacy-hide');
     const mk = (id, tag, cls, fn) => { if (!document.getElementById(id)) { const el = tag === 'svg' ? document.createElementNS('http://www.w3.org/2000/svg', 'svg') : document.createElement(tag); el.id = id; if (cls) el.className = cls; fn?.(el); } };
     mk('ar-3d-host', 'div', '', el => root.prepend(el));
     mk('ar-drag-svg', 'svg', '', el => root.append(el));

@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=35';
-import { Arena3D } from './arena3d.js?v=35';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=35';
-import { Clock, E, bindView } from './engine.js?v=35';
-import { Net } from './net.js?v=35';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=36';
+import { Arena3D } from './arena3d.js?v=36';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=36';
+import { Clock, E, bindView } from './engine.js?v=36';
+import { Net } from './net.js?v=36';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -233,7 +233,7 @@ export const V = {
   },
   show(v) {
     this.cleanDrag(); this.closePop();
-    if (v !== 'battle') { Clock.clear(); Arena3D.sleep(); }
+    if (v !== 'battle') { Clock.clear(); }
     if (v !== 'builder' && $('b-det')) $('b-det').innerHTML = '點擊左側卡牌檢視詳情或設定自訂卡圖 URL';
     qAll('.view').forEach(x => x.classList.remove('on'));
     $('v-' + v).classList.add('on');
@@ -1014,8 +1014,6 @@ export const V = {
     const oppSetupReady = Boolean(g.mode === 'pvp' && g.ph === 'setup' && g.a.prz.length > 0);
 
     const isOppTurn = Boolean(isOpp && !isMyPromo);
-    Arena3D.init(ar);
-    Arena3D.setTurn(isOppTurn);
     if (ar) ar.classList.toggle('opp-turn', isOppTurn);
     if (pm) {
       pm.classList.toggle('opp-turn', isOppTurn);

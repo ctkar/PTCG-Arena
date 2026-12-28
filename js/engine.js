@@ -1,7 +1,7 @@
-import { $, DB, S, getTag } from './data.js?v=35';
-import { Arena3D } from './arena3d.js?v=35';
-import { FX } from './fx.js?v=35';
-import { Net } from './net.js?v=35';
+import { $, DB, S, getTag } from './data.js?v=36';
+import { Arena3D } from './arena3d.js?v=36';
+import { FX } from './fx.js?v=36';
+import { Net } from './net.js?v=36';
 
 let V = null;
 export const bindView = view => { V = view; };
