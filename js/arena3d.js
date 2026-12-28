@@ -534,7 +534,7 @@ export const Arena3D = {
     const c = document.createElement('canvas'); c.width = 512; c.height = 148;
     const mat = new this.THREE.SpriteMaterial({ map: this._makeCrispTex(c), transparent: true, depthTest: true });
     mat.userData = { ownMap: true };
-    const sp = new this.THREE.Sprite(mat); sp.renderOrder = 6; sp.userData = { c, txt:'', bg:'', fg:'', scaleW };
+    const sp = new this.THREE.Sprite(mat); sp.renderOrder = 1; sp.userData = { c, txt:'', bg:'', fg:'', scaleW };
     this._updateBadgeSprite(sp, text, bg, fg); return sp;
   },
   _updateBadgeSprite(sp, text, bg, fg) {
@@ -554,7 +554,7 @@ export const Arena3D = {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 296;
     const mat = new this.THREE.SpriteMaterial({ map: this._makeCrispTex(c), transparent: true, depthTest: true });
     mat.userData = { ownMap: true };
-    const sp = new this.THREE.Sprite(mat); sp.renderOrder = 5;
+    const sp = new this.THREE.Sprite(mat); sp.renderOrder = 1;
     sp.userData = { c, sig: '', scaleW };
     sp.scale.set(scaleW, scaleW * (296 / 1024), 1);
     return sp;
@@ -1369,6 +1369,7 @@ export const Arena3D = {
 
   /* Orthonormal Front-Center Reveal (Deck Draw / Prize Take -> Hold Side-by-Side -> Swoop to Hand) */
   fxRevealToHand(cardObjs = [], fromType = 'deck', prizeIdxs = [], onCardLand = null) {
+    /* v50-hide-bars */ const _hBars = Object.values(this._slotObjs || {}).map(s => s.hudSprite).filter(Boolean); _hBars.forEach(s => { s.visible = false; }); setTimeout(() => { _hBars.forEach(s => { if (s) s.visible = true; }); }, 1650);
     // v47: elevate reveal group above all 3D HP bars & badges
     if (!this.ready || !cardObjs.length) { cardObjs.forEach(o => onCardLand?.(o.u)); return; }
     this._shake = 0;
