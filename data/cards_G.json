@@ -23,7 +23,7 @@
         "desc": "基礎超能攻擊"
       }
     ],
-    "artUrl": "https://assets.tcgdex.net/en/sv/sv08.5/071/high.webp"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV8a/118/high.webp"
   },
   "drakloak": {
     "id": "drakloak",
@@ -50,7 +50,7 @@
         "desc": "雙屬性衝撞"
       }
     ],
-    "artUrl": "https://assets.tcgdex.net/en/sv/sv08.5/072/high.webp"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV8a/119/high.webp"
   },
   "dragapult": {
     "id": "dragapult",
@@ -86,7 +86,7 @@
         "spread": 60
       }
     ],
-    "artUrl": "https://assets.tcgdex.net/en/sv/sv08.5/073/high.webp"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV8a/120/high.webp"
   },
   "charmander": {
     "id": "charmander",
@@ -122,7 +122,7 @@
         "rec": 10
       }
     ],
-    "artUrl": "https://assets.tcgdex.net/en/sv/sv03.5/004/high.webp"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2a/004/high.webp"
   },
   "charmeleon": {
     "id": "charmeleon",
@@ -160,7 +160,7 @@
         "rec": 20
       }
     ],
-    "artUrl": "https://assets.tcgdex.net/en/sv/sv03.5/005/high.webp"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2a/005/high.webp"
   },
   "charizard": {
     "id": "charizard",
@@ -190,7 +190,7 @@
     ],
     "onEvo": "infernal",
     "ab": "特性【煉獄支配】：進化時從牌庫填附最多 2 張基本火能量並洗牌",
-    "artUrl": "https://assets.tcgdex.net/en/sv/sv03.5/006/high.webp"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2a/006/high.webp"
   },
   "moltres": {
     "id": "moltres",
@@ -230,7 +230,7 @@
         "disE": 2
       }
     ],
-    "artUrl": "https://assets.tcgdex.net/en/sv/sv03.5/146/high.webp"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/S/S10b/012/high.webp"
   },
   "miraidon": {
     "id": "miraidon",
@@ -260,7 +260,7 @@
     ],
     "ab": "特性【聯合隊伍】：每回合 1 次，從牌庫搜尋最多 2 隻基礎雷屬性寶可夢放置到備戰區並洗牌",
     "abAct": "tandem",
-    "artUrl": "https://assets.tcgdex.net/en/sv/sv03/079/high.webp"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVHM/009/high.webp"
   },
   "pikachu": {
     "id": "pikachu",
@@ -298,7 +298,7 @@
       }
     ],
     "ab": "特性【堅定之心】：滿 HP 時若因對手招式傷害氣絕，改為保留 10 HP 不氣絕",
-    "artUrl": "https://assets.tcgdex.net/en/sv/sv08.5/028/high.webp"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVC/001/high.webp"
   },
   "zapdos": {
     "id": "zapdos",
@@ -374,7 +374,7 @@
         "desc": "雙能雷擊"
       }
     ],
-    "artUrl": "https://assets.tcgdex.net/en/sv/sv01/066/high.webp"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVAL/005/high.webp"
   },
   "gardevoir": {
     "id": "gardevoir",
@@ -447,7 +447,7 @@
       "discard_hand",
       "draw:7"
     ],
-    "artUrl": "https://images.pokemontcg.io/sv1/189.png"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVB/007/high.webp"
   },
   "iono": {
     "id": "iono",
@@ -460,7 +460,7 @@
     "tags": [
       "tuck_draw:prize"
     ],
-    "artUrl": "https://images.pokemontcg.io/sv2/185.png"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVEL/016/high.webp"
   },
   "judge": {
     "id": "judge",
@@ -473,7 +473,7 @@
     "tags": [
       "shuffle_draw:4"
     ],
-    "artUrl": "https://images.pokemontcg.io/sv1/176.png"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVAL/018/high.webp"
   },
   "boss": {
     "id": "boss",
@@ -486,7 +486,7 @@
     "tags": [
       "switch:opp"
     ],
-    "artUrl": "https://images.pokemontcg.io/sv2/172.png"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVEL/019/high.webp"
   },
   "rare_candy": {
     "id": "rare_candy",
@@ -499,7 +499,7 @@
     "tags": [
       "rare_candy"
     ],
-    "artUrl": "https://images.pokemontcg.io/sv1/191.png"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVB/003/high.webp"
   },
   "ultra_ball": {
     "id": "ultra_ball",
@@ -513,7 +513,7 @@
       "discard:2",
       "search:pokemon"
     ],
-    "artUrl": "https://images.pokemontcg.io/sv1/196.png"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVB/002/high.webp"
   },
   "potion": {
     "id": "potion",
@@ -526,7 +526,7 @@
     "tags": [
       "heal:30"
     ],
-    "artUrl": "https://images.pokemontcg.io/sv1/188.png"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVAM/014/high.webp"
   },
   "switch_c": {
     "id": "switch_c",
@@ -539,7 +539,7 @@
     "tags": [
       "switch:self"
     ],
-    "artUrl": "https://images.pokemontcg.io/sv1/194.png"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVB/005/high.webp"
   },
   "charm": {
     "id": "charm",
@@ -552,7 +552,7 @@
     "tags": [
       "hp_bonus:50"
     ],
-    "artUrl": "https://images.pokemontcg.io/sv2/173.png"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVEM/016/high.webp"
   },
   "belt": {
     "id": "belt",
@@ -565,7 +565,7 @@
     "tags": [
       "dmg_bonus:30"
     ],
-    "artUrl": "https://images.pokemontcg.io/sv2/176.png"
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVB/006/high.webp"
   },
   "mesagoza": {
     "id": "mesagoza",

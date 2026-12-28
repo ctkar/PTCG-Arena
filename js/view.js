@@ -1,7 +1,7 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=25';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=25';
-import { Clock, E, bindView } from './engine.js?v=25';
-import { Net } from './net.js?v=25';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=26';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=26';
+import { Clock, E, bindView } from './engine.js?v=26';
+import { Net } from './net.js?v=26';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
