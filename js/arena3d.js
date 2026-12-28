@@ -1,6 +1,6 @@
-// #5 Lightweight Shared Event Bus (Local & PvP)
+﻿// #5 Lightweight Shared Event Bus (Local & PvP)
 if (typeof window !== 'undefined' && !window.PTCG_BUS) { const _ls = {}; window.PTCG_BUS = { on(e, f) { (_ls[e] ||= []).push(f); }, emit(e, d) { (_ls[e] || []).forEach(f => { try { f(d); } catch {} }); } }; }
-/* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
+/* PTCG Arena v37 ??Strict Physical 3D Stage (Real Energy Scans, ?曆?/?曆?, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
 const TYPE_DEEP = { fire:'#7f1d1d', psychic:'#4c1d95', lightning:'#713f12', grass:'#14532d', water:'#0c4a6e', colorless:'#334155', supporter:'#450a0a', item:'#172554', tool:'#3b0764', stadium:'#064e3b' };
 const CW = 1.14, CH = 1.60, CT = 0.026, LAYER_STEP = 0.028, MAT_W = 13.8, MAT_D = 9.4, MAT_Y = 0.06;
@@ -137,7 +137,7 @@ export const Arena3D = {
       this.ready = true; document.body.classList.add('ar3d-on'); this._onResize(); this.sync(E.G, V, E, DB, S); this._loop();
     } catch (err) {
       console.warn('Arena3D fallback 2D:', err);
-      this.fallback2D('裝置暫不支援 3D WebGL，已切換 2D 模式');
+      this.fallback2D('鋆蔭?思??舀 3D WebGL嚗歇?? 2D 璅∪?');
     } finally { this.loading = false; }
   },
 
@@ -149,7 +149,7 @@ export const Arena3D = {
   toggle3D() {
     this.enabled = !this.enabled; try { localStorage.setItem('ptcg_3d', this.enabled ? '1' : '0'); } catch {}
     if (this.enabled) this.mount(document.getElementById('ar-root'), this.V, this.E, this.DB, this.S);
-    else { this.fallback2D('已切換為 2D 模式'); this.V?.render?.(); }
+    else { this.fallback2D('撌脣?? 2D 璅∪?'); this.V?.render?.(); }
   },
   setActive(on) {
     this.active = !!on;
@@ -212,10 +212,10 @@ export const Arena3D = {
     mk('a3d-drawer-mask', 'div', el => { el.onclick = () => document.body.classList.remove('ar3d-drawer-open'); root.append(el); });
     mk('a3d-lens', 'div', el => root.append(el));
     mk('a3d-hud', 'div', hud => {
-      hud.innerHTML = `<div class="a3d-top-l"><span class="a3d-pill cyan mono" id="a3d-turn">T0</span><span class="a3d-pill gold mono"><span id="a3d-tm">60s</span><span class="a3d-tm-bar"><i id="a3d-tmb"></i></span></span></div><div class="a3d-top-r"><div class="a3d-seg"><button type="button" class="a3d-btn on" data-a3d-cam="battle">對戰</button><button type="button" class="a3d-btn" data-a3d-cam="overview">全景</button><button type="button" class="a3d-btn" data-a3d-cam="closeup">特寫</button></div><button type="button" class="a3d-btn ico" id="a3d-sfx">${SFX.muted ? '靜音' : '音效'}</button><button type="button" class="a3d-btn ico" data-a="fs">全屏</button><button type="button" class="a3d-btn ico" id="a3d-drawer-btn">戰術</button></div><div class="a3d-primary-wrap"><button type="button" class="a3d-end-btn" id="a3d-primary-btn">結束回合</button></div>`;
+      hud.innerHTML = `<div class="a3d-top-l"><span class="a3d-pill cyan mono" id="a3d-turn">T0</span><span class="a3d-pill gold mono"><span id="a3d-tm">60s</span><span class="a3d-tm-bar"><i id="a3d-tmb"></i></span></span></div><div class="a3d-top-r"><div class="a3d-seg"><button type="button" class="a3d-btn on" data-a3d-cam="battle">撠</button><button type="button" class="a3d-btn" data-a3d-cam="overview">?冽</button><button type="button" class="a3d-btn" data-a3d-cam="closeup">?孵神</button></div><button type="button" class="a3d-btn ico" id="a3d-sfx">${SFX.muted ? '?' : '?單?'}</button><button type="button" class="a3d-btn ico" data-a="fs">?典?</button><button type="button" class="a3d-btn ico" id="a3d-drawer-btn">?啗?</button></div><div class="a3d-primary-wrap"><button type="button" class="a3d-end-btn" id="a3d-primary-btn">蝯???</button></div>`;
       root.append(hud);
       hud.querySelectorAll('[data-a3d-cam]').forEach(b => b.onclick = () => this.setCamera(b.dataset.a3dCam));
-      document.getElementById('a3d-sfx').onclick = e => { e.currentTarget.textContent = SFX.toggle() ? '靜音' : '音效'; };
+      document.getElementById('a3d-sfx').onclick = e => { e.currentTarget.textContent = SFX.toggle() ? '?' : '?單?'; };
       document.getElementById('a3d-drawer-btn').onclick = () => { document.body.classList.toggle('ar3d-drawer-open'); SFX.play('tap'); };
       document.getElementById('a3d-dis-btn')?.addEventListener?.('click', () => document.querySelector('[data-a="disView"][data-v="p"]')?.click());
       document.getElementById('a3d-primary-btn').onclick = () => { const g = this.E?.G; if (!g) return; SFX.unlock(); if (g.ph === 'setup') this.E.confirmSetup(); else if (g.ph === 'main' && !g.pendingPromote) document.getElementById('btn-end')?.click(); };
@@ -249,8 +249,8 @@ export const Arena3D = {
     const isOpp = g.ph === 'opp' || g.ph === 'ai';
     const isMyPromo = (g.mode === 'pvp' && g.pendingPromote === this.E._pvpRole) || (g.mode !== 'pvp' && g.pendingPromote === 'p');
     const isOppPromo = Boolean(g.pendingPromote && !isMyPromo);
-    const lbl = g.ph === 'setup' ? '擺陣' : isMyPromo ? '補位' : isOppPromo ? '對手補位' : isOpp ? (g.mode === 'pvp' ? '對手' : '電腦') : g.ph === 'over' ? '結束' : '我方';
-    tEl.textContent = `第${g.t}回 · ${lbl}`;
+    const lbl = g.ph === 'setup' ? '?粹' : isMyPromo ? '鋆?' : isOppPromo ? '撠?鋆?' : isOpp ? (g.mode === 'pvp' ? '撠?' : '?餉') : g.ph === 'over' ? '蝯?' : '?';
+    tEl.textContent = `蝚?{g.t}??繚 ${lbl}`;
     tEl.className = 'a3d-pill mono ' + ((isOpp || isOppPromo) && !isMyPromo ? 'red' : g.ph === 'setup' ? 'ok' : 'cyan');
     const tm = document.getElementById('a3d-tm'), tmb = document.getElementById('a3d-tmb');
     if (tm) tm.textContent = Math.min(60, Math.max(0, g.tm ?? 60)) + 's';
@@ -262,9 +262,9 @@ export const Arena3D = {
     if (pb) {
       if (g.ph === 'setup') {
         const mr = g.mode === 'pvp' && g.p.prz.length > 0;
-        pb.textContent = mr ? '已準備・等對手' : '準備完成'; pb.className = 'a3d-end-btn ok'; pb.disabled = !g.p.act || mr;
+        pb.textContent = mr ? '撌脫??蝑??? : '皞?摰?'; pb.className = 'a3d-end-btn ok'; pb.disabled = !g.p.act || mr;
       } else {
-        pb.textContent = isOppPromo ? '等待對手補位' : '結束回合';
+        pb.textContent = isOppPromo ? '蝑?撠?鋆?' : '蝯???';
         pb.className = 'a3d-end-btn';
         pb.disabled = g.ph !== 'main' || this.E.busy || isMyPromo || isOppPromo;
       }
@@ -329,7 +329,7 @@ export const Arena3D = {
     castGrp.visible = false; scene.add(castGrp);
     this._matCastGlow = castGrp; this._matCastGlowMat = castEdgeMat;
 
-    /* Build 12 Field Slots (Glowing Highlight Borders Only — Zero Dashed Lines!) */
+    /* Build 12 Field Slots (Glowing Highlight Borders Only ??Zero Dashed Lines!) */
     Object.entries(SLOT_POS).forEach(([k, p]) => {
       const w = CW * p.s, h = CH * p.s, fg = new THREE.Group(); fg.position.set(p.x, MAT_Y + 0.015, p.z);
       const gm = new THREE.MeshBasicMaterial({ color:'#facc15', transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false }), t = 0.075;
@@ -351,13 +351,13 @@ export const Arena3D = {
       const sideM = new THREE.MeshStandardMaterial({ color:'#e2e8f0', roughness:0.72 });
       const stack = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.42, 1.2), [sideM, sideM, new THREE.MeshStandardMaterial({ map:this._backTex, roughness:0.42, metalness:0.15 }), new THREE.MeshStandardMaterial({ color:'#1e3a8a', roughness:0.6 }), sideM, sideM]);
       stack.position.y = 0.21; stack.castShadow = stack.receiveShadow = true; stack.userData = { role:'deck', side:sd }; dg.add(stack);
-      const dLbl = this._makeBadgeSprite('牌庫 60', '#091326', '#facc15', 0.86); dLbl.position.set(0, 0.22, 0.86); dg.add(dLbl);
+      const dLbl = this._makeBadgeSprite('?澈 60', '#091326', '#facc15', 0.86); dLbl.position.set(0, 0.22, 0.86); dg.add(dLbl);
       scene.add(dg); this._decks[sd] = { stack, lbl:dLbl };
 
       const wp = DIS_POS[sd], wg = new THREE.Group(); wg.position.set(wp.x, MAT_Y, wp.z);
       const wf = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.20), new THREE.MeshStandardMaterial({ color:'#050914', roughness:0.92 })); wf.rotation.x = -Math.PI / 2; wf.position.y = 0.012; wf.userData = { role:'discard', side:sd }; wg.add(wf);
       const tc = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.20), new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.4, transparent:true, opacity:1 })); tc.rotation.x = -Math.PI / 2; tc.position.y = 0.022; tc.visible = false; tc.userData = { role:'discard', side:sd }; wg.add(tc);
-      const wl = this._makeBadgeSprite('棄牌 0', '#091326', '#cbd5e1', 0.86); wl.position.set(0, 0.22, 0.86); wg.add(wl);
+      const wl = this._makeBadgeSprite('璉? 0', '#091326', '#cbd5e1', 0.86); wl.position.set(0, 0.22, 0.86); wg.add(wl);
       scene.add(wg); this._discards[sd] = { topCard:tc, lbl:wl, topId:'' };
 
       this._prizeMeshes[sd] = []; const baseZ = sd === 'a' ? -2.48 : 2.48;
@@ -385,7 +385,7 @@ export const Arena3D = {
 
     /* Flat Semi-Stacked Opponent Hand Strip + Dedicated Count Badge Right Beside It */
     this._oppHandGroup = new THREE.Group(); this._oppHandGroup.position.set(0, 0.35, -5.05); scene.add(this._oppHandGroup);
-    this._oppHandLbl = this._makeBadgeSprite('手牌 0', '#091326', '#facc15', 0.85);
+    this._oppHandLbl = this._makeBadgeSprite('?? 0', '#091326', '#facc15', 0.85);
     this._oppHandLbl.position.set(2.4, 0.65, -5.05); scene.add(this._oppHandLbl);
 
     this._raycaster = new THREE.Raycaster(); this._ndc = new THREE.Vector2();
@@ -453,11 +453,11 @@ export const Arena3D = {
       ctx.strokeStyle = col; ctx.lineWidth = 4; rrect(ctx, wx(x) - pw / 2, wz(z) - pd / 2, pw, pd, 14); ctx.stroke();
       if (lbl) { ctx.fillStyle = 'rgba(226,232,240,0.45)'; ctx.font = 'bold 26px "Noto Sans TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lbl, wx(x), wz(z)); }
     };
-    Object.entries(SLOT_POS).forEach(([k, p]) => drawPad(p.x, p.z, CW * p.s + 0.08, CH * p.s + 0.08, k.endsWith('-act') ? '戰鬥場' : '備戰', k.endsWith('-act') ? 'rgba(250,204,21,0.78)' : (theme === 'red' ? 'rgba(252,165,165,0.45)' : 'rgba(96,165,250,0.45)')));
-    drawPad(STA_POS.x, STA_POS.z, 1.05, 1.44, '競技場', 'rgba(52,211,153,0.65)');
+    Object.entries(SLOT_POS).forEach(([k, p]) => drawPad(p.x, p.z, CW * p.s + 0.08, CH * p.s + 0.08, k.endsWith('-act') ? '?圈洛?? : '?', k.endsWith('-act') ? 'rgba(250,204,21,0.78)' : (theme === 'red' ? 'rgba(252,165,165,0.45)' : 'rgba(96,165,250,0.45)')));
+    drawPad(STA_POS.x, STA_POS.z, 1.05, 1.44, '蝡嗆???, 'rgba(52,211,153,0.65)');
     ['a', 'p'].forEach(sd => {
-      drawPad(DECK_POS[sd].x, DECK_POS[sd].z, 0.94, 1.28, '牌庫', 'rgba(148,163,184,0.45)');
-      drawPad(DIS_POS[sd].x,  DIS_POS[sd].z,  0.94, 1.28, '棄牌', 'rgba(148,163,184,0.38)');
+      drawPad(DECK_POS[sd].x, DECK_POS[sd].z, 0.94, 1.28, '?澈', 'rgba(148,163,184,0.45)');
+      drawPad(DIS_POS[sd].x,  DIS_POS[sd].z,  0.94, 1.28, '璉?', 'rgba(148,163,184,0.38)');
       const bz = sd === 'a' ? -2.48 : 2.48;
       drawPad(-5.65, bz, 1.72, 3.16, '', 'rgba(250,204,21,0.32)');
     });
@@ -587,7 +587,7 @@ export const Arena3D = {
         const g = grouped[i];
         if (g.n > 1) {
           ctx.fillStyle = '#fde047'; ctx.font = '900 50px "JetBrains Mono",monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-          ctx.fillText(`×${g.n}`, rx + 12, 70); rx -= 72;
+          ctx.fillText(`?${g.n}`, rx + 12, 70); rx -= 72;
         }
         drawEnergyOrb(ctx, g.t, rx - 28, 68, 36);
         rx -= 86;
@@ -599,12 +599,12 @@ export const Arena3D = {
       ctx.fillStyle = ag; rrect(ctx, 148, 192, W - 296, 88, 36); ctx.fill();
       ctx.strokeStyle = '#e9d5ff'; ctx.lineWidth = 7; rrect(ctx, 148, 192, W - 296, 88, 36); ctx.stroke();
       ctx.fillStyle = '#ffffff'; ctx.font = '900 48px "Noto Sans TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('特性可用・雙擊發動', W / 2, 238);
+      ctx.fillText('?寞批?具???澆?', W / 2, 238);
     } else if (abUsed) {
       ctx.fillStyle = 'rgba(30,41,59,0.94)'; rrect(ctx, 260, 196, W - 520, 80, 32); ctx.fill();
       ctx.strokeStyle = '#64748b'; ctx.lineWidth = 6; rrect(ctx, 260, 196, W - 520, 80, 32); ctx.stroke();
       ctx.fillStyle = '#94a3b8'; ctx.font = '800 42px "Noto Sans TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('特性已使用', W / 2, 238);
+      ctx.fillText('?寞批歇雿輻', W / 2, 238);
     }
     sp.material.map.needsUpdate = true;
   },
@@ -831,7 +831,7 @@ export const Arena3D = {
     return grp;
   },
 
-  /* Exact 图一 (1-3 Vertical) / 图二 (4+ Horizontal -90deg Left-Aligned Upward Staircase) */
+  /* Exact ?曆? (1-3 Vertical) / ?曆? (4+ Horizontal -90deg Left-Aligned Upward Staircase) */
   _attachPose(idx, nTotal, w, h) {
     const isHoriz = nTotal >= 4;
     const layer = nTotal - 1 - idx; // oldest highest under Pokemon, newest at layer 0 on mat
@@ -861,8 +861,8 @@ export const Arena3D = {
     ['a', 'p'].forEach(sd => {
       const dk = preCoin ? (g[sd].dk.length + g[sd].hand.length) : g[sd].dk.length, dO = this._decks[sd]; dO.stack.visible = dk > 0;
       const th = Math.max(0.03, Math.min(0.46, dk * 0.009 + 0.02)); dO.stack.scale.y = th / 0.42; dO.stack.position.y = th / 2;
-      this._updateBadgeSprite(dO.lbl, `牌庫 ${dk}`, '#091326', '#facc15');
-      const dis = g[sd].dis, wO = this._discards[sd]; this._updateBadgeSprite(wO.lbl, `棄牌 ${dis.length}`, '#091326', dis.length ? '#f8fafc' : '#94a3b8');
+      this._updateBadgeSprite(dO.lbl, `?澈 ${dk}`, '#091326', '#facc15');
+      const dis = g[sd].dis, wO = this._discards[sd]; this._updateBadgeSprite(wO.lbl, `璉? ${dis.length}`, '#091326', dis.length ? '#f8fafc' : '#94a3b8');
       const top = dis[dis.length - 1];
       if (top) { wO.topCard.visible = true; if (wO.topId !== top.id) { wO.topId = top.id; wO.topCard.material.map = this._getCardTex(DB[top.id]); wO.topCard.material.color.set('#fff'); wO.topCard.material.needsUpdate = true; } }
       else { wO.topCard.visible = false; wO.topId = ''; }
@@ -886,7 +886,7 @@ export const Arena3D = {
       sta.holder.visible = !this._staAnimLock;
       sta.used = Boolean(g.q.staU);
       sta.lbl.visible = !this._staAnimLock;
-      this._updateBadgeSprite(sta.lbl, g.sta + (g.q.staU ? ' 已用' : ' 0/1'), g.q.staU ? '#1e293b' : '#064e3b', g.q.staU ? '#facc15' : '#6ee7b7');
+      this._updateBadgeSprite(sta.lbl, g.sta + (g.q.staU ? ' 撌脩' : ' 0/1'), g.q.staU ? '#1e293b' : '#064e3b', g.q.staU ? '#facc15' : '#6ee7b7');
     } else { sta.name = ''; sta.holder.visible = false; sta.lbl.visible = false; }
 
     /* Physical 3D GX / VSTAR Marker Card (Upper-Left of Deck; flips face-down when used!) */
@@ -922,7 +922,7 @@ export const Arena3D = {
       }
       this._oppHandLbl.position.set(Math.max(1.2, totalW / 2 + 0.95), 0.56, -5.02);
     }
-    this._updateBadgeSprite(this._oppHandLbl, `對手手牌 ${cnt}`, '#091326', '#facc15');
+    this._updateBadgeSprite(this._oppHandLbl, `撠??? ${cnt}`, '#091326', '#facc15');
     this._oppHandLbl.visible = true;
 
     Object.keys(SLOT_POS).forEach(k => this._syncSlot(this._slotObjs[k], E.byKey(k), g, V, E, DB));
@@ -998,8 +998,8 @@ export const Arena3D = {
       so.cond = m.cond; this._clearGrp(so.condGrp);
       if (m.cond === 'paralyzed') { const r = new THREE.Mesh(new THREE.TorusGeometry(so.w * 0.58, 0.036, 8, 24), new THREE.MeshBasicMaterial({ color:'#facc15', transparent:true, opacity:0.95 })); r.rotation.x = Math.PI / 2; r.position.y = 0.24; so.condGrp.add(r); }
       else if (m.cond === 'poisoned') for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(this._pGeo, new THREE.MeshStandardMaterial({ color:'#a855f7', emissive:'#9333ea', emissiveIntensity:0.95 })); b.userData = { ownGeo:false, phase:i * 1.1, rx:(Math.random() - .5) * .7, rz:(Math.random() - .5) * .9 }; so.condGrp.add(b); }
-      else if (m.cond === 'burned') { const b = this._makeBadgeSprite('🔥 灼傷', '#7c2d12', '#fed7aa', 0.85); b.position.set(0, 0.58, 0); so.condGrp.add(b); }
-      else if (m.cond === 'asleep') { const b = this._makeBadgeSprite('Zzz 睡眠', '#1e3a8a', '#bae6fd', 0.88); b.position.set(0, 0.58, 0); so.condGrp.add(b); }
+      else if (m.cond === 'burned') { const b = this._makeBadgeSprite('? ?澆', '#7c2d12', '#fed7aa', 0.85); b.position.set(0, 0.58, 0); so.condGrp.add(b); }
+      else if (m.cond === 'asleep') { const b = this._makeBadgeSprite('Zzz ?∠?', '#1e3a8a', '#bae6fd', 0.88); b.position.set(0, 0.58, 0); so.condGrp.add(b); }
     }
 
     /* 2x Larger High-Contrast Spread Damage Counter + Clickable Visible -10 Undo Pill */
@@ -1008,8 +1008,8 @@ export const Arena3D = {
       const bi = +so.key.split('-')[2], val = bs.al[bi] || 0;
       if (val > 0) {
         if (!so.spreadSprite) { so.spreadSprite = this._makeBadgeSprite('', '#be123c', '#fff', 1.32); so.spreadSprite.position.set(0, 0.68, -0.14); so.unitGrp.add(so.spreadSprite); }
-        if (!so.spreadSubSprite) { so.spreadSubSprite = this._makeBadgeSprite('−10', '#091326', '#fda4af', 0.86); so.spreadSubSprite.position.set(0, 0.72, 0.34); so.spreadSubSprite.renderOrder = 25; so.spreadSubSprite.userData = { ...so.spreadSubSprite.userData, role:'spSub', bi }; so.unitGrp.add(so.spreadSubSprite); }
-        this._updateBadgeSprite(so.spreadSprite, val >= bs.caps[bi] ? `-${val} 氣絕` : `-${val}`, val >= bs.caps[bi] ? '#ca8a04' : '#be123c', '#ffffff');
+        if (!so.spreadSubSprite) { so.spreadSubSprite = this._makeBadgeSprite('??0', '#091326', '#fda4af', 0.86); so.spreadSubSprite.position.set(0, 0.72, 0.34); so.spreadSubSprite.renderOrder = 25; so.spreadSubSprite.userData = { ...so.spreadSubSprite.userData, role:'spSub', bi }; so.unitGrp.add(so.spreadSubSprite); }
+        this._updateBadgeSprite(so.spreadSprite, val >= bs.caps[bi] ? `-${val} 瘞??` : `-${val}`, val >= bs.caps[bi] ? '#ca8a04' : '#be123c', '#ffffff');
         so.spreadSprite.visible = true;
         so.spreadSubSprite.visible = true;
         so.spreadSubSprite.userData.bi = bi;
@@ -1137,7 +1137,7 @@ export const Arena3D = {
       const ud = this._raycastAll(ev.clientX, ev.clientY)[0]?.object?.userData; if (!ud) return;
       if (ud.role === 'stadium') document.querySelector('[data-a="sta"]')?.click();
       else if (ud.role === 'discard') document.querySelector(`[data-a="disView"][data-v="${ud.side}"]`)?.click();
-      else if (ud.role === 'deck') this.V?.toast?.(`${ud.side === 'p' ? '我方' : '對手'}牌庫剩餘 ${this.E?.G?.[ud.side]?.dk?.length ?? 0} 張`);
+      else if (ud.role === 'deck') this.V?.toast?.(`${ud.side === 'p' ? '?' : '撠?'}?澈?拚? ${this.E?.G?.[ud.side]?.dk?.length ?? 0} 撘琛);
       else if (ud.slotKey) {
         if (this.E?.G?.ph === 'setup' && ud.slotKey.startsWith('a-')) return;
         const k = ud.slotKey, now = Date.now();
@@ -1266,7 +1266,7 @@ export const Arena3D = {
     const nTotal = (m?.en?.length || 0) + (m?.tool ? 1 : 0) + 1;
     const fPose = this._attachPose(nTotal - 1, nTotal, so.w, so.h);
     const clearZ = sz - so.h * 0.95 - (nTotal * 0.16);
-    // Spawn 18 spiraling glowing elemental particles pouring into the Pokémon
+    // Spawn 18 spiraling glowing elemental particles pouring into the Pok矇mon
     const pList = [];
     for (let i = 0; i < 18; i++) {
       const pm = new this.THREE.Mesh(this._pGeo, new this.THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:0.95, blending:this.THREE.AdditiveBlending, depthWrite:false }));
@@ -1315,7 +1315,7 @@ export const Arena3D = {
     if (!this.ready) return; SFX.play('cast');
     const slab = this._makeCardSlab(c, 1.32, 1.85);
     slab.traverse(o => { if (o.material && !Array.isArray(o.material)) { o.material.transparent = true; } });
-    slab.position.set(0, 2.0, 0.65); slab.rotation.x = 0.58; this._ensureOverlayScene(); this.overlayScene.add(slab);
+    slab.position.set(0, 2.0, 0.65); slab.rotation.x = 0.58; this.scene.add(slab);
     const dp = DIS_POS[side] || DIS_POS.p;
     let dissolved = false;
     this._anims.push({
@@ -1335,7 +1335,7 @@ export const Arena3D = {
         }
       },
       done: () => {
-        this.overlayScene?.remove(slab); this.scene?.remove(slab);
+        this.scene.remove(slab);
         this._spawnRing(dp.x, MAT_Y + 0.08, dp.z, '#fde047', 2.0);
         const wO = this._discards[side];
         if (wO?.topCard) {
@@ -1369,6 +1369,8 @@ export const Arena3D = {
 
   /* Orthonormal Front-Center Reveal (Deck Draw / Prize Take -> Hold Side-by-Side -> Swoop to Hand) */
   fxRevealToHand(cardObjs = [], fromType = 'deck', prizeIdxs = [], onCardLand = null) {
+    /* v51-reveal-top */
+    // v47: elevate reveal group above all 3D HP bars & badges
     if (!this.ready || !cardObjs.length) { cardObjs.forEach(o => onCardLand?.(o.u)); return; }
     this._shake = 0;
     const THREE = this.THREE, n = Math.min(cardObjs.length, 7);
@@ -1396,7 +1398,7 @@ export const Arena3D = {
         const slab = this._makeCardSlab(this.DB?.[o.id], 0.92 * cardSc, 1.29 * cardSc);
         slab.position.copy(srcP);
         const startQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0));
-        this._ensureOverlayScene(); this.overlayScene.add(slab);
+        slab.traverse(o => { o.renderOrder = 999; if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { m.depthTest = false; }); } }); slab.traverse?.(o => { o.renderOrder = 999; if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.depthTest = false; m.depthWrite = false; }); } }); this.scene.add(slab);
         this._anims.push({
           t: 0, dur: n > 3 ? 1.48 : 1.30,
           update: u => {
@@ -1412,7 +1414,7 @@ export const Arena3D = {
               slab.scale.setScalar(1 - e * 0.35);
             }
           },
-          done: () => { this.overlayScene?.remove(slab); this.scene?.remove(slab); onCardLand?.(o.u); }
+          done: () => { this.scene.remove(slab); onCardLand?.(o.u); }
         });
       }, i * 80);
     });
@@ -1428,7 +1430,7 @@ export const Arena3D = {
     const dp = DECK_POS[side];
     for (let i = 0; i < Math.min(count, 7); i++) setTimeout(() => {
       SFX.play('draw'); const m = new this.THREE.Mesh(new this.THREE.BoxGeometry(0.76, 0.02, 1.06), new this.THREE.MeshStandardMaterial({ map:this._backTex }));
-      m.position.set(dp.x, MAT_Y + 0.42, dp.z); this.this.scene?.children?.forEach(c => { if (c.userData?.isReveal) _v52Top(c); }); scene.add(m);
+      m.position.set(dp.x, MAT_Y + 0.42, dp.z); this.scene.add(m);
       this._anims.push({ t:0, dur:0.42, update:u => { const e = 1 - Math.pow(1 - u, 2.2); m.position.set(dp.x + (0 - dp.x) * e, MAT_Y + 0.42 + Math.sin(u * Math.PI) * 1.6, dp.z + ((side === 'p' ? 5.2 : -5.1) - dp.z) * e); }, done:() => { this.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } });
     }, i * 70);
   },
@@ -1440,7 +1442,7 @@ export const Arena3D = {
     }
     idxs.forEach((idx, i) => setTimeout(() => {
       const pm = this._prizeMeshes[side]?.[idx], sx = pm ? pm.position.x : -5.65, sz = pm ? pm.position.z : -2.48;
-      const m = new this.THREE.Mesh(new this.THREE.BoxGeometry(0.76, 0.02, 1.06), new this.THREE.MeshStandardMaterial({ map:this._backTex })); m.position.set(sx, 0.3, sz); this.this.scene?.children?.forEach(c => { if (c.userData?.isReveal) _v52Top(c); }); scene.add(m);
+      const m = new this.THREE.Mesh(new this.THREE.BoxGeometry(0.76, 0.02, 1.06), new this.THREE.MeshStandardMaterial({ map:this._backTex })); m.position.set(sx, 0.3, sz); this.scene.add(m);
       this._anims.push({ t:0, dur:0.52, update:u => { m.position.set(sx + (0 - sx) * u, 0.3 + Math.sin(u * Math.PI) * 1.8, sz + (-5.1 - sz) * u); }, done:() => { this.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } });
     }, i * 95));
   },
@@ -1463,8 +1465,8 @@ export const Arena3D = {
     const so = this._slotObjs[k]; if (!this.ready || !so) return Promise.resolve();
     SFX.play('evo'); this._spawnRing(so.pos.x, MAT_Y + 0.14, so.pos.z, candyCard ? '#c084fc' : '#fde047', 3);
     this._spawnParticles(so.pos.x, 0.5, so.pos.z, candyCard ? '#c084fc' : '#fde047', 22, 4.4);
-    const slab = this._makeCardSlab(evoCard, so.w, so.h); this._ensureOverlayScene(); this.overlayScene.add(slab);
-    return new Promise(res => { this._anims.push({ t:0, dur:candyCard ? 0.36 : 0.28, update:u => { slab.position.set(so.pos.x, 2.1 * (1 - u) + MAT_Y + 0.14, so.pos.z); slab.rotation.z = (1 - u) * 0.15; }, done:() => { this.overlayScene?.remove(slab); this.scene?.remove(slab); res(); } }); });
+    const slab = this._makeCardSlab(evoCard, so.w, so.h); this.scene.add(slab);
+    return new Promise(res => { this._anims.push({ t:0, dur:candyCard ? 0.36 : 0.28, update:u => { slab.position.set(so.pos.x, 2.1 * (1 - u) + MAT_Y + 0.14, so.pos.z); slab.rotation.z = (1 - u) * 0.15; }, done:() => { this.scene.remove(slab); res(); } }); });
   },
 
   _loop() {
@@ -1528,16 +1530,7 @@ export const Arena3D = {
     this.camera.position.set(this._camCur.pos[0] + sx, this._camCur.pos[1] + sy, this._camCur.pos[2]);
     this.camera.lookAt(this._camCur.tgt[0], this._camCur.tgt[1], this._camCur.tgt[2]);
     if (Math.abs(this.camera.fov - this._camCur.fov) > 0.05) { this.camera.fov = this._camCur.fov; this.camera.updateProjectionMatrix(); }
-    if (this.overlayScene && this.overlayScene.children.length > 2) {
-      this.renderer.autoClear = false;
-      this.renderer.clear();
-      this.renderer.render(this.scene, this.camera);
-      this.renderer.clearDepth();
-      this.renderer.render(this.overlayScene, this.camera);
-      this.renderer.autoClear = true;
-    } else {
-      this.renderer.render(this.scene, this.camera);
-    }
+    this.renderer.render(this.scene, this.camera);
     this._raf = requestAnimationFrame(() => this._loop());
   }
 };
