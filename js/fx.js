@@ -1,4 +1,4 @@
-import { $, esc, ORB_COL, stCls } from './data.js?v=22';
+import { $, esc, ORB_COL, stCls } from './data.js?v=23';
 
 let _artFn = () => '';
 export const bindArtRenderer = fn => { _artFn = fn; };
@@ -166,7 +166,7 @@ export const FX = {
       position: 'fixed', left: innerWidth / 2 + 'px', top: innerHeight * 0.44 + 'px', width: '120px',
       aspectRatio: '5/7', borderRadius: '10px', background: 'var(--s2)', border: '2px solid var(--gold)',
       overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 18px 40px rgba(0,0,0,.7)'
-    }, `<div class="stripe ${stCls(c)}"></div><div style="padding:5px;font-weight:900;font-size:11px;text-align:center">${esc(c.n)}</div><div style="padding:0 5px;flex:1">${_artFn(c)}</div>`);
+    }, _artFn(c, 1, 'card'));
     d.animate([
       { transform: `translate(calc(-50% + ${sx - innerWidth / 2}px),calc(-50% + ${sy - innerHeight * 0.44}px)) scale(.85)`, opacity: 0.9 },
       { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 1, filter: 'brightness(1.1)', offset: 0.38 },

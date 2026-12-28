@@ -110,20 +110,12 @@ export function mergeCardMap(map) {
 
 export async function loadExternalCards() {
   try {
-    const res = await fetch('./data/cards_G.json?v=22', { cache: 'no-store' });
+    const res = await fetch('./data/cards_G.json?v=23', { cache: 'no-store' });
     if (res.ok) {
       const json = await res.json();
       mergeCardMap(json);
     }
   } catch (_) {}
-  Object.values(DB).forEach(c => {
-    if ((c.cat === 'pokemon' || c.cat === 'energy') && /pokemontcg\.io/i.test(c.artUrl || '')) delete c.artUrl;
-  });
-  if (S.d?.art) {
-    Object.keys(S.d.art).forEach(k => {
-      if (/pokemontcg\.io\/sve\//i.test(S.d.art[k]?.url || '')) delete S.d.art[k];
-    });
-  }
   return DB;
 }
 

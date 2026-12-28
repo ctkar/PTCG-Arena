@@ -1,7 +1,7 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=22';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=22';
-import { Clock, E, bindView } from './engine.js?v=22';
-import { Net } from './net.js?v=22';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=23';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=23';
+import { Clock, E, bindView } from './engine.js?v=23';
+import { Net } from './net.js?v=23';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -12,13 +12,18 @@ export const V = {
     const m = c.n.match(/^(.*?)\s*(ex|GX)$/);
     return `<span class="pk-n"><span>${esc(m ? m[1] : c.n)}</span>${m ? `<i class="ex-i">${m[2]}</i>` : ''}</span>`;
   },
-  art(c, foil = 0) {
+  art(c, foil = 0, mode = 'slot') {
     if (!c) return '';
     const cu = S.d?.art?.[c.id];
     const pokeApi = c.dex ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${c.dex}.png` : '';
-    const url = safeUrl(cu?.url) || safeUrl(c.artUrl) || pokeApi;
+    const scanUrl = safeUrl(cu?.url) || safeUrl(c.artUrl);
+    if (mode === 'detail' && scanUrl && !(cu?.url && cu.crop)) {
+      const fb = this.art(c, foil, 'slot');
+      return `<img class="det-scan" src="${esc(scanUrl)}" referrerpolicy="no-referrer" alt="${esc(c.n)}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"/><div style="display:none">${fb}</div>`;
+    }
+    const url = (mode === 'slot' && c.cat === 'pokemon' && !cu?.url && pokeApi) ? pokeApi : (scanUrl || pokeApi);
     const isScan = /pokemon-card\.com|pokemontcg\.io/i.test(url);
-    const doCrop = cu?.url ? !!cu.crop : isScan;
+    const doCrop = cu?.url ? !!cu.crop : (isScan && c.cat !== 'energy');
     const onErr = pokeApi && url !== pokeApi
       ? `if(!this.dataset.fbk){this.dataset.fbk='1';this.removeAttribute('data-crop');this.src='${pokeApi}';return;}this.style.display='none';this.nextElementSibling.style.display='flex'`
       : `this.style.display='none';this.nextElementSibling.style.display='flex'`;
@@ -71,14 +76,22 @@ export const V = {
   },
   card(c, sub = '', inBat = false) {
     if (!c) return '';
+    const cu = S.d?.art?.[c.id];
+    const scanUrl = safeUrl(cu?.url) || safeUrl(c.artUrl);
     const foot = sub
       ? `<span style="font-size:8px;color:#e9d5ff;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sub)}</span>`
       : c.cat === 'pokemon' ? this.stgBadge(c) : `<span style="font-size:8px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.sub ? SUB[c.sub] : '能量')}</span>`;
     const mu = inBat ? this.matchupArrows(c) : '';
-    return `<div class="stripe ${stCls(c)}"></div><div class="col c-body"><div class="btw c-top"><div class="row c-title">${c.cat === 'pokemon' ? this.stgBadge(c) : ''}${this.fName(c)}${mu}</div>${c.cat === 'energy' ? `<span class="e-tag">${I.hex(8)}能量</span>` : c.hp ? `<span class="mono" style="color:var(--gold);font-weight:900;font-size:8.5px;flex-shrink:0">${c.hp}</span>` : ''}</div>${this.art(c, 1)}<div class="btw c-foot"><span class="badge mono" style="font-size:8px;padding:1px 3px">${c.era}</span>${foot}</div></div>`;
+    const fb = `<div class="stripe ${stCls(c)}"></div><div class="col c-body"><div class="btw c-top"><div class="row c-title">${c.cat === 'pokemon' ? this.stgBadge(c) : ''}${this.fName(c)}${mu}</div>${c.cat === 'energy' ? `<span class="e-tag">${I.hex(8)}能量</span>` : c.hp ? `<span class="mono" style="color:var(--gold);font-weight:900;font-size:8.5px;flex-shrink:0">${c.hp}</span>` : ''}</div>${this.art(c, 1, 'slot')}<div class="btw c-foot"><span class="badge mono" style="font-size:8px;padding:1px 3px">${c.era}</span>${foot}</div></div>`;
+    if (scanUrl && !(cu?.url && cu.crop)) {
+      const ov = mu ? `<div class="card-ov"><span style="background:rgba(9,19,38,.86);border-radius:4px;padding:1px 3px;display:inline-flex;gap:1px">${mu}</span></div>` : '';
+      const subEl = sub ? `<div class="card-sub">${esc(sub)}</div>` : '';
+      return `<div class="card-full ${c.ex ? 'foil' : ''}"><img class="full-scan" src="${esc(scanUrl)}" referrerpolicy="no-referrer" alt="${esc(c.n)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/><div class="card-fb">${fb}</div>${ov}${subEl}</div>`;
+    }
+    return fb;
   },
   cardDetail(id, withEdit = 0, slotKey = '') {
-    const c = DB[id], cu = S.d.art?.[id] || { url: '', crop: 1 };
+    const c = DB[id], cu = S.d.art?.[id] || { url: '', crop: 0 };
     if (!c) return '';
     const isOppSlot = slotKey.startsWith('a-');
     const oppC = E.G ? (isOppSlot ? (E.G.p?.act ? DB[E.G.p.act.id] : null) : (E.G.a?.act ? DB[E.G.a.act.id] : null)) : null;
@@ -88,7 +101,7 @@ export const V = {
     const tlB = m ? E.dmgBonus(m) : 0;
     const oppPrz = E.G ? (isOppSlot ? E.G.p.prz.length : E.G.a.prz.length) : 6;
     const toolBar = m?.tool && DB[m.tool.id] ? `<div style="background:rgba(109,40,217,.3);border:1px solid #c084fc;padding:4px 7px;border-radius:6px;font-size:10px;color:#f3e8ff"><strong>裝備：${esc(DB[m.tool.id].n)}</strong> · ${esc(DB[m.tool.id].desc || '')}</div>` : '';
-    return `<div class="btw"><div class="row" style="gap:4px;min-width:0">${c.cat === 'pokemon' ? this.stgBadge(c) : ''}${this.fName(c)}${mu}</div><div class="row" style="gap:4px;flex-shrink:0">${c.hp ? `<span class="mono" style="color:var(--gold);font-weight:900">HP ${c.hp}</span>` : ''}<span class="badge mono">${c.era}代</span></div></div>${this.art(c, 1)}${toolBar}${c.ab ? `<div style="color:var(--gold);font-size:10.5px;font-weight:700">${esc(c.ab)}</div>` : ''}${(c.atks || []).map(a => {
+    return `<div class="btw"><div class="row" style="gap:4px;min-width:0">${c.cat === 'pokemon' ? this.stgBadge(c) : ''}${this.fName(c)}${mu}</div><div class="row" style="gap:4px;flex-shrink:0">${c.hp ? `<span class="mono" style="color:var(--gold);font-weight:900">HP ${c.hp}</span>` : ''}<span class="badge mono">${c.era}代</span></div></div>${this.art(c, 1, 'detail')}${toolBar}${c.ab ? `<div style="color:var(--gold);font-size:10.5px;font-weight:700">${esc(c.ab)}</div>` : ''}${(c.atks || []).map(a => {
       const psB = a.ps ? (6 - oppPrz) * a.ps : 0;
       const base = a.d + psB + tlB;
       const live = base * wk;
@@ -989,7 +1002,8 @@ export const V = {
     ['a', 'p'].forEach(s => {
       $(`${s}-pg`).innerHTML = Array.from({ length: 6 }, (_, i) => `<div class="cback ${i >= g[s].prz.length ? 'taken' : ''}" data-pz="${s}-${i}"></div>`).join('');
       const top = g[s].dis[g[s].dis.length - 1];
-      $(`pile-${s}`).innerHTML = `<div class="pile-item"><div class="cback deck-3d pile-card" id="dk-p-${s}"><span class="pile-cnt">${g[s].dk.length}</span></div><span style="font-size:9px;color:var(--tx2)">牌庫</span></div><div class="pile-item"><div class="pile-dis" data-a="disView" data-v="${s}">${top ? `<div style="width:100%;padding:2px">${this.art(DB[top.id])}</div>` : '棄牌'}<span class="pile-cnt">${g[s].dis.length}</span></div><span style="font-size:9px;color:var(--tx2)">棄牌</span></div>`;
+      const topScan = top ? (safeUrl(S.d?.art?.[top.id]?.url) || safeUrl(DB[top.id]?.artUrl)) : '';
+      $(`pile-${s}`).innerHTML = `<div class="pile-item"><div class="cback deck-3d pile-card" id="dk-p-${s}"><span class="pile-cnt">${g[s].dk.length}</span></div><span style="font-size:9px;color:var(--tx2)">牌庫</span></div><div class="pile-item"><div class="pile-dis" data-a="disView" data-v="${s}">${top ? (topScan ? `<img class="full-scan" src="${esc(topScan)}" referrerpolicy="no-referrer" alt=""/>` : `<div style="width:100%;padding:2px">${this.art(DB[top.id])}</div>`) : '棄牌'}<span class="pile-cnt">${g[s].dis.length}</span></div><span style="font-size:9px;color:var(--tx2)">棄牌</span></div>`;
     });
     this.patchSlot('a-act', g.a.act, '對手出戰');
     this.patchSlot('p-act', g.p.act, '我方出戰');
@@ -1382,7 +1396,7 @@ export const V = {
   }
 };
 
-bindArtRenderer(c => V.art(c));
+bindArtRenderer((c, foil = 0, mode = 'slot') => mode === 'card' ? V.card(c) : V.art(c, foil, mode));
 bindView(V);
 if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => V.init());
 else V.init();
