@@ -1,7 +1,7 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=21';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=21';
-import { Clock, E, bindView } from './engine.js?v=21';
-import { Net } from './net.js?v=21';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=22';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=22';
+import { Clock, E, bindView } from './engine.js?v=22';
+import { Net } from './net.js?v=22';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -50,13 +50,19 @@ export const V = {
   enTuck(enObjs, toolObj = null) {
     let out = '';
     if (enObjs?.length) {
-      const show = enObjs.slice(0, 3);
-      out += show.map((e, i) => {
-        const t = DB[e.id]?.type || 'colorless';
-        const top = -(9 + i * 5);
-        const pad = 5 + i * 12;
-        return `<span class="en-card en-card-${t}" style="top:${top}px;z-index:${4 - i};padding-left:${pad}px"><svg width="10" height="10" viewBox="0 0 24 24">${ORB_ICO[t] || ORB_ICO.colorless}</svg></span>`;
-      }).join('') + (enObjs.length > 3 ? `<span class="en-tuck-cnt">×${enObjs.length}</span>` : '');
+      const types = enObjs.map(e => DB[e.id]?.type || 'colorless');
+      const rims = Math.min(enObjs.length - 1, 3);
+      for (let i = rims; i >= 1; i--) {
+        const rt = types[Math.min(i, types.length - 1)];
+        out += `<span class="en-card en-rim en-card-${rt}" style="top:${-(18 + i * 3)}px;z-index:${4 - i}"></span>`;
+      }
+      const frontT = types[0];
+      const showOrbs = types.length <= 5
+        ? types.map(t => orb(t, 14)).join('')
+        : Object.entries(types.reduce((m, t) => ((m[t] = (m[t] || 0) + 1), m), {}))
+            .map(([t, n]) => `${orb(t, 13)}<span style="font:900 9px var(--mono);color:#fff;text-shadow:0 1px 2px #000">${n}</span>`).join('');
+      const cntTag = types.length > 1 ? `<span class="en-tuck-cnt">×${types.length}</span>` : '';
+      out += `<span class="en-card en-card-${frontT}" style="top:-18px;z-index:5"><span class="en-orbs">${showOrbs}</span>${cntTag}</span>`;
     }
     if (toolObj && DB[toolObj.id]) {
       out += `<span class="tool-card" title="${esc(DB[toolObj.id].n)}">${esc(DB[toolObj.id].n)}</span>`;
@@ -182,8 +188,8 @@ export const V = {
   },
   syncAuthUI() {
     const tag = $('lg-mode-tag'), btnTxt = $('lg-btn-txt'), adm = $('b-admin');
-    if (tag) tag.textContent = Net.online ? 'Firebase 雲端同步已連線' : '離線本機模式 (localStorage)';
-    if (btnTxt) btnTxt.textContent = Net.online ? '使用 Google 帳號登入' : '使用 Google 帳號登入 (離線版)';
+    if (tag) tag.textContent = Net.online ? '雲端已連線' : '離線模式';
+    if (btnTxt) btnTxt.textContent = Net.online ? '使用 Google 帳號登入' : '使用 Google 帳號登入 (離線)';
     if (adm) adm.style.display = Net.isAdmin() ? 'inline-flex' : 'none';
   },
   cleanDrag() {
@@ -287,7 +293,7 @@ export const V = {
       else if (this.swapMode?.kind === 'switch') actBtn += `<button class="btn btn-p" style="width:100%" data-a="popSwap" data-v="${bi}">與戰鬥寶可夢交替</button>`;
       else if (this.swapMode?.kind === 'retreat' || E.canRetreatNow()) actBtn += `<button class="btn" style="width:100%" data-a="popSwap" data-v="${bi}">撤退換上此寶可夢</button>`;
     }
-    p.innerHTML = `<div class="stripe ${stCls(DB[id])}" style="border-radius:6px 6px 0 0;margin:-4px 0 2px"></div><div class="btw" style="margin-bottom:-2px"><span style="font-size:9.5px;color:var(--tx3)">點空白處或 Esc 關閉</span><button class="btn" style="min-height:20px;padding:0 6px;font-size:10px" data-a="closePop">✕</button></div>${this.cardDetail(id, 1, slotKey)}${actBtn}`;
+    p.innerHTML = `<div class="stripe ${stCls(DB[id])}" style="border-radius:6px 6px 0 0;margin:-4px 0 2px"></div><div class="row" style="justify-content:flex-end;margin:-2px 0 -4px"><button class="btn" style="min-height:20px;padding:0 6px;font-size:10px" data-a="closePop">✕</button></div>${this.cardDetail(id, 1, slotKey)}${actBtn}`;
     p.classList.add('open');
   },
   closePop() {
@@ -471,7 +477,7 @@ export const V = {
 
     this.modal(`
       <strong>雙人 4 位房號對戰</strong>
-      <div style="font-size:11px;color:var(--tx2)">Firebase Firestore 雙人即時同步房間</div>
+      <div style="font-size:11px;color:var(--tx2)">建立或輸入 4 位房號與朋友對戰</div>
       <button class="btn btn-p" id="rm-create" style="min-height:38px">建立房間</button>
       <div class="row">
         <input id="rm-in" maxlength="4" inputmode="numeric" class="mono" style="flex:1;text-align:center;font-size:15px" placeholder="輸入朋友 4 位房號"/>
@@ -928,7 +934,7 @@ export const V = {
       if (!ov) { ov = document.createElement('div'); ov.className = 'sp-ov'; el.appendChild(ov); }
       ov.innerHTML = val > 0
         ? `<span class="sp-pill ${val >= cap ? 'sp-ko' : ''}">-${val}${val >= cap ? ' 氣絕' : ''}</span><button type="button" class="sp-sub" data-a="spSub" data-v="${bi}">−10</button>`
-        : (canAdd ? `<span class="badge b-warn">+10</span>` : '<span></span>');
+        : '';
     } else {
       if (ov) ov.remove();
       el.classList.toggle('bd-pick', Boolean(bs?.kind === 'pick' && bs.keys.has(k)));
