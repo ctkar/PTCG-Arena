@@ -1,8 +1,8 @@
-import { $, DB, S, getTag } from './data.js?v=56';
-import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=56';
-import { Arena3D } from './arena3d.js?v=56';
-import { FX } from './fx.js?v=56';
-import { Net } from './net.js?v=56';
+import { $, DB, S, getTag } from './data.js?v=57';
+import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=57';
+import { Arena3D } from './arena3d.js?v=57';
+import { FX } from './fx.js?v=57';
+import { Net } from './net.js?v=57';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -435,6 +435,7 @@ export const E = {
     if (seedChanged) {
       this.clearLeaveTimer(); V.swapMode = null; V.closeM();
       this._promptedCallSeed = this._flippedSeed = this._announcedFirstSeed = this._dealtSeed = null;
+      this._recordedOverKey = null;
     }
     const isHost = this._pvpRole === 'host', oppRole = isHost ? 'guest' : 'host', myTurn = st.turn === this._pvpRole;
     const ph = st.ph === 'setup' || st.ph === 'over' ? st.ph : (myTurn ? 'main' : 'opp');
@@ -520,7 +521,7 @@ export const E = {
         V.toast(st.firstTurn === this._pvpRole ? '對手選擇後攻 · 由你先攻' : '對手選擇先攻 · 由你後攻');
       }
     }
-    if (st.ph === 'over' && st.winner) this._showFinishModal(st.winner === this._pvpRole, st.endReason || '對戰結束', true);
+    if (st.ph === 'over' && st.winner) { Clock.clear(); this._recordResult(st.winner === this._pvpRole); this._showFinishModal(st.winner === this._pvpRole, st.endReason || '對戰結束', true); }
   },
   _openPvpCoinStep() {
     const g = this.G;
@@ -1254,6 +1255,18 @@ export const E = {
     V.modal(`<div style="text-align:center"><h2 style="font-size:21px;color:${ok ? 'var(--gold)' : '#fda4af'}">${ok ? '對戰勝利' : '對戰落敗'}</h2><div style="font-size:12px;color:var(--tx2);margin-top:3px">${esc(rs)}</div></div><div class="col" style="background:var(--s2);padding:9px;border-radius:8px;font-size:12px"><div class="btw"><span>回合 / 累計傷害</span><strong class="mono">${this.G.t} 回 / ${this.G.dmg} 傷</strong></div><div class="btw"><span>總勝率</span><strong class="mono">${S.wr(S.d.w, S.d.l)} · ${S.d.w}勝${S.d.l}負</strong></div><div class="btw"><span>${esc(this.G.pd?.n || '')}</span><strong class="mono" style="color:#6ee7b7">${dk ? S.wr(dk.w || 0, dk.l || 0) : '0%'}</strong></div></div><div id="rm-invite" style="display:none"></div><div class="g2"><button class="btn btn-p" id="btn-rematch" data-a="${isPvp ? 'rematchPvp' : 'rematch'}">再嚟一鋪</button><button class="btn" data-a="toLobby">離開回大廳</button></div><div id="rm-wait" style="text-align:center;font-size:11px;color:var(--tx3)"></div>`, 1);
     if (isPvp) this.syncRematchUI(Net._roomData);
   },
+  _recordResult(ok) {
+    if (!this.G) return;
+    const key = this.G.mode === 'pvp' ? ('pvp_' + this.G.seed) : null;
+    if (key && this._recordedOverKey === key) return;
+    if (key) this._recordedOverKey = key;
+    const dk = S.d.decks.find(x => x.id === this.G.pd?.id);
+    if (ok) { S.d.w++; if (dk) dk.w = (dk.w || 0) + 1; } else { S.d.l++; if (dk) dk.l = (dk.l || 0) + 1; }
+    S.d.hist.unshift({ w: ok, dk: this.G.pd?.n || '牌組', t: this.G.t || 0, d: this.G.dmg || 0 });
+    if (S.d.hist.length > 12) S.d.hist.pop();
+    S.save();
+    if (typeof this.onProfileDirty === 'function') this.onProfileDirty();
+  },
   finish(w, rs) {
     Clock.clear(); V.cleanDrag(); this.G.ph = 'over'; this.setBusy(false);
     const ok = w === 'p', dk = S.d.decks.find(x => x.id === this.G.pd.id);
@@ -1264,11 +1277,7 @@ export const E = {
       this.G.endReason = rs;
       this.syncPvpState();
     }
-    if (ok) { S.d.w++; if (dk) dk.w = (dk.w || 0) + 1; } else { S.d.l++; if (dk) dk.l = (dk.l || 0) + 1; }
-    S.d.hist.unshift({ w: ok, dk: this.G.pd.n, t: this.G.t, d: this.G.dmg });
-    if (S.d.hist.length > 12) S.d.hist.pop();
-    S.save();
-    if (typeof this.onProfileDirty === 'function') this.onProfileDirty();
+    this._recordResult(ok);
     V.render();
     this._showFinishModal(ok, rs, isPvp);
   },
