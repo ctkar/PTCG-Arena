@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=36';
-import { Arena3D } from './arena3d.js?v=36';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=36';
-import { Clock, E, bindView } from './engine.js?v=36';
-import { Net } from './net.js?v=36';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=37';
+import { Arena3D } from './arena3d.js?v=37';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=37';
+import { Clock, E, bindView } from './engine.js?v=37';
+import { Net } from './net.js?v=37';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -93,7 +93,7 @@ export const V = {
     const mu = E.G ? this.matchupArrows(c, oppC) : '';
     const m = slotKey && E.G ? E.byKey(slotKey) : null;
     const wk = oppC && oppC.weak === c.type ? 2 : 1;
-    const tlB = m ? E.dmgBonus(m) : 0;
+    const tlB = m ? E.dmgBonus(m) + E.elecBonus(isOppSlot ? 'a' : 'p', m) : 0;
     const oppPrz = E.G ? (isOppSlot ? E.G.p.prz.length : E.G.a.prz.length) : 6;
     const toolBar = m?.tool && DB[m.tool.id] ? `<div style="background:rgba(109,40,217,.3);border:1px solid #c084fc;padding:4px 7px;border-radius:6px;font-size:10px;color:#f3e8ff"><strong>裝備：${esc(DB[m.tool.id].n)}</strong> · ${esc(DB[m.tool.id].desc || '')}</div>` : '';
     return `<div class="btw"><div class="row" style="gap:4px;min-width:0">${c.cat === 'pokemon' ? this.stgBadge(c) : ''}${this.fName(c)}${mu}</div><div class="row" style="gap:4px;flex-shrink:0">${c.hp ? `<span class="mono" style="color:var(--gold);font-weight:900">HP ${c.hp}</span>` : ''}<span class="badge mono">${c.era}代</span></div></div>${this.art(c, 1, 'detail')}${toolBar}${c.ab ? `<div style="color:var(--gold);font-size:10.5px;font-weight:700">${esc(c.ab)}</div>` : ''}${(c.atks || []).map(a => {
@@ -118,12 +118,22 @@ export const V = {
     }, slotIdx, total);
   },
   flyNewHand(count, fromEl, prize) {
-    if (window.__A3D__?.active && window.__A3D__?.ready) { window.__A3D__.fxDraw(count, 'p'); return; }
+    if (window.__A3D__?.active && window.__A3D__?.ready && E.G?.p?.hand?.length) {
+      const added = E.G.p.hand.slice(-count);
+      added.forEach(o => { this._flying.add(o.u); const el = $('p-hand')?.querySelector(`[data-u="${o.u}"]`); if (el) el.style.visibility = 'hidden'; });
+      window.__A3D__.fxDraw(count, 'p', added, u => { this._flying.delete(u); const live = $('p-hand')?.querySelector(`[data-u="${u}"]`); if (live) live.style.visibility = ''; });
+      return;
+    }
     const ch = $('p-hand').children;
     for (let i = 0; i < count; i++) this._launchFly(fromEl, ch[ch.length - count + i], prize, i * 85, i, count);
   },
   flyPrize(pzIdxs) {
-    if (window.__A3D__?.active && window.__A3D__?.ready) { window.__A3D__.fxPrize(pzIdxs, 'p'); return; }
+    if (window.__A3D__?.active && window.__A3D__?.ready && E.G?.p?.hand?.length) {
+      const added = E.G.p.hand.slice(-pzIdxs.length);
+      added.forEach(o => { this._flying.add(o.u); const el = $('p-hand')?.querySelector(`[data-u="${o.u}"]`); if (el) el.style.visibility = 'hidden'; });
+      window.__A3D__.fxPrize(pzIdxs, 'p', added, u => { this._flying.delete(u); const live = $('p-hand')?.querySelector(`[data-u="${u}"]`); if (live) live.style.visibility = ''; });
+      return;
+    }
     const ch = $('p-hand').children;
     pzIdxs.forEach((pz, i) => this._launchFly(this.prizeEl('p', pz), ch[ch.length - pzIdxs.length + i], 1, i * 95, i, pzIdxs.length));
   },
@@ -754,6 +764,7 @@ export const V = {
         },
         closePop: () => this.closePop(),
         bsCancel: () => { if (this.boardSel?.cancel) this.cancelBoardSel(); },
+        bsReset: () => { if (this.boardSel?.kind === 'spread') { this.boardSel.al.fill(0); this.render(); } },
         bsOk: () => {
           const bs = this.boardSel;
           if (bs?.kind === 'spread' && bs.rem() === 0) {
@@ -793,7 +804,7 @@ export const V = {
           const m = E.byKey(v);
           if (!m) return;
           const now = Date.now();
-          if (this._lastSlotTap && this._lastSlotTap.k === v && now - this._lastSlotTap.at < 360) {
+          if (this._lastSlotTap && this._lastSlotTap.k === v && now - this._lastSlotTap.at < 460) {
             this._lastSlotTap = null;
             if (E.canUseAbility(v)) { this.closePop(); E.useAbility(v); return; }
           }
@@ -809,7 +820,7 @@ export const V = {
           this.modal(`<div class="btw m-drag"><strong>${v === 'p' ? '我方' : '對手'}棄牌堆 · ${ls.length} 張</strong><div class="row">${inBat ? `<button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">收起看全場</button>` : ''}<button class="btn" style="min-height:28px;padding:2px 9px;font-size:11px" data-a="closeM">關閉</button></div></div><div class="m-body-hide">${ls.length ? `<div class="m-cards">${ls.map(o => `<div class="m-card-btn" style="cursor:default">${this.card(DB[o.id])}</div>`).join('')}</div>` : `<div style="color:var(--tx2);font-size:11px;padding:12px 0;text-align:center">棄牌堆目前為空</div>`}</div>`, 0, { midSheet: inBat, tag: 'dis-' + v });
         },
         end: () => {
-          if (!E.G || E.G.ph !== 'main' || E.busy) return;
+          if (!E.G || E.G.ph !== 'main' || E.busy || E.G.pendingPromote) return;
           if (E.canAtkNow()) return this.modal(`<strong>確定結束回合？</strong><div style="font-size:11.5px;color:#fde68a">我方戰鬥寶可夢目前仍可使用招式攻擊</div><div class="g2"><button class="btn btn-warn" data-a="endForce">仍要結束</button><button class="btn btn-p" data-a="closeM">返回出招</button></div>`);
           E.endCheck('p');
         },
@@ -1090,7 +1101,7 @@ export const V = {
 
     $('mh-t').textContent = `第${g.t}回`; $('mh-pr').textContent = `${g.p.prz.length}:${g.a.prz.length}`; $('mh-dk').textContent = g.p.dk.length;
     if ($('mh-ah')) $('mh-ah').textContent = `敵手 ${g.a.hand.length}`;
-    $('btn-end').disabled = $('mh-end').disabled = g.ph !== 'main' || E.busy || isMyPromo;
+    $('btn-end').disabled = $('mh-end').disabled = g.ph !== 'main' || E.busy || Boolean(g.pendingPromote);
     $('r-q').innerHTML = [['能', g.q.en], ['支', g.q.sup], ['場', g.q.sta], ['撤', g.q.ret]].map(([n, u]) => `<div class="rcell ${u ? 'used' : ''}"><span>${n}</span><strong class="mono">${u}/1</strong></div>`).join('');
 
     $('p-hand').innerHTML = g.p.hand.map((o, i) => {
@@ -1107,7 +1118,7 @@ export const V = {
       const bs = this.boardSel;
       if (bs.kind === 'spread') {
         const rem = bs.rem();
-        ad.innerHTML = `<div class="col" style="gap:5px;text-align:center"><strong style="color:var(--gold);font-size:11px">點擊對手備戰格分配傷害</strong><span class="badge b-warn mono" style="align-self:center;font-size:11px">剩餘 ${rem} 點</span><button class="btn btn-p" style="min-height:34px;width:100%" data-a="bsOk" ${rem ? 'disabled' : ''}>確認發動招式</button>${bs.cancel ? '<button class="btn" style="min-height:26px;width:100%" data-a="bsCancel">取消</button>' : ''}</div>`;
+        ad.innerHTML = `<div class="col" style="gap:5px;text-align:center"><strong style="color:var(--gold);font-size:11px">點擊對手備戰格分配傷害（右鍵 -10）</strong><span class="badge b-warn mono" style="align-self:center;font-size:11px">剩餘 ${rem} 點</span><button class="btn btn-p" style="min-height:34px;width:100%" data-a="bsOk" ${rem ? 'disabled' : ''}>確認發動招式</button><button class="btn" style="min-height:26px;width:100%" data-a="bsReset">重設分傷</button>${bs.cancel ? '<button class="btn" style="min-height:26px;width:100%" data-a="bsCancel">取消</button>' : ''}</div>`;
       } else {
         ad.innerHTML = `<div class="col" style="gap:5px;text-align:center"><strong style="color:#7dd3fc;font-size:10.5px">${esc(bs.title)}</strong>${bs.cancel ? '<button class="btn" style="min-height:30px;width:100%" data-a="bsCancel">取消選擇</button>' : ''}</div>`;
       }
@@ -1129,7 +1140,7 @@ export const V = {
       const atksHtml = (ac.atks || []).map((a, i) => {
         const psB = a.ps ? (6 - g.a.prz.length) * a.ps : 0;
         const enB = a.perE ? act.en.length * a.perE : 0;
-        const tlB = E.dmgBonus(act);
+        const tlB = E.dmgBonus(act) + E.elecBonus('p', act);
         const wk = defC && defC.weak === ac.type ? 2 : 1;
         const base = a.d + psB + enB + tlB;
         const live = base * wk;

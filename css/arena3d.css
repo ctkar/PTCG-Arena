@@ -1,13 +1,9 @@
-/* PTCG Arena v35 — Flagship 3D Stage UI (Zero backdrop-filter for low heat) */
+/* PTCG Arena v37 — Clean PBR 3D Stage UI (Zero Dashed Arc, Zero Blur) */
 body.ar3d-on #v-battle{position:relative;overflow:hidden;background:#040917}
 body.ar3d-on #ar-root{position:relative;width:100%;height:100%;overflow:hidden;background:#040917!important}
 #ar-3d-host{position:fixed;inset:0;z-index:1;background:#040917;display:none}
 body.ar3d-on #ar-3d-host{display:block}
 #ar-3d-host canvas{width:100%;height:100%;display:block;touch-action:none}
-#ar-drag-svg{position:fixed;inset:0;width:100%;height:100%;z-index:460;pointer-events:none;display:none}
-body.ar3d-on #ar-drag-svg{display:block}
-
-/* Keep hidden DOM slot nodes alive for engine/view bindings without flat 2D layout */
 body.ar3d-on #v-battle .arena-grid{position:fixed;inset:0;z-index:20;display:block;padding:0;pointer-events:none;background:transparent}
 body.ar3d-on #v-battle .playmat{position:fixed;inset:0;border:0;border-radius:0;padding:0;background:transparent!important;box-shadow:none!important;pointer-events:none;display:block}
 body.ar3d-on #v-battle .prize-rail,
@@ -18,13 +14,17 @@ body.ar3d-on #v-battle #cast-zone,
 body.ar3d-on #v-battle .mat-bg,
 body.ar3d-on #v-battle #mid-l,
 body.ar3d-on #v-battle #mid-ra,
-body.ar3d-on #v-battle #mid-rp{display:none!important}
+body.ar3d-on #v-battle #mid-rp,
+body.ar3d-on #ar-drag-svg,
+body.ar3d-on #ar3d,
+body.ar3d-on #ar-fps,
+body.ar3d-on [data-cam-btn],
+body.ar3d-on .a3d-legacy-hide{display:none!important}
 body.ar3d-on #v-battle #r-aben,
 body.ar3d-on #v-battle #r-pben,
 body.ar3d-on #v-battle #s-aact,
 body.ar3d-on #v-battle #s-pact{position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 
-/* Floating HUD Pills */
 #a3d-hud,#a3d-lens,#a3d-drawer-mask{display:none}
 body.ar3d-on #a3d-hud{display:block;position:fixed;inset:0;z-index:40;pointer-events:none}
 .a3d-top-l,.a3d-top-r{position:fixed;top:max(8px,env(safe-area-inset-top));display:flex;align-items:center;gap:5px;pointer-events:auto;flex-wrap:wrap}
@@ -32,7 +32,7 @@ body.ar3d-on #a3d-hud{display:block;position:fixed;inset:0;z-index:40;pointer-ev
 .a3d-top-r{right:max(10px,env(safe-area-inset-right))}
 .a3d-pill{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 9px;border-radius:99px;font:800 10.5px/1 var(--sans);color:#e2e8f0;background:rgba(8,16,36,.88);border:1px solid rgba(148,163,184,.36);box-shadow:0 4px 12px rgba(0,0,0,.45)}
 .a3d-pill.cyan{border-color:#38bdf8;color:#e0f2fe;background:rgba(7,28,58,.9)}
-.a3d-pill.red{border-color:#f87171;color:#fee2e2;background:rgba(76,12,24,.92)}
+.a3d-pill.red{border-color:#f87171;color:#fee2e2;background:rgba(127,29,29,.95)}
 .a3d-pill.ok{border-color:#34d399;color:#d1fae5;background:rgba(6,58,44,.9)}
 .a3d-pill.gold{border-color:rgba(250,204,21,.75);color:#fef08a}
 .a3d-tm-bar{width:38px;height:4px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;display:inline-block}
@@ -45,39 +45,33 @@ body.ar3d-on #a3d-hud{display:block;position:fixed;inset:0;z-index:40;pointer-ev
 .a3d-btn.ico{min-height:28px;padding:3px 10px;background:rgba(8,16,36,.9);border:1px solid rgba(148,163,184,.42);color:#e2e8f0}
 .a3d-btn.ico:hover{border-color:#facc15;color:#fef08a}
 
-/* Primary End-Turn / Confirm Button */
 .a3d-primary-wrap{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:206px;pointer-events:auto;z-index:45}
-.a3d-end-btn{width:100%;min-height:38px;border-radius:10px;font:900 13px var(--sans);letter-spacing:.04em;color:#091326;background:linear-gradient(135deg,#fde047,#eab308);border:1.5px solid #fef08a;box-shadow:0 6px 20px rgba(0,0,0,.6),0 0 18px rgba(250,204,21,.28)}
-.a3d-end-btn.ok{background:linear-gradient(135deg,#34d399,#059669);color:#fff;border-color:#a7f3d0;box-shadow:0 6px 20px rgba(0,0,0,.6),0 0 18px rgba(16,185,129,.4)}
-.a3d-end-btn:disabled{opacity:.42;filter:grayscale(.45)}
+.a3d-end-btn{width:100%;min-height:38px;border-radius:10px;font:900 13px var(--sans);letter-spacing:.04em;color:#091326;background:linear-gradient(135deg,#fde047,#eab308);border:1.5px solid #fef08a;box-shadow:0 6px 20px rgba(0,0,0,.6)}
+.a3d-end-btn.ok{background:linear-gradient(135deg,#34d399,#059669);color:#fff;border-color:#a7f3d0}
+.a3d-end-btn:disabled{opacity:.38;filter:grayscale(.6)}
 
-/* Floating Action Panel Above Primary Button */
 body.ar3d-on #v-battle #act-dock{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 44px);width:206px;max-height:52vh;background:rgba(8,18,40,.92);border:1.5px solid rgba(250,204,21,.45);border-radius:12px;padding:7px;box-shadow:0 12px 30px rgba(0,0,0,.72);pointer-events:auto;overflow-y:auto;z-index:42}
 
-/* Bottom-Center Curved Fanned DOM Hand with Cursor-Tracking Holo Sheen */
 body.ar3d-on #v-battle #hand-dock{position:fixed;left:50%;bottom:max(4px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(70vw,780px);height:auto;background:transparent;border:0;padding:0;overflow:visible;pointer-events:none;z-index:44;justify-content:center}
-body.ar3d-on #v-battle #p-hand{display:flex;justify-content:center;align-items:flex-end;gap:0;overflow:visible;padding:30px 14px 6px;pointer-events:none;width:100%}
-body.ar3d-on #v-battle #p-hand .hcard{position:relative;height:clamp(94px,16.8vh,138px);margin-left:var(--f-ov,0px);transform-origin:50% 100%;transform:translateY(var(--fy,0px)) rotate(var(--fa,0deg));z-index:var(--fz,10);pointer-events:auto;box-shadow:0 10px 22px rgba(0,0,0,.72);border-width:2px;transition:transform .16s var(--ease),box-shadow .16s,border-color .14s;flex-shrink:0}
-body.ar3d-on #v-battle #p-hand .hcard::before{content:'';position:absolute;inset:0;z-index:8;pointer-events:none;opacity:0;border-radius:6px;mix-blend-mode:screen;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.55) 0%,rgba(56,189,248,.22) 32%,transparent 64%);transition:opacity .16s}
-body.ar3d-on #v-battle #p-hand .hcard:hover{transform:translateY(-28px) scale(1.22) rotate(0deg);z-index:90;border-color:#fef08a;box-shadow:0 18px 34px rgba(0,0,0,.85),0 0 22px rgba(250,204,21,.55)}
+body.ar3d-on #v-battle #p-hand{display:flex;justify-content:center;align-items:flex-end;gap:0;overflow:visible;padding:28px 14px 6px;pointer-events:none;width:100%}
+body.ar3d-on #v-battle #p-hand .hcard{position:relative;height:clamp(94px,16.5vh,136px);margin-left:var(--f-ov,0px);transform-origin:50% 100%;transform:translateY(var(--fy,0px)) rotate(var(--fa,0deg));z-index:var(--fz,10);pointer-events:auto;box-shadow:0 10px 22px rgba(0,0,0,.72);border-width:2px;transition:transform .16s var(--ease),box-shadow .16s,border-color .14s;flex-shrink:0}
+body.ar3d-on #v-battle #p-hand .hcard::before{content:'';position:absolute;inset:0;z-index:8;pointer-events:none;opacity:0;border-radius:6px;mix-blend-mode:screen;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.52) 0%,rgba(56,189,248,.2) 32%,transparent 64%);transition:opacity .16s}
+body.ar3d-on #v-battle #p-hand .hcard:hover{transform:translateY(-26px) scale(1.2) rotate(0deg);z-index:90;border-color:#fef08a;box-shadow:0 18px 34px rgba(0,0,0,.85),0 0 20px rgba(250,204,21,.55)}
 body.ar3d-on #v-battle #p-hand .hcard:hover::before{opacity:1}
 
-/* Desktop Floating Card Inspector Lens */
 body.ar3d-on #a3d-lens{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:222px;max-height:76vh;overflow-y:auto;background:rgba(7,16,36,.96);border:1.5px solid var(--gold);border-radius:12px;padding:9px;box-shadow:0 18px 42px rgba(0,0,0,.85);z-index:120;flex-direction:column;gap:6px;pointer-events:none}
 body.ar3d-on #a3d-lens.open{display:flex}
 
-/* Slide-In Tactical Drawer (reuses existing .right-rail!) */
 #a3d-drawer-mask{position:fixed;inset:0;background:rgba(4,9,23,.56);z-index:129}
 body.ar3d-on.ar3d-drawer-open #a3d-drawer-mask{display:block}
 body.ar3d-on #v-battle .right-rail{position:fixed;top:0;right:0;bottom:0;width:248px;max-width:82vw;z-index:130;border-radius:12px 0 0 12px;border-left:1.5px solid var(--gold);padding:10px;background:rgba(7,16,36,.96);transform:translateX(108%);transition:transform .22s var(--ease);pointer-events:auto;box-shadow:-12px 0 32px rgba(0,0,0,.7)}
 body.ar3d-on.ar3d-drawer-open #v-battle .right-rail{transform:translateX(0)}
 body.ar3d-on .d-ghost{border-color:#fde047;box-shadow:0 20px 44px rgba(0,0,0,.85),0 0 22px rgba(250,204,21,.65)}
 
-/* Compact Landscape Mobile */
 @media(max-height:520px){
   body.ar3d-on #v-battle #hand-dock{width:min(66vw,540px)}
-  body.ar3d-on #v-battle #p-hand{padding:22px 8px 4px}
-  body.ar3d-on #v-battle #p-hand .hcard{height:clamp(68px,24vh,96px)}
+  body.ar3d-on #v-battle #p-hand{padding:20px 8px 4px}
+  body.ar3d-on #v-battle #p-hand .hcard{height:clamp(68px,24vh,94px)}
   body.ar3d-on #v-battle #act-dock{width:176px;max-height:48vh;padding:5px;bottom:44px}
   body.ar3d-on .a3d-primary-wrap{width:176px}
   body.ar3d-on .a3d-end-btn{min-height:30px;font-size:11px}
@@ -87,7 +81,6 @@ body.ar3d-on .d-ghost{border-color:#fde047;box-shadow:0 20px 44px rgba(0,0,0,.85
 }
 @media(max-width:950px) and (orientation:portrait){
   body.ar3d-on #ar-3d-host,
-  body.ar3d-on #ar-drag-svg,
   body.ar3d-on #a3d-hud,
   body.ar3d-on #v-battle .arena-grid,
   body.ar3d-on #v-battle .playmat,
@@ -98,4 +91,3 @@ body.ar3d-on .d-ghost{border-color:#fde047;box-shadow:0 20px 44px rgba(0,0,0,.85
   body.ar3d-on #a3d-lens,
   body.ar3d-on #a3d-drawer-mask{position:absolute}
 }
-body.ar3d-on #ar3d,body.ar3d-on #ar-fps,body.ar3d-on [data-cam-btn],body.ar3d-on .a3d-legacy-hide{display:none!important}

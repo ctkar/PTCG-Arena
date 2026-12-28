@@ -1,7 +1,7 @@
-import { $, DB, S, getTag } from './data.js?v=36';
-import { Arena3D } from './arena3d.js?v=36';
-import { FX } from './fx.js?v=36';
-import { Net } from './net.js?v=36';
+import { $, DB, S, getTag } from './data.js?v=37';
+import { Arena3D } from './arena3d.js?v=37';
+import { FX } from './fx.js?v=37';
+import { Net } from './net.js?v=37';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -27,7 +27,7 @@ export const E = {
     if (this.busy) {
       const guard = () => {
         const m = $('modal');
-        if ((m?.classList.contains('open') && m.dataset.lk === '1') || V?.boardSel) {
+        if ((m?.classList.contains('open') && m.dataset.lk === '1') || V?.boardSel || (this.G?.mode === 'pvp' && this.G.pendingPromote && this.G.pendingPromote !== this._pvpRole)) {
           this._busyTimer = setTimeout(guard, 2000);
           return;
         }
@@ -75,6 +75,11 @@ export const E = {
   dmgBonus: att => {
     const tool = att?.tool ? DB[att.tool.id] : null;
     return tool ? Number(getTag(tool, 'dmg_bonus') || (tool.id === 'belt' ? 30 : 0)) : 0;
+  },
+  elecBonus(s, att) {
+    const c = att && DB[att.id];
+    if (!c || c.st !== 0 || c.type !== 'lightning' || c.id === 'zapdos') return 0;
+    return this.mons(s).filter(x => x.m.id === 'zapdos').length * 10;
   },
   mons(s) {
     const o = [];
@@ -175,7 +180,6 @@ export const E = {
   },
   retCost(m) {
     if (!m) return 0;
-    if (m.id === 'zapdos' && this.enTypes(m).includes('lightning')) return 0;
     return DB[m.id]?.ret ?? 0;
   },
   whyNoRetreat() {
@@ -428,6 +432,7 @@ export const E = {
       this.exitBattleToLobby();
       return;
     }
+    const prevOppPrz = this.G?.a?.prz?.length || 0;
     const seedChanged = !this.G || this.G.seed !== st.seed;
     if (!seedChanged && this.G.mode === 'pvp' && (st.rev || 0) <= (this.G.rev || 0)) return;
     if (seedChanged) {
@@ -454,6 +459,8 @@ export const E = {
     this.setBusy(ph === 'opp' && st.pendingPromote !== this._pvpRole);
     if (!V.slotEl('p-act')) V.mountArena();
     V.render();
+    if (seedChanged && st.ph === 'setup' && this.G.p.hand.length) setTimeout(() => { V.flyNewHand(this.G.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(this.G.a.hand.length, 'a'); }, 480);
+    if (!seedChanged && prevOppPrz === 0 && this.G.a.prz.length > 0) window.__A3D__?.fxDealPrizes?.('a');
     if (st.coinEvt?.id && st.coinEvt.id !== this._lastCoinEvtId) {
       const skipInit = !this._lastCoinEvtId && this._justEnteredPvp;
       this._lastCoinEvtId = st.coinEvt.id;
@@ -558,7 +565,7 @@ export const E = {
     const mTo = get(toKey);
     set(toKey, mFrom); set(fromKey, mTo || null);
     V.render();
-    FX.crossSlide(V.slotEl(toKey), mTo ? V.slotEl(fromKey) : null, rB, dropRect || rA, dropRect ? 130 : 270);
+    FX.crossSlide(V.slotEl(toKey), mTo ? V.slotEl(fromKey) : null, rB, dropRect || rA, dropRect ? 130 : 270, fromKey);
     this.syncPvpState();
   },
   returnSetupToHand(fromKey) {
@@ -588,7 +595,7 @@ export const E = {
       g.pendingPromote = null;
       this.setBusy(false);
       V.render();
-      FX.crossSlide(V.slotEl('p-act'), null, null, rB, dur);
+      FX.crossSlide(V.slotEl('p-act'), null, null, rB, dur, slotKey);
       if (this._promoWait) { const fn = this._promoWait; this._promoWait = null; fn(); }
       return;
     }
@@ -597,13 +604,13 @@ export const E = {
       g.pendingPromote = oppRole;
       this.setBusy(true);
       V.render();
-      FX.crossSlide(V.slotEl('p-act'), null, null, rB, dur);
+      FX.crossSlide(V.slotEl('p-act'), null, null, rB, dur, slotKey);
       this.syncPvpState();
       return;
     }
     g.pendingPromote = null;
     V.render();
-    FX.crossSlide(V.slotEl('p-act'), null, null, rB, dur);
+    FX.crossSlide(V.slotEl('p-act'), null, null, rB, dur, slotKey);
     if (g.pendingNextTurn) {
       const nt = g.pendingNextTurn;
       g.pendingNextTurn = null;
@@ -679,6 +686,7 @@ export const E = {
       if (!this.G.firstChosen) return V.toast('請先完成擲幣並選擇先後攻');
       if (!this.G.p.prz.length) {
         for (let i = 0; i < 6 && this.G.p.dk.length; i++) this.G.p.prz.push(this.G.p.dk.shift());
+        window.__A3D__?.fxDealPrizes?.('p');
       }
       if (this.G.a.act && this.G.a.prz.length) this.nextTurn(this.G.f);
       else { this.log('已完成擺陣，等待對手確認', 'p'); V.render(); this.syncPvpState(); }
@@ -688,6 +696,7 @@ export const E = {
       if (this.G.p.dk.length) this.G.p.prz.push(this.G.p.dk.shift());
       if (this.G.a.dk.length) this.G.a.prz.push(this.G.a.dk.shift());
     }
+    window.__A3D__?.fxDealPrizes?.('p'); window.__A3D__?.fxDealPrizes?.('a');
     this.nextTurn(this.G.f);
   },
   nextTurn(s) {
@@ -983,7 +992,7 @@ export const E = {
       if (s === 'p') { this.bonus(); if (!remote) this.emit('attack', { ai }); }
 
       const enB = atk.perE ? att.en.length * atk.perE : 0;
-      let dmg = atk.d + enB + this.dmgBonus(att) + (atk.ps ? (6 - this.G[opp].prz.length) * atk.ps : 0);
+      let dmg = atk.d + enB + this.dmgBonus(att) + this.elecBonus(s, att) + (atk.ps ? (6 - this.G[opp].prz.length) * atk.ps : 0);
       const wk = dc.weak === ac.type;
       if (wk) dmg *= 2;
       def.dmg += dmg; if (s === 'p') this.G.dmg += dmg;
@@ -1073,6 +1082,7 @@ export const E = {
       if (!this.G.a.act && aOcc.length) {
         this.G.pendingPromote = oppRole;
         if (ntRole) this.G.pendingNextTurn = ntRole;
+        this.G.ph = 'opp'; this.G.turnRole = oppRole;
         this.setBusy(true);
         this.log('等待對手選擇備戰寶可夢補位', 'a');
         V.render();
@@ -1252,10 +1262,10 @@ export const E = {
     /* 4. Attach energy */
     const ei = a.hand.findIndex(h => DB[h.id]?.cat === 'energy');
     if (ei >= 0 && a.act && !g.q.en) {
-      const o = a.hand.splice(ei, 1)[0]; a.act.en.push(o); g.q.en = 1;
-      this.log('[AI] 填附能量', 'a');
+      const o = a.hand.splice(ei, 1)[0]; g.q.en = 1;
+      this.log('[AI] 填附能量', 'a'); V.render();
       await FX.bezierEnergy({ x: innerWidth / 2, y: 18 }, V.slotEl('a-act'), DB[o.id].type);
-      V.render();
+      a.act.en.push(o); V.render();
     }
     /* 5. Professor's Research when low hand */
     if (lv !== 'easy' && a.hand.length <= 3 && !g.q.sup && !(g.t === 1 && g.f === 'a')) {
@@ -1273,7 +1283,7 @@ export const E = {
       let bi = -1, bs = -1;
       (ac.atks || []).forEach((k, i) => {
         if ((k.gx && a.gxUsed) || !this.canPay(a.act.en, k.c)) return;
-        let dmg = k.d + (k.perE ? a.act.en.length * k.perE : 0) + this.dmgBonus(a.act) + (k.ps ? (6 - g.p.prz.length) * k.ps : 0);
+        let dmg = k.d + (k.perE ? a.act.en.length * k.perE : 0) + this.dmgBonus(a.act) + this.elecBonus('a', a.act) + (k.ps ? (6 - g.p.prz.length) * k.ps : 0);
         if (dc.weak === ac.type) dmg *= 2;
         const sc = lv === 'easy' ? 1 : (dmg >= rem ? 10000 + dmg : dmg + (k.spread || 0) - (k.disE || 0) * 15);
         if (sc > bs) { bs = sc; bi = i; }

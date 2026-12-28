@@ -311,32 +311,21 @@
     "type": "lightning",
     "hp": 120,
     "era": "G",
-    "weak": "psychic",
-    "ret": 1,
+    "weak": "lightning",
+    "ret": 2,
     "atks": [
       {
-        "n": "電光奔襲",
-        "c": [
-          "lightning",
-          "colorless"
-        ],
-        "d": 90,
-        "desc": "自身受到 10 點傷害",
-        "rec": 10
-      },
-      {
-        "n": "多重雷電",
+        "n": "雷電球",
         "c": [
           "lightning",
           "lightning",
           "colorless"
         ],
-        "d": 120,
-        "desc": "將 9 個傷害指示物自由放置於對手備戰寶可夢",
-        "spread": 90
+        "d": 110,
+        "desc": "高壓雷球直擊"
       }
     ],
-    "ab": "特性【浮電】：若身上附有雷能量，撤退費用變為 0",
+    "ab": "特性【電氣象徵】：只要這隻寶可夢在場上，自己的基礎雷屬性寶可夢（「閃電鳥」除外）使用的招式，對對手戰鬥寶可夢造成的傷害 +10",
     "artUrl": "assets/arts/zapdos.jpg"
   },
   "mareep": {

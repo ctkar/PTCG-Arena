@@ -51,7 +51,7 @@ export const DB = {};
   ['moltres', 146, '火焰鳥', 0, '', '', 0, 'fire', 120, 'G', 'lightning', 1, [['烈焰俯衝', ['fire', 'colorless'], 120, '選擇棄置 1 張能量', { disE: 1 }], ['紅蓮風暴', ['fire', 'fire', 'colorless'], 220, '反傷 30 並棄置 2 張能量', { rec: 30, disE: 2 }]]],
   ['miraidon', 1008, '密勒頓 ex', 0, '', '', 1, 'lightning', 220, 'G', 'psychic', 1, [['光子爆裂', ['lightning', 'lightning', 'colorless'], 220, '雷屬性高傷重擊']], undefined, '特性【聯合隊伍】：每回合 1 次，從牌庫搜尋最多 2 隻基礎雷屬性寶可夢放置到備戰區並洗牌', 'tandem'],
   ['pikachu', 25, '皮卡丘 ex', 0, '', '', 1, 'lightning', 190, 'G', 'fighting', 0, [['皮卡拳', ['colorless'], 30, '1 無色快攻'], ['極限伏特', ['lightning', 'lightning', 'colorless'], 220, '擲 1 次硬幣若為反面，將此寶可夢身上附加的能量全部丟棄', { coinDisAllE: 1 }]]],
-  ['zapdos', 145, '閃電鳥', 0, '', '', 0, 'lightning', 120, 'G', 'psychic', 1, [['電光奔襲', ['lightning', 'colorless'], 90, '自身受到 10 點傷害', { rec: 10 }], ['多重雷電', ['lightning', 'lightning', 'colorless'], 120, '將 9 個傷害指示物自由放置於對手備戰寶可夢', { spread: 90 }]], undefined, '特性【浮電】：若身上附有雷能量，撤退費用變為 0'],
+    ['zapdos', 145, '閃電鳥', 0, '', '', 0, 'lightning', 120, 'G', 'lightning', 2, [['雷電球', ['lightning', 'lightning', 'colorless'], 110, '高壓雷球直擊']], undefined, '特性【電氣象徵】：只要這隻寶可夢在場上，自己的基礎雷屬性寶可夢（「閃電鳥」除外）使用的招式，對對手戰鬥寶可夢造成的傷害 +10'],
   ['mareep', 179, '咩利羊', 0, '', '', 0, 'lightning', 60, 'G', 'psychic', 1, [['麻痺電擊', ['lightning'], 20, '令對手戰鬥寶可夢麻痺', { cond: 'paralyzed' }], ['電球', ['lightning', 'colorless'], 40, '雙能雷擊']]],
   ['gardevoir', 282, '沙奈朵 ex', 0, '', '', 1, 'psychic', 310, 'G', 'psychic', 2, [['奇蹟力量', ['psychic', 'psychic', 'colorless'], 190, '回復自身所有異常狀態']], undefined, '特性【精神擁抱】：每回合任意次數，從棄牌堆填附 1 張基本超能量至我方超屬性寶可夢，並放置 20 點傷害', 'embrace'],
   ['mewtwo_gx', 150, '超夢 GX', 0, '', '', 1, 'psychic', 190, 'A', 'psychic', 2, [['全力爆發', ['psychic'], 0, '造成此寶可夢身上附加的能量數量×30 點傷害', { perE: 30 }], ['超吸收', ['psychic', 'colorless'], 60, '將此寶可夢恢復 30 HP', { heal: 30 }], ['精神擊破 GX', ['psychic', 'psychic', 'psychic'], 200, '傷害不計算對手戰鬥寶可夢身上的附加效果（每局限 1 次 GX 招式）', { gx: 1, ignoreEff: 1 }]]]
@@ -110,7 +110,7 @@ export function mergeCardMap(map) {
 
 export async function loadExternalCards() {
   try {
-    const res = await fetch('./data/cards_G.json?v=36', { cache: 'no-store' });
+    const res = await fetch('./data/cards_G.json?v=37', { cache: 'no-store' });
     if (res.ok) {
       const json = await res.json();
       mergeCardMap(json);

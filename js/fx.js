@@ -1,5 +1,5 @@
-import { $, esc, ORB_COL, stCls } from './data.js?v=36';
-import { Arena3D } from './arena3d.js?v=36';
+import { $, esc, ORB_COL, stCls } from './data.js?v=37';
+import { Arena3D } from './arena3d.js?v=37';
 
 let _artFn = () => '';
 export const bindArtRenderer = fn => { _artFn = fn; };
@@ -122,7 +122,8 @@ export const FX = {
       : { left: r.left, top: r.top, width: r.width, height: r.height };
   },
   /* 4-Line FLIP Cross-Slide Swap (Full Unit Stack: Pokemon + Energy + Tool) */
-  crossSlide(elA, elB, rA, rB, durA = 270) {
+  crossSlide(elA, elB, rA, rB, durA = 270, fromKey = '') {
+    if (window.__A3D__?.active && window.__A3D__?.ready && elA?.dataset?.v) { const fk = elB?.dataset?.v || fromKey; if (fk) { window.__A3D__.fxSwap(elA.dataset.v, fk, Boolean(elB)); return; } }
     const glide = (el, from, to, dur) => {
       if (!el || !from || !to || !from.width || !to.width) return;
       const d = rotDelta(
@@ -203,7 +204,7 @@ export const FX = {
     ], { duration: 860, easing: 'cubic-bezier(.22,1,.36,1)' }).onfinish = () => d.remove();
   },
   cast(c, pt) {
-    if (window.__A3D__?.active && window.__A3D__?.ready) { window.__A3D__.fxCast(c); return; }
+    if (window.__A3D__?.active && window.__A3D__?.ready) { window.__A3D__.fxCast(c, pt && pt.y < 80 ? 'a' : 'p'); return; }
     const sx = pt ? pt.x : innerWidth / 2, sy = pt ? pt.y : innerHeight * 0.75;
     const d = this.node('', {
       position: 'fixed', left: innerWidth / 2 + 'px', top: innerHeight * 0.44 + 'px', width: '120px',
