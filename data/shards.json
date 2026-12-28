@@ -1,6 +1,7 @@
 {
-  "version": 63,
+  "version": 64,
   "shards": [
-    "cards_G.json"
+    "cards_G.json",
+    "cards_F.json"
   ]
 }
