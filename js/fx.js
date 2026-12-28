@@ -1,5 +1,5 @@
-import { $, esc, ORB_COL, stCls } from './data.js?v=45';
-import { Arena3D } from './arena3d.js?v=45';
+import { $, esc, ORB_COL, stCls } from './data.js?v=46';
+import { Arena3D } from './arena3d.js?v=46';
 
 let _artFn = () => '';
 export const bindArtRenderer = fn => { _artFn = fn; };
@@ -32,7 +32,7 @@ export const FX = {
     const left0 = rot ? b.top : b.left, top0 = rot ? (innerWidth - b.right) : b.top;
     Object.assign(g.style, {
       position: 'fixed', left: left0 + 'px', top: top0 + 'px',
-      width: w + 'px', height: h + 'px', margin: 0, zIndex: 490 + slotIdx, pointerEvents: 'none',
+      width: w + 'px', height: h + 'px', margin: 0, zIndex: 9999 + slotIdx, pointerEvents: 'none',
       visibility: 'visible'
     });
     $('fx').appendChild(g);

@@ -1,6 +1,6 @@
-/* ptcg-v45 */
-const CACHE = 'ptcg-arena-v45';
-const CORE = ['./', './index.html', './manifest.json', './css/app.css?v=45', './css/arena3d.css?v=45', './js/firebase-config.js?v=45', './js/tags.js?v=45', './js/data.js?v=45', './js/fx.js?v=45', './js/engine.js?v=45', './js/net.js?v=45', './js/arena3d.js?v=45', './js/view.js?v=45', './data/cards_G.json?v=45'];
+/* ptcg-v46 */
+const CACHE = 'ptcg-arena-v46';
+const CORE = ['./', './index.html', './manifest.json', './css/app.css?v=46', './css/arena3d.css?v=46', './js/firebase-config.js?v=46', './js/tags.js?v=46', './js/data.js?v=46', './js/fx.js?v=46', './js/engine.js?v=46', './js/net.js?v=46', './js/arena3d.js?v=46', './js/view.js?v=46', './data/cards_G.json?v=46'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

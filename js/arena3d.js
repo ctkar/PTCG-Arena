@@ -528,7 +528,7 @@ export const Arena3D = {
   },
   _makeBadgeSprite(text, bg = '#091326', fg = '#facc15', scaleW = 0.9) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 148;
-    const mat = new this.THREE.SpriteMaterial({ map: this._makeCrispTex(c), transparent: true, depthTest: false });
+    const mat = new this.THREE.SpriteMaterial({ map: this._makeCrispTex(c), transparent: true, depthTest: true });
     mat.userData = { ownMap: true };
     const sp = new this.THREE.Sprite(mat); sp.renderOrder = 22; sp.userData = { c, txt:'', bg:'', fg:'', scaleW };
     this._updateBadgeSprite(sp, text, bg, fg); return sp;
@@ -548,7 +548,7 @@ export const Arena3D = {
   /* 2x HD Bottom Unit HUD Sprite: Razor-Sharp HP Bar + Real Elemental Energy Orbs + Ability Indicator */
   _makeUnitHudSprite(scaleW) {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 296;
-    const mat = new this.THREE.SpriteMaterial({ map: this._makeCrispTex(c), transparent: true, depthTest: false });
+    const mat = new this.THREE.SpriteMaterial({ map: this._makeCrispTex(c), transparent: true, depthTest: true });
     mat.userData = { ownMap: true };
     const sp = new this.THREE.Sprite(mat); sp.renderOrder = 21;
     sp.userData = { c, sig: '', scaleW };
