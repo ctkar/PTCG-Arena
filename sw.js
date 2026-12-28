@@ -1,6 +1,14 @@
-/* ptcg-v47 */
-const CACHE = 'ptcg-arena-v47';
-const CORE = ['./', './index.html', './manifest.json', './css/app.css?v=47', './css/arena3d.css?v=47', './js/firebase-config.js?v=47', './js/tags.js?v=47', './js/data.js?v=47', './js/fx.js?v=47', './js/engine.js?v=47', './js/net.js?v=47', './js/arena3d.js?v=47', './js/view.js?v=47', './data/cards_G.json?v=47'];
+/* ptcg-v48 — Single-Source Version Controller */
+const APP_VER = '48';
+const CACHE = 'ptcg-arena-v' + APP_VER;
+const VQ = '?v=' + APP_VER;
+const CORE = [
+  './', './index.html', './manifest.json',
+  './css/app.css' + VQ, './css/arena3d.css' + VQ,
+  './js/firebase-config.js' + VQ, './js/tags.js' + VQ, './js/data.js' + VQ,
+  './js/fx.js' + VQ, './js/engine.js' + VQ, './js/net.js' + VQ,
+  './js/arena3d.js' + VQ, './js/view.js' + VQ, './data/cards_G.json' + VQ
+];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

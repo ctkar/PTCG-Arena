@@ -1,3 +1,5 @@
+// #5 Lightweight Shared Event Bus (Local & PvP)
+if (typeof window !== 'undefined' && !window.PTCG_BUS) { const _ls = {}; window.PTCG_BUS = { on(e, f) { (_ls[e] ||= []).push(f); }, emit(e, d) { (_ls[e] || []).forEach(f => { try { f(d); } catch {} }); } }; }
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
 const TYPE_DEEP = { fire:'#7f1d1d', psychic:'#4c1d95', lightning:'#713f12', grass:'#14532d', water:'#0c4a6e', colorless:'#334155', supporter:'#450a0a', item:'#172554', tool:'#3b0764', stadium:'#064e3b' };
@@ -154,7 +156,9 @@ export const Arena3D = {
     if (!on) { document.body.classList.remove('ar3d-on', 'ar3d-drawer-open'); this.clearDragArc(); this.hideLens(); if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; } }
     else if (this.enabled && this.ready) { document.body.classList.add('ar3d-on'); this._onResize(); if (!this._raf) { this._lastFrame = 0; this._loop(); } }
   },
-  setCamera(k) {
+  setCamera(k, priority = 1) {
+    if (this._camLock && priority < (this._camLock.p || 0) && Date.now() < this._camLock.until) return;
+    if (priority >= 2) this._camLock = { p: priority, until: Date.now() + 900 };
     if (!CAMS[k]) return; this.camKey = k;
     document.querySelectorAll('[data-a3d-cam]').forEach(b => b.classList.toggle('on', b.dataset.a3dCam === k));
     SFX.play('tap');
