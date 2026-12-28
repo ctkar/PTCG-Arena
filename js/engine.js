@@ -1,6 +1,6 @@
-import { $, DB, S, getTag } from './data.js?v=31';
-import { FX } from './fx.js?v=31';
-import { Net } from './net.js?v=31';
+import { $, DB, S, getTag } from './data.js?v=32';
+import { FX } from './fx.js?v=32';
+import { Net } from './net.js?v=32';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -225,7 +225,7 @@ export const E = {
   canAtkNow() {
     const g = this.G, m = g?.p.act;
     return m && g.a.act && g.ph === 'main' && !(g.t === 1 && g.f === 'p') && m.cond !== 'paralyzed' && m.cond !== 'asleep' &&
-      (DB[m.id]?.atks || []).some(a => this.canPay(m.en, a.c));
+      (DB[m.id]?.atks || []).some(a => (!a.gx || !g.p.gxUsed) && this.canPay(m.en, a.c));
   },
   bonus() {
     if (!this.G || this.G.ph !== 'main') return;
@@ -945,7 +945,7 @@ export const E = {
     const opp = s === 'p' ? 'a' : 'p', att = this.G?.[s]?.act, def = this.G?.[opp]?.act;
     if (!att || !def || (this.G.t === 1 && s === this.G.f) || att.cond === 'paralyzed' || att.cond === 'asleep') return;
     const ac = DB[att.id], dc = DB[def.id], atk = ac.atks[ai];
-    if (!atk || !this.canPay(att.en, atk.c)) return;
+    if (!atk || (atk.gx && this.G[s].gxUsed) || !this.canPay(att.en, atk.c)) return;
     this.setBusy(true);
     let committed = false;
     try {
@@ -972,26 +972,39 @@ export const E = {
         }
       }
       committed = true;
+      if (atk.gx) this.G[s].gxUsed = true;
       if (s === 'p') { this.bonus(); if (!remote) this.emit('attack', { ai }); }
 
-      let dmg = atk.d + this.dmgBonus(att) + (atk.ps ? (6 - this.G[opp].prz.length) * atk.ps : 0);
+      const enB = atk.perE ? att.en.length * atk.perE : 0;
+      let dmg = atk.d + enB + this.dmgBonus(att) + (atk.ps ? (6 - this.G[opp].prz.length) * atk.ps : 0);
       const wk = dc.weak === ac.type;
       if (wk) dmg *= 2;
-      const defMax = this.mHp(def);
-      if (def.id === 'pikachu' && def.dmg === 0 && dmg >= defMax) {
-        dmg = Math.max(0, defMax - 10);
-        this.log('皮卡丘 ex【堅定之心】發動，保留 10 HP', opp);
-      }
       def.dmg += dmg; if (s === 'p') this.G.dmg += dmg;
       [...dis].sort((a, b) => b - a).forEach(k => this.G[s].dis.push(att.en.splice(k, 1)[0]));
       if (atk.rec) att.dmg += atk.rec;
+      const healed = atk.heal && att.dmg > 0 ? Math.min(atk.heal, att.dmg) : 0;
+      if (healed) att.dmg -= healed;
       if (atk.cond) def.cond = atk.cond;
       if (al) al.forEach((v, i) => { if (v > 0 && this.G[opp].ben[i]) { this.G[opp].ben[i].dmg += v; if (s === 'p') this.G.dmg += v; } });
-      this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】${dmg}${wk ? ' 弱點×2' : ''}`, s);
+      this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】${dmg}${wk ? ' 弱點×2' : ''}${atk.ignoreEff ? '（無視效果）' : ''}`, s);
+      if (healed) this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】回復 ${healed} HP`, s);
 
       await FX.lunge(V.slotEl(s + '-act'), V.slotEl(opp + '-act'), `-${dmg}${wk ? ' ×2' : ''}`, wk);
       if (atk.rec) FX.pop(V.slotEl(s + '-act'), `-${atk.rec}`, 'weak');
+      if (healed) FX.pop(V.slotEl(s + '-act'), `+${healed}`, 'heal');
       if (al) al.forEach((v, i) => { if (v > 0) FX.pop(V.slotEl(`${opp}-ben-${i}`), `-${v}`); });
+      if (atk.coinDisAllE && att.en.length) {
+        const heads = s === 'p' ? await V.coin(`【${atk.n}】擲硬幣（反面棄置全部能量）`, false) : Math.random() < 0.5;
+        if (!heads) {
+          const n = att.en.length;
+          this.G[s].dis.push(...att.en);
+          att.en = [];
+          this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】反面：棄置全部 ${n} 張能量`, s);
+          FX.pop(V.slotEl(s + '-act'), `-${n}能`, 'weak');
+        } else {
+          this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】正面：保留能量`, s);
+        }
+      }
       V.render();
       await this.endCheck(s);
     } finally {
@@ -1246,8 +1259,8 @@ export const E = {
       const ac = DB[a.act.id], dc = DB[g.p.act.id], rem = this.mHp(g.p.act) - g.p.act.dmg;
       let bi = -1, bs = -1;
       (ac.atks || []).forEach((k, i) => {
-        if (!this.canPay(a.act.en, k.c)) return;
-        let dmg = k.d + this.dmgBonus(a.act) + (k.ps ? (6 - g.p.prz.length) * k.ps : 0);
+        if ((k.gx && a.gxUsed) || !this.canPay(a.act.en, k.c)) return;
+        let dmg = k.d + (k.perE ? a.act.en.length * k.perE : 0) + this.dmgBonus(a.act) + (k.ps ? (6 - g.p.prz.length) * k.ps : 0);
         if (dc.weak === ac.type) dmg *= 2;
         const sc = lv === 'easy' ? 1 : (dmg >= rem ? 10000 + dmg : dmg + (k.spread || 0) - (k.disE || 0) * 15);
         if (sc > bs) { bs = sc; bi = i; }

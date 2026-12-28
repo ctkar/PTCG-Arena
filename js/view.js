@@ -1,7 +1,7 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=31';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=31';
-import { Clock, E, bindView } from './engine.js?v=31';
-import { Net } from './net.js?v=31';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=32';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=32';
+import { Clock, E, bindView } from './engine.js?v=32';
+import { Net } from './net.js?v=32';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -105,7 +105,7 @@ export const V = {
       const psB = a.ps ? (6 - oppPrz) * a.ps : 0;
       const base = a.d + psB + tlB;
       const live = base * wk;
-      return `<div class="btw" style="background:var(--s2);padding:5px 7px;border-radius:6px"><div><div class="row" style="gap:3px;font-weight:800;font-size:11px">${a.c.map(x => orb(x, 13)).join('')} ${esc(a.n)}</div><div style="font-size:9.5px;color:var(--tx2)">${esc(a.desc)}</div></div>${E.G ? this.dmgHtml(base, live, a.spread, wk) : `<strong class="mono" style="font-size:14px;color:var(--gold)">${a.d}${a.spread ? '+' + a.spread : ''}</strong>`}</div>`;
+      return `<div class="btw" style="background:var(--s2);padding:5px 7px;border-radius:6px"><div><div class="row" style="gap:3px;font-weight:800;font-size:11px">${a.c.map(x => orb(x, 13)).join('')} ${esc(a.n)}</div><div style="font-size:9.5px;color:var(--tx2)">${esc(a.desc)}</div></div>${E.G ? this.dmgHtml(base, live, a.spread, wk) : `<strong class="mono" style="font-size:14px;color:var(--gold)">${a.perE && !a.d ? a.perE + '×' : a.d}${a.spread ? '+' + a.spread : ''}</strong>`}</div>`;
     }).join('')}${c.desc ? `<div style="font-size:10.5px;color:var(--tx2)">${esc(c.desc)}</div>` : ''}${withEdit ? `<div class="row" style="gap:4px"><input id="art-u" style="flex:1;padding:3px 6px;font-size:10px" placeholder="官方卡圖 URL..." value="${esc(cu.url)}"/><label class="row" style="font-size:10px;gap:2px"><input type="checkbox" id="art-c" ${cu.crop ? 'checked' : ''}/>裁中框</label><button class="btn btn-p" style="min-height:24px;padding:2px 7px;font-size:10px" data-a="art" data-v="${id}">換圖</button></div>` : ''}`;
   },
   slotEl(k) { return this.slots[k] || null; },
@@ -1093,12 +1093,15 @@ export const V = {
       const abHtml = ac.ab ? `<div class="ab-strip">${esc(ac.ab)}${abBtn}</div>` : '';
       const atksHtml = (ac.atks || []).map((a, i) => {
         const psB = a.ps ? (6 - g.a.prz.length) * a.ps : 0;
+        const enB = a.perE ? act.en.length * a.perE : 0;
         const tlB = E.dmgBonus(act);
         const wk = defC && defC.weak === ac.type ? 2 : 1;
-        const base = a.d + psB + tlB;
+        const base = a.d + psB + enB + tlB;
         const live = base * wk;
-        const okA = !noA && E.canPay(act.en, a.c);
-        return `<button class="atk-btn ${okA ? '' : 'is-off'}" data-a="atk" data-v="${i}"><div class="btw" style="width:100%"><span class="row" style="gap:3px;min-width:0">${a.c.map(x => orb(x, 12)).join('')}<strong style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.n)}</strong></span>${this.dmgHtml(base, live, a.spread, wk)}</div>${a.desc ? `<div class="atk-sub">${esc(a.desc)}</div>` : ''}</button>`;
+        const gxOff = Boolean(a.gx && g.p.gxUsed);
+        const okA = !noA && !gxOff && E.canPay(act.en, a.c);
+        const gxTag = gxOff ? '<span class="badge" style="font-size:8.5px;padding:0 4px">GX已用</span>' : a.gx ? '<span class="badge b-warn" style="font-size:8.5px;padding:0 4px">GX</span>' : '';
+        return `<button class="atk-btn ${okA ? '' : 'is-off'}" data-a="atk" data-v="${i}"><div class="btw" style="width:100%"><span class="row" style="gap:3px;min-width:0">${a.c.map(x => orb(x, 12)).join('')}<strong style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.n)}</strong>${gxTag}</span>${this.dmgHtml(base, live, a.spread, wk)}</div>${a.desc ? `<div class="atk-sub">${esc(a.desc)}</div>` : ''}</button>`;
       }).join('');
       const isRetMode = this.swapMode?.kind === 'retreat';
       ad.innerHTML = condWarn + abHtml + atksHtml +

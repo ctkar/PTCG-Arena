@@ -272,32 +272,31 @@
     "chain": "",
     "ex": 1,
     "type": "lightning",
-    "hp": 200,
+    "hp": 190,
     "era": "G",
-    "weak": "psychic",
-    "ret": 1,
+    "weak": "fighting",
+    "ret": 0,
     "atks": [
       {
-        "n": "電光一閃",
+        "n": "皮卡拳",
         "c": [
-          "lightning"
+          "colorless"
         ],
-        "d": 40,
-        "desc": "1 能快攻"
+        "d": 30,
+        "desc": "1 無色快攻"
       },
       {
-        "n": "雷電狂潮",
+        "n": "極限伏特",
         "c": [
           "lightning",
           "lightning",
           "colorless"
         ],
-        "d": 200,
-        "desc": "選擇棄置 2 張能量",
-        "disE": 2
+        "d": 220,
+        "desc": "擲 1 次硬幣若為反面，將此寶可夢身上附加的能量全部丟棄",
+        "coinDisAllE": 1
       }
     ],
-    "ab": "特性【堅定之心】：滿 HP 時若因對手招式傷害氣絕，改為保留 10 HP 不氣絕",
     "artUrl": "assets/arts/pikachu.jpg"
   },
   "zapdos": {
@@ -422,15 +421,35 @@
     "ret": 2,
     "atks": [
       {
-        "n": "念力爆破",
+        "n": "全力爆發",
         "c": [
-          "psychic",
+          "psychic"
+        ],
+        "d": 0,
+        "desc": "造成此寶可夢身上附加的能量數量×30 點傷害",
+        "perE": 30
+      },
+      {
+        "n": "超吸收",
+        "c": [
           "psychic",
           "colorless"
         ],
+        "d": 60,
+        "desc": "將此寶可夢恢復 30 HP",
+        "heal": 30
+      },
+      {
+        "n": "精神擊破 GX",
+        "c": [
+          "psychic",
+          "psychic",
+          "psychic"
+        ],
         "d": 200,
-        "desc": "選擇棄置 1 張能量",
-        "disE": 1
+        "desc": "傷害不計算對手戰鬥寶可夢身上的附加效果（每局限 1 次 GX 招式）",
+        "gx": 1,
+        "ignoreEff": 1
       }
     ],
     "artUrl": "assets/arts/mewtwo_gx.jpg"
