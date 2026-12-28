@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=34';
-import { Arena3D } from './arena3d.js?v=34';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=34';
-import { Clock, E, bindView } from './engine.js?v=34';
-import { Net } from './net.js?v=34';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=35';
+import { Arena3D } from './arena3d.js?v=35';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=35';
+import { Clock, E, bindView } from './engine.js?v=35';
+import { Net } from './net.js?v=35';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -118,10 +118,12 @@ export const V = {
     }, slotIdx, total);
   },
   flyNewHand(count, fromEl, prize) {
+    if (window.__A3D__?.active && window.__A3D__?.ready) { window.__A3D__.fxDraw(count, 'p'); return; }
     const ch = $('p-hand').children;
     for (let i = 0; i < count; i++) this._launchFly(fromEl, ch[ch.length - count + i], prize, i * 85, i, count);
   },
   flyPrize(pzIdxs) {
+    if (window.__A3D__?.active && window.__A3D__?.ready) { window.__A3D__.fxPrize(pzIdxs, 'p'); return; }
     const ch = $('p-hand').children;
     pzIdxs.forEach((pz, i) => this._launchFly(this.prizeEl('p', pz), ch[ch.length - pzIdxs.length + i], 1, i * 95, i, pzIdxs.length));
   },
@@ -214,6 +216,7 @@ export const V = {
     qAll('.fslot.dragging-src').forEach(s => s.classList.remove('dragging-src'));
     qAll('[data-drop]').forEach(e => { e.classList.remove('drop-ok', 'drop-hv'); e.dataset.ok = '0'; });
     $('cast-zone')?.classList.remove('show', 'drop-hv');
+    window.__A3D__?.clearDragArc?.(); window.__A3D__?.setDropTargets?.([]);
   },
   cancelBoardSel() {
     if (!this.boardSel) return;
@@ -234,6 +237,7 @@ export const V = {
     if (v !== 'builder' && $('b-det')) $('b-det').innerHTML = '點擊左側卡牌檢視詳情或設定自訂卡圖 URL';
     qAll('.view').forEach(x => x.classList.remove('on'));
     $('v-' + v).classList.add('on');
+    Arena3D.setActive(v === 'battle');
     if (v === 'lobby') this.renLobby();
   },
   toast(m) {
@@ -926,6 +930,7 @@ export const V = {
     $('r-pben').replaceChildren(...Array.from({ length: 5 }, (_, i) => mk(`p-ben-${i}`, '備戰')));
     $('cast-zone').dataset.drop = 'CAST';
     if (!this._dragBound) { this._dragBound = 1; this.bindDrag(); this.bindBenchDrag(); }
+    try { Arena3D.mount($('ar-root'), this, E, DB, S); } catch (e) { console.warn(e); }
   },
   patchSlot(k, m, lbl) {
     const el = this.slots[k]; if (!el) return;
@@ -1140,6 +1145,7 @@ export const V = {
         `<button class="btn ${isRetMode ? 'btn-warn' : canRet ? '' : 'is-off'}" style="min-height:26px;font-size:10.5px" data-a="ret">${isRetMode ? '取消撤退' : act.cond === 'paralyzed' ? '⚡ 麻痺無法撤退' : act.cond === 'asleep' ? '💤 睡眠無法撤退' : '撤退'} ${Array.from({ length: rCost }, () => orb('colorless', 11)).join('') || '0'}</button>`;
     }
     this.syncTimer(); this.syncLog();
+    try { Arena3D.layoutHand($('p-hand')); Arena3D.sync(g, this, E, DB, S); } catch (_) {}
   },
   syncTimer(bonus = 0) {
     const g = E.G; if (!g) return;
@@ -1147,6 +1153,7 @@ export const V = {
     const pct = Math.max(0, Math.min(1, g.tm / 60));
     $('box-tm').innerHTML = `<div class="btw" style="font-size:10.5px"><span class="badge mono">第${g.t}回 · ${lbl}</span><strong class="mono" style="color:${g.tm <= 12 ? '#fda4af' : 'var(--gold)'}">${g.tm}秒</strong></div><div class="btrack"><div class="bfill ${g.tm <= 12 ? 'low' : g.tm <= 25 ? 'mid' : ''}" style="transform:scaleX(${pct})"></div></div>`;
     $('mh-tm').textContent = g.tm + '秒';
+    const a3t = $('a3d-tm'), a3b = $('a3d-tmb'); if (a3t) a3t.textContent = g.tm + 's'; if (a3b) { a3b.style.transform = 'scaleX(' + Math.max(0, Math.min(1, g.tm / 60)) + ')'; a3b.classList.toggle('low', g.tm <= 12); }
     if (bonus) FX.pop($('box-tm').getBoundingClientRect().width ? $('box-tm') : $('mh-tm'), '+5秒', 'bonus');
   },
   syncLog() {
@@ -1162,7 +1169,7 @@ export const V = {
       const idx = +cardEl.dataset.hi, cid = cardEl.dataset.cid;
       const sPt = toRotPt(ev.clientX, ev.clientY);
       const sx = sPt.x, sy = sPt.y;
-      let drag = 0, gh = null, tgs = [], hv = null, lx = sx, ly = sy;
+      let drag = 0, gh = null, tgs = [], hv = null, hv3d = null, lx = sx, ly = sy;
       const cz = $('cast-zone');
 
       const move = e => {
@@ -1175,30 +1182,33 @@ export const V = {
           cardEl.style.visibility = 'hidden';
           gh = document.createElement('div'); gh.className = 'd-ghost'; gh.innerHTML = this.card(DB[cid]);
           document.body.appendChild(gh);
-          tgs.forEach(k => {
-            if (k === 'CAST') { cz.textContent = `拖放至此中央區發動「${DB[cid].n}」`; cz.classList.add('show'); cz.dataset.ok = '1'; }
-            else { const s = this.slotEl(k); if (s) { s.classList.add('drop-ok'); s.dataset.ok = '1'; } }
-          });
+          if (window.__A3D__?.active && window.__A3D__?.ready) { window.__A3D__.setDropTargets(tgs); } else { tgs.forEach(k => { if (k === 'CAST') { cz.textContent = `拖放至此中央區發動「${DB[cid].n}」`; cz.classList.add('show'); cz.dataset.ok = '1'; } else { const s = this.slotEl(k); if (s) { s.classList.add('drop-ok'); s.dataset.ok = '1'; } } }); }
         }
         const vx = Math.max(-20, Math.min(20, (pt.x - lx) * 1.3));
         const vy = Math.max(-18, Math.min(18, (ly - pt.y) * 1.1));
         lx = pt.x; ly = pt.y;
         gh.style.transform = `translate(${pt.x - 47}px,${pt.y - 66}px) perspective(500px) rotateY(${vx}deg) rotateX(${vy}deg) scale(1.06)`;
-        const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-drop]');
-        const okHit = hit && hit.dataset.ok === '1' ? hit : null;
-        if (hv && hv !== okHit) hv.classList.remove('drop-hv');
-        if (okHit) okHit.classList.add('drop-hv');
-        hv = okHit;
+        if (window.__A3D__?.active && window.__A3D__?.ready) {
+          hv3d = window.__A3D__.hitDrop(e.clientX, e.clientY, tgs);
+          window.__A3D__.drawDragArc(sx, sy, pt.x, pt.y, hv3d);
+        } else {
+          const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-drop]');
+          const okHit = hit && hit.dataset.ok === '1' ? hit : null;
+          if (hv && hv !== okHit) hv.classList.remove('drop-hv');
+          if (okHit) okHit.classList.add('drop-hv');
+          hv = okHit;
+        }
       };
 
       const up = e => {
         removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
         const pt = toRotPt(e.clientX, e.clientY);
         if (!drag) { if (Math.hypot(pt.x - sx, pt.y - sy) < 7) this.openPop(cid); return; }
-        if (hv && e.type !== 'pointercancel') {
-          const tk = hv.dataset.drop;
+        const tkDrop = (window.__A3D__?.active && window.__A3D__?.ready) ? hv3d : hv?.dataset?.drop;
+        window.__A3D__?.clearDragArc?.(); window.__A3D__?.setDropTargets?.([]);
+        if (tkDrop && e.type !== 'pointercancel') {
           this.cleanDrag();
-          E.execDrop(idx, tk, { x: pt.x, y: pt.y });
+          E.execDrop(idx, tkDrop, { x: pt.x, y: pt.y });
         } else {
           const r = cardEl.getBoundingClientRect();
           const rl = isViewportRot() ? r.top : r.left, rt = isViewportRot() ? innerWidth - r.right : r.top;
@@ -1404,6 +1414,7 @@ export const V = {
     this.modal(`<div style="text-align:center"><strong>${esc(title)}</strong><div class="coin-st"><div class="coin-3d" id="c3d"><div class="cface">${I.cF()}</div><div class="cface cback-coin">${I.cB()}</div></div></div><div id="c-res" style="min-height:38px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-weight:800;color:var(--gold)">${resHtml}</div></div>`, lk, { tag: 'pvp-coin' });
   },
   spinCoin(title, heads, onLand, lk = 1) {
+    if (window.__A3D__?.active && window.__A3D__?.ready) window.__A3D__.fxCoin(heads);
     this.coinBox(title, '擲幣中...', lk);
     const c = $('c3d');
     if (!c) return;

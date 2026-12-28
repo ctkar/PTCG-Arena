@@ -1,5 +1,5 @@
-import { $, esc, ORB_COL, stCls } from './data.js?v=34';
-import { Arena3D } from './arena3d.js?v=34';
+import { $, esc, ORB_COL, stCls } from './data.js?v=35';
+import { Arena3D } from './arena3d.js?v=35';
 
 let _artFn = () => '';
 export const bindArtRenderer = fn => { _artFn = fn; };
@@ -153,6 +153,7 @@ export const FX = {
     this.burst(b.left + b.width / 2, b.top + b.height / 2, '#facc15', 12);
   },
   evoDrop(evoCard, targetEl, pt, candyCard = null) {
+    if (window.__A3D__?.active && window.__A3D__?.ready && targetEl?.dataset?.v) return window.__A3D__.fxEvo(targetEl.dataset.v, evoCard, candyCard);
     const r = targetEl?.getBoundingClientRect();
     if (!r?.width || !evoCard) return Promise.resolve();
     const b = this.localBox(r), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
@@ -190,6 +191,7 @@ export const FX = {
     el.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-4px)' }, { transform: 'none' }], { duration: 230 });
   },
   pop(el, txt, cls = '') {
+    if (window.__A3D__?.active && window.__A3D__?.ready && el?.dataset?.v) { window.__A3D__.fxPop(el.dataset.v, txt, cls === 'heal' ? '#6ee7b7' : cls === 'weak' ? '#fde047' : cls === 'poison' ? '#d8b4fe' : '#fda4af'); return; }
     if (!el) return;
     const r = el.getBoundingClientRect();
     const d = this.node('fpop ' + cls, { left: (r.left + r.width / 2) + 'px', top: (r.top + r.height / 2) + 'px' });
@@ -201,6 +203,7 @@ export const FX = {
     ], { duration: 860, easing: 'cubic-bezier(.22,1,.36,1)' }).onfinish = () => d.remove();
   },
   cast(c, pt) {
+    if (window.__A3D__?.active && window.__A3D__?.ready) { window.__A3D__.fxCast(c); return; }
     const sx = pt ? pt.x : innerWidth / 2, sy = pt ? pt.y : innerHeight * 0.75;
     const d = this.node('', {
       position: 'fixed', left: innerWidth / 2 + 'px', top: innerHeight * 0.44 + 'px', width: '120px',
@@ -217,6 +220,7 @@ export const FX = {
     };
   },
   bezierEnergy(pt, toEl, type) {
+    if (window.__A3D__?.active && window.__A3D__?.ready && toEl?.dataset?.v) return window.__A3D__.fxEnergy(pt, toEl.dataset.v, type);
     return new Promise(res => {
       if (!toEl) return res();
       const tr = toEl.getBoundingClientRect();
@@ -258,6 +262,7 @@ export const FX = {
     });
   },
   lunge(aEl, dEl, txt, wk = 0) {
+    if (window.__A3D__?.active && window.__A3D__?.ready && aEl?.dataset?.v && dEl?.dataset?.v) return window.__A3D__.fxAttack(aEl.dataset.v, dEl.dataset.v, txt, wk);
     if (!aEl || !dEl) return Promise.resolve();
     const ar = aEl.getBoundingClientRect(), dr = dEl.getBoundingClientRect();
     const raw = rotDelta((dr.left - ar.left) * 0.62, (dr.top - ar.top) * 0.62);
