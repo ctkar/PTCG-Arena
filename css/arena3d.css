@@ -91,3 +91,4 @@ body.ar3d-on .d-ghost{border-color:#fde047;box-shadow:0 20px 44px rgba(0,0,0,.85
   body.ar3d-on #a3d-lens,
   body.ar3d-on #a3d-drawer-mask{position:absolute}
 }
+body.ar3d-on #v-battle #p-hand .hcard.is-flying{display:none!important}

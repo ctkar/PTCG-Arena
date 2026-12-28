@@ -112,7 +112,7 @@ const SFX = {
 
 export const Arena3D = {
   THREE: null, ready: false, loading: false, active: false,
-  enabled: (() => { try { return localStorage.getItem('ptcg_3d') !== '0'; } catch { return true; } })(),
+  enabled: (() => { try { localStorage.removeItem('ptcg_3d'); } catch {} return true; })(),
   camKey: 'battle', V: null, E: null, DB: null, S: null,
   _texCache: new Map(), _backTex: null, _slotObjs: {}, _prizeMeshes: { a:[], p:[] },
   _prizeDealLock: { a:false, p:false },
@@ -123,8 +123,8 @@ export const Arena3D = {
 
   async mount(root, V, E, DB, S) {
     this.V = V; this.E = E; this.DB = DB; this.S = S; window.__A3D__ = this; this.active = true;
+    document.body.classList.add('ar3d-on');
     this._ensureHud(root);
-    if (!this.enabled) { document.body.classList.remove('ar3d-on'); this._syncHud(E.G); return; }
     if (this.ready) { document.body.classList.add('ar3d-on'); this._onResize(); this.sync(E.G, V, E, DB, S); if (!this._raf) { this._lastFrame = 0; this._loop(); } return; }
     if (this.loading) return;
     this.loading = true;
@@ -163,6 +163,13 @@ export const Arena3D = {
     this.setCamera(k);
     if (autoMs > 0 && k !== 'battle') this._camTimer = setTimeout(() => this.setCamera('battle'), autoMs);
   },
+  returnToBattleCam() {
+    clearTimeout(this._camTimer); this._camTimer = null;
+    this._shake = 0;
+    const needWait = this.camKey !== 'battle';
+    if (needWait) this.setCamera('battle');
+    return needWait;
+  },
   sleep() { this.setActive(false); },
   wake() {},
   init() {},
@@ -200,11 +207,10 @@ export const Arena3D = {
     mk('a3d-drawer-mask', 'div', el => { el.onclick = () => document.body.classList.remove('ar3d-drawer-open'); root.append(el); });
     mk('a3d-lens', 'div', el => root.append(el));
     mk('a3d-hud', 'div', hud => {
-      hud.innerHTML = `<div class="a3d-top-l"><span class="a3d-pill cyan mono" id="a3d-turn">T0</span><span class="a3d-pill gold mono"><span id="a3d-tm">60s</span><span class="a3d-tm-bar"><i id="a3d-tmb"></i></span></span><span class="a3d-pill mono" id="a3d-dk">庫 60</span><button type="button" class="a3d-btn ico" id="a3d-dis-btn">棄牌 0</button></div><div class="a3d-top-r"><div class="a3d-seg"><button type="button" class="a3d-btn on" data-a3d-cam="battle">對戰</button><button type="button" class="a3d-btn" data-a3d-cam="overview">全景</button><button type="button" class="a3d-btn" data-a3d-cam="closeup">特寫</button></div><button type="button" class="a3d-btn ico" id="a3d-sfx">${SFX.muted ? '靜音' : '音效'}</button><button type="button" class="a3d-btn ico" data-a="fs">全屏</button><button type="button" class="a3d-btn ico" id="a3d-mode">2D</button><button type="button" class="a3d-btn ico" id="a3d-drawer-btn">戰術</button></div><div class="a3d-primary-wrap"><button type="button" class="a3d-end-btn" id="a3d-primary-btn">結束回合</button></div>`;
+      hud.innerHTML = `<div class="a3d-top-l"><span class="a3d-pill cyan mono" id="a3d-turn">T0</span><span class="a3d-pill gold mono"><span id="a3d-tm">60s</span><span class="a3d-tm-bar"><i id="a3d-tmb"></i></span></span><span class="a3d-pill mono" id="a3d-dk">庫 60</span><button type="button" class="a3d-btn ico" id="a3d-dis-btn">棄牌 0</button></div><div class="a3d-top-r"><div class="a3d-seg"><button type="button" class="a3d-btn on" data-a3d-cam="battle">對戰</button><button type="button" class="a3d-btn" data-a3d-cam="overview">全景</button><button type="button" class="a3d-btn" data-a3d-cam="closeup">特寫</button></div><button type="button" class="a3d-btn ico" id="a3d-sfx">${SFX.muted ? '靜音' : '音效'}</button><button type="button" class="a3d-btn ico" data-a="fs">全屏</button><button type="button" class="a3d-btn ico" id="a3d-drawer-btn">戰術</button></div><div class="a3d-primary-wrap"><button type="button" class="a3d-end-btn" id="a3d-primary-btn">結束回合</button></div>`;
       root.append(hud);
       hud.querySelectorAll('[data-a3d-cam]').forEach(b => b.onclick = () => this.setCamera(b.dataset.a3dCam));
       document.getElementById('a3d-sfx').onclick = e => { e.currentTarget.textContent = SFX.toggle() ? '靜音' : '音效'; };
-      document.getElementById('a3d-mode').onclick = () => this.toggle3D();
       document.getElementById('a3d-drawer-btn').onclick = () => { document.body.classList.toggle('ar3d-drawer-open'); SFX.play('tap'); };
       document.getElementById('a3d-dis-btn').onclick = () => document.querySelector('[data-a="disView"][data-v="p"]')?.click();
       document.getElementById('a3d-primary-btn').onclick = () => { const g = this.E?.G; if (!g) return; SFX.unlock(); if (g.ph === 'setup') this.E.confirmSetup(); else if (g.ph === 'main' && !g.pendingPromote) document.getElementById('btn-end')?.click(); };
@@ -222,7 +228,7 @@ export const Arena3D = {
   hideLens() { document.getElementById('a3d-lens')?.classList.remove('open'); },
   layoutHand(handEl) {
     if (!handEl || !this.active) return;
-    const cards = [...handEl.children], n = cards.length; if (!n) return;
+    const cards = [...handEl.children].filter(el => !el.classList.contains('is-flying')), n = cards.length; if (!n) return;
     const ov = n <= 6 ? -8 : n <= 9 ? -22 : Math.max(-42, -(n - 4) * 5.6);
     const maxA = Math.min(15, Math.max(3, (n - 1) * 2.1)), mid = (n - 1) / 2;
     cards.forEach((el, i) => {
@@ -245,7 +251,8 @@ export const Arena3D = {
     if (tm) tm.textContent = (g.tm ?? 60) + 's';
     if (tmb) { tmb.style.transform = `scaleX(${Math.max(0, Math.min(1, (g.tm ?? 60) / 60))})`; tmb.classList.toggle('low', (g.tm ?? 60) <= 12); }
     const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-    setT('a3d-dk', `庫 ${g.p.dk.length}`); setT('a3d-dis-btn', `棄牌 ${g.p.dis.length}`);
+    const _pre = Boolean(g.mode === 'pvp' && g.ph === 'setup' && !g.firstChosen);
+    setT('a3d-dk', `庫 ${_pre ? (g.p.dk.length + g.p.hand.length) : g.p.dk.length}`); setT('a3d-dis-btn', `棄牌 ${g.p.dis.length}`);
     const pb = document.getElementById('a3d-primary-btn');
     if (pb) {
       if (g.ph === 'setup') {
@@ -628,8 +635,9 @@ export const Arena3D = {
       this._lastTurnFlag = st;
     }
 
+    const preCoin = Boolean(g.mode === 'pvp' && g.ph === 'setup' && !g.firstChosen);
     ['a', 'p'].forEach(sd => {
-      const dk = g[sd].dk.length, dO = this._decks[sd]; dO.stack.visible = dk > 0;
+      const dk = preCoin ? (g[sd].dk.length + g[sd].hand.length) : g[sd].dk.length, dO = this._decks[sd]; dO.stack.visible = dk > 0;
       const th = Math.max(0.03, Math.min(0.46, dk * 0.009 + 0.02)); dO.stack.scale.y = th / 0.42; dO.stack.position.y = th / 2;
       this._updateBadgeSprite(dO.lbl, `牌庫 ${dk}`, '#091326', '#facc15');
       const dis = g[sd].dis, wO = this._discards[sd]; this._updateBadgeSprite(wO.lbl, `棄牌 ${dis.length}`, '#091326', dis.length ? '#f8fafc' : '#94a3b8');
@@ -660,7 +668,7 @@ export const Arena3D = {
     } else { sta.name = ''; sta.holder.visible = false; sta.lbl.visible = false; }
 
     /* Opponent Flat Semi-Stacked Hand Row + Count Badge Right Beside It */
-    const oh = this._oppHandGroup, cnt = g.a.hand.length;
+    const oh = this._oppHandGroup, cnt = preCoin ? 0 : g.a.hand.length;
     if (oh.userData.cnt !== cnt) {
       oh.userData.cnt = cnt; this._clearGrp(oh);
       const show = Math.min(cnt, 10), step = show > 6 ? 0.34 : 0.44, totalW = (show - 1) * step;
@@ -699,12 +707,13 @@ export const Arena3D = {
       so.enSig = so.toolId = ''; so.cond = null;
     }
 
-    /* Real Energy & Tool Card Slabs in Exact 图一 (1-3 V) / 图二 (4+ H Left-Aligned) Layout */
+    /* Unified Energy + Tool Stack: 1-3 Vertical, 4+ ALL Horizontal Left-Aligned Staircase */
     const enSig = m.en.map(e => e.id).join(','), toolId = m.tool?.id || '';
     if (enSig !== so.enSig || toolId !== so.toolId) {
       so.enSig = enSig; so.toolId = toolId; this._clearGrp(so.enGrp);
-      const n = m.en.length;
-      m.en.forEach((eo, i) => {
+      const atts = [...m.en, ...(m.tool ? [m.tool] : [])];
+      const n = atts.length;
+      atts.forEach((eo, i) => {
         const pose = this._attachPose(i, n, so.w, so.h);
         const ec = DB[eo.id] || { id: eo.id, cat: 'energy', type: 'colorless' };
         const slab = this._makeCardSlab(ec, so.w * 0.98, so.h * 0.98);
@@ -712,12 +721,7 @@ export const Arena3D = {
         slab.rotation.y = pose.rotY;
         so.enGrp.add(slab);
       });
-      if (toolId && DB[toolId]) {
-        const tSlab = this._makeCardSlab(DB[toolId], so.w * 0.94, so.h * 0.94);
-        tSlab.position.set(0, CT / 2, 0.26);
-        so.enGrp.add(tSlab);
-      }
-      const ly = Math.max(0, n) * LAYER_STEP + (toolId ? LAYER_STEP : 0);
+      const ly = n * LAYER_STEP;
       so.topGrp.position.y = ly + CT / 2;
       so.hudSprite.position.y = ly + 0.26;
     }
@@ -796,6 +800,7 @@ export const Arena3D = {
           return;
         }
       }
+      if (this._dropTgs.size) { this._hoverKey = null; return; }
       const ud = this._raycastAll(ev.clientX, ev.clientY)[0]?.object?.userData;
       this._hoverKey = ud?.slotKey || null;
       cv.style.cursor = (this._hoverKey || ['stadium','discard'].includes(ud?.role)) ? 'pointer' : 'default';
@@ -849,6 +854,7 @@ export const Arena3D = {
   setDropTargets(tgs) {
     this._dropTgs = new Set(tgs || []);
     this._hoverDropKey = null;
+    if (this._dropTgs.size) this._hoverKey = null;
     if (this._matCastGlow) this._matCastGlow.visible = this._dropTgs.has('CAST');
     const needOppView = [...this._dropTgs].some(k => k.startsWith('a-'));
     if (needOppView) {
@@ -951,10 +957,10 @@ export const Arena3D = {
     const c = cardObj || Object.values(this.DB || {}).find(x => x.cat === 'energy' && x.type === type) || { id: 'e_' + type, cat: 'energy', type };
     const slab = this._makeCardSlab(c, so.w * 0.96, so.h * 0.96);
     this.scene.add(slab);
-    const sx = so.pos.x, sz = so.pos.z, m = this.E?.byKey(k), isTool = c.sub === 'tool';
-    const nTotal = (m?.en?.length || 0) + 1;
-    const fPose = isTool ? { x: 0, y: CT / 2, z: 0.26, rotY: 0 } : this._attachPose(nTotal - 1, nTotal, so.w, so.h);
-    const clearZ = isTool ? (sz + so.h * 0.95) : (sz - so.h * 0.95 - (nTotal * 0.14));
+    const sx = so.pos.x, sz = so.pos.z, m = this.E?.byKey(k);
+    const nTotal = (m?.en?.length || 0) + (m?.tool ? 1 : 0) + 1;
+    const fPose = this._attachPose(nTotal - 1, nTotal, so.w, so.h);
+    const clearZ = sz - so.h * 0.95 - (nTotal * 0.16);
     // Spawn 18 spiraling glowing elemental particles pouring into the Pokémon
     const pList = [];
     for (let i = 0; i < 18; i++) {
@@ -1059,18 +1065,20 @@ export const Arena3D = {
   /* Orthonormal Front-Center Reveal (Deck Draw / Prize Take -> Hold Side-by-Side -> Swoop to Hand) */
   fxRevealToHand(cardObjs = [], fromType = 'deck', prizeIdxs = [], onCardLand = null) {
     if (!this.ready || !cardObjs.length) { cardObjs.forEach(o => onCardLand?.(o.u)); return; }
+    this._shake = 0;
     const THREE = this.THREE, n = Math.min(cardObjs.length, 7);
-    const cam = this.camera;
-    const fwd = new THREE.Vector3(); cam.getWorldDirection(fwd);
-    const right = new THREE.Vector3().crossVectors(fwd, cam.up).normalize();
+    const preset = CAMS[this.camKey === 'closeup' ? 'battle' : this.camKey] || CAMS.battle;
+    if (this.camKey === 'closeup') this.returnToBattleCam();
+    const camP = new THREE.Vector3(...preset.pos), camT = new THREE.Vector3(...preset.tgt);
+    const fwd = camT.clone().sub(camP).normalize();
+    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
     const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
-    const dist = this.camKey === 'closeup' ? 4.4 : 5.2;
-    const center = cam.position.clone().addScaledVector(fwd, dist);
-    const stepX = n <= 4 ? 1.08 : Math.min(1.02, 5.2 / n);
-    // Quaternion making card face (+Y local) look directly at camera (-fwd)
+    const dist = 5.35, cardSc = n <= 4 ? 1 : Math.max(0.76, 4.6 / n);
+    const center = camP.clone().addScaledVector(fwd, dist);
+    const stepX = 0.92 * cardSc * 1.14;
     const basis = new THREE.Matrix4().makeBasis(right, fwd.clone().negate(), up.clone().negate());
     const faceQuat = new THREE.Quaternion().setFromRotationMatrix(basis);
-    const handTgt = cam.position.clone().addScaledVector(fwd, dist * 0.85).addScaledVector(up, -2.6);
+    const handTgt = camP.clone().addScaledVector(fwd, dist * 0.88).addScaledVector(up, -2.55);
 
     cardObjs.slice(0, n).forEach((o, i) => {
       const srcP = fromType === 'prize'
@@ -1080,7 +1088,7 @@ export const Arena3D = {
       setTimeout(() => {
         SFX.play(fromType === 'prize' ? 'en' : 'draw');
         if (fromType === 'prize') this._spawnParticles(srcP.x, 0.3, srcP.z, '#fde047', 12, 3.2);
-        const slab = this._makeCardSlab(this.DB?.[o.id], 0.92, 1.29);
+        const slab = this._makeCardSlab(this.DB?.[o.id], 0.92 * cardSc, 1.29 * cardSc);
         slab.position.copy(srcP);
         const startQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0));
         this.scene.add(slab);
@@ -1186,7 +1194,7 @@ export const Arena3D = {
       if (this._hoverDropKey === so.key) { so.glowMat.color.set('#ffffff'); so.glowMat.opacity = 0.98; so.fillMat.opacity = 0.24; }
       else if (this._dropTgs.has(so.key)) { so.glowMat.color.set('#facc15'); so.glowMat.opacity = pulse; so.fillMat.opacity = 0.10; }
       else if ((bs?.kind === 'pick' && bs.keys?.has?.(so.key)) || (bs?.kind === 'spread' && so.key.startsWith('a-ben-') && this.E?.byKey(so.key))) { so.glowMat.color.set('#38bdf8'); so.glowMat.opacity = pulse; so.fillMat.opacity = 0.12; }
-      else if (this._hoverKey === so.key && so.uid) { so.glowMat.color.set('#fde047'); so.glowMat.opacity = 0.55; so.fillMat.opacity = 0; }
+      else if (!this._dropTgs.size && !bs && this._hoverKey === so.key && so.uid) { so.glowMat.color.set('#fde047'); so.glowMat.opacity = 0.55; so.fillMat.opacity = 0; }
       else { so.glowMat.opacity = 0; so.fillMat.opacity = 0; }
       if (so.topGrp) so.topGrp.rotation.y += ((so.abUsed ? -0.45 : 0) - so.topGrp.rotation.y) * Math.min(1, dt * 8);
       if (so.cond === 'poisoned' && so.condGrp) so.condGrp.children.forEach(b => { const p = (this._clock * 0.9 + b.userData.phase) % 1; b.position.set(b.userData.rx, 0.14 + p * 0.92, b.userData.rz); b.scale.setScalar(0.5 + Math.sin(p * Math.PI) * 0.7); });

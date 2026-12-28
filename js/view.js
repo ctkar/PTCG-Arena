@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=39';
-import { Arena3D } from './arena3d.js?v=39';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=39';
-import { Clock, E, bindView } from './engine.js?v=39';
-import { Net } from './net.js?v=39';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=40';
+import { Arena3D } from './arena3d.js?v=40';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=40';
+import { Clock, E, bindView } from './engine.js?v=40';
+import { Net } from './net.js?v=40';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -117,25 +117,40 @@ export const V = {
       if (live) live.style.visibility = '';
     }, slotIdx, total);
   },
+  _landCard(u) {
+    this._flying.delete(u);
+    const live = $('p-hand')?.querySelector(`[data-u="${u}"]`);
+    if (live) { live.classList.remove('is-flying'); live.style.visibility = ''; }
+    try { Arena3D.layoutHand($('p-hand')); } catch (_) {}
+  },
+  _run3dReveal(added, kind, pzIdxs = []) {
+    if (!added.length) return;
+    added.forEach(o => {
+      this._flying.add(o.u);
+      const el = $('p-hand')?.querySelector(`[data-u="${o.u}"]`);
+      if (el) el.classList.add('is-flying');
+    });
+    try { Arena3D.layoutHand($('p-hand')); } catch (_) {}
+    const fire = (tries = 0) => {
+      if (window.__A3D__?.active && window.__A3D__?.ready) {
+        if (kind === 'prize') window.__A3D__.fxPrize(pzIdxs, 'p', added, u => this._landCard(u));
+        else window.__A3D__.fxDraw(added.length, 'p', added, u => this._landCard(u));
+        setTimeout(() => added.forEach(o => { if (this._flying.has(o.u)) this._landCard(o.u); }), 3800);
+      } else if (tries < 40) {
+        setTimeout(() => fire(tries + 1), 60);
+      } else {
+        added.forEach(o => this._landCard(o.u));
+      }
+    };
+    fire(0);
+  },
   flyNewHand(count, fromEl, prize) {
-    if (window.__A3D__?.active && window.__A3D__?.ready && E.G?.p?.hand?.length) {
-      const added = E.G.p.hand.slice(-count);
-      added.forEach(o => { this._flying.add(o.u); const el = $('p-hand')?.querySelector(`[data-u="${o.u}"]`); if (el) el.style.visibility = 'hidden'; });
-      window.__A3D__.fxDraw(count, 'p', added, u => { this._flying.delete(u); const live = $('p-hand')?.querySelector(`[data-u="${u}"]`); if (live) live.style.visibility = ''; });
-      return;
-    }
-    const ch = $('p-hand').children;
-    for (let i = 0; i < count; i++) this._launchFly(fromEl, ch[ch.length - count + i], prize, i * 85, i, count);
+    const added = E.G?.p?.hand?.slice(-count) || [];
+    if (added.length) this._run3dReveal(added, 'deck');
   },
   flyPrize(pzIdxs) {
-    if (window.__A3D__?.active && window.__A3D__?.ready && E.G?.p?.hand?.length) {
-      const added = E.G.p.hand.slice(-pzIdxs.length);
-      added.forEach(o => { this._flying.add(o.u); const el = $('p-hand')?.querySelector(`[data-u="${o.u}"]`); if (el) el.style.visibility = 'hidden'; });
-      window.__A3D__.fxPrize(pzIdxs, 'p', added, u => { this._flying.delete(u); const live = $('p-hand')?.querySelector(`[data-u="${u}"]`); if (live) live.style.visibility = ''; });
-      return;
-    }
-    const ch = $('p-hand').children;
-    pzIdxs.forEach((pz, i) => this._launchFly(this.prizeEl('p', pz), ch[ch.length - pzIdxs.length + i], 1, i * 95, i, pzIdxs.length));
+    const added = E.G?.p?.hand?.slice(-pzIdxs.length) || [];
+    if (added.length) this._run3dReveal(added, 'prize', pzIdxs);
   },
 
   async init() {
@@ -222,7 +237,7 @@ export const V = {
   },
   cleanDrag() {
     qAll('.d-ghost').forEach(g => g.remove());
-    qAll('.hcard').forEach(c => { if (c.style.visibility === 'hidden') c.style.visibility = ''; });
+    qAll('.hcard').forEach(c => { if (c.style.visibility === 'hidden' && !this._flying.has(c.dataset.u)) c.style.visibility = ''; });
     qAll('.fslot.dragging-src').forEach(s => s.classList.remove('dragging-src'));
     qAll('[data-drop]').forEach(e => { e.classList.remove('drop-ok', 'drop-hv'); e.dataset.ok = '0'; });
     $('cast-zone')?.classList.remove('show', 'drop-hv');
@@ -247,6 +262,7 @@ export const V = {
     if (v !== 'builder' && $('b-det')) $('b-det').innerHTML = '點擊左側卡牌檢視詳情或設定自訂卡圖 URL';
     qAll('.view').forEach(x => x.classList.remove('on'));
     $('v-' + v).classList.add('on');
+    if (v === 'battle') document.body.classList.add('ar3d-on');
     Arena3D.setActive(v === 'battle');
     if (v === 'lobby') this.renLobby();
   },
@@ -1104,13 +1120,14 @@ export const V = {
     $('btn-end').disabled = $('mh-end').disabled = g.ph !== 'main' || E.busy || Boolean(g.pendingPromote);
     $('r-q').innerHTML = [['能', g.q.en], ['支', g.q.sup], ['場', g.q.sta], ['撤', g.q.ret]].map(([n, u]) => `<div class="rcell ${u ? 'used' : ''}"><span>${n}</span><strong class="mono">${u}/1</strong></div>`).join('');
 
-    $('p-hand').innerHTML = g.p.hand.map((o, i) => {
+    const preCoin = Boolean(g.mode === 'pvp' && g.ph === 'setup' && !g.firstChosen);
+    $('p-hand').innerHTML = preCoin ? '' : g.p.hand.map((o, i) => {
       const isArmedCandy = Boolean(g.candy && g.candy.u === o.u);
       const ok = !isArmedCandy && E.canPlay(i);
       const cls = ok ? 'play-ok' : (g.ph === 'main' && !isOpp && !E.busy) || isArmedCandy ? 'locked' : '';
       const tag = isArmedCandy ? '已指定糖果' : '';
-      const hid = this._flying.has(o.u) ? 'style="visibility:hidden"' : '';
-      return `<div class="hcard ${cls}" data-u="${o.u}" data-hi="${i}" data-cid="${o.id}" ${hid}>${this.card(DB[o.id], tag, true)}</div>`;
+      const flyCls = this._flying.has(o.u) ? ' is-flying' : '';
+      return `<div class="hcard ${cls}${flyCls}" data-u="${o.u}" data-hi="${i}" data-cid="${o.id}">${this.card(DB[o.id], tag, true)}</div>`;
     }).join('');
 
     const act = g.p.act, ad = $('act-dock');

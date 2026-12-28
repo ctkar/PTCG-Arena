@@ -11,11 +11,11 @@
 <title>寶可夢卡牌競技場 — 繁體中文對戰版</title>
 <link rel="manifest" href="manifest.json"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&family=JetBrains+Mono:wght@700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="css/app.css?v=39"/>
-<link rel="stylesheet" href="css/arena3d.css?v=39"/>
+<link rel="stylesheet" href="css/app.css?v=40"/>
+<link rel="stylesheet" href="css/arena3d.css?v=40"/>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
-<body>
+<body class="ar3d-on">
 <div id="p-hint"><strong style="font-size:16px;color:var(--gold)">請將手機橫向旋轉</strong><button class="btn btn-p" data-a="noPh">繼續預覽</button></div>
 <div id="toasts"></div><div id="fx"></div><div id="pop"></div>
 
@@ -23,7 +23,7 @@
   <div class="glass" style="width:100%;max-width:356px;align-items:center;text-align:center;padding:20px 18px;gap:11px">
     <div id="lg-ico" style="width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#2563eb,#1e3a8a);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,.4)"></div>
     <div>
-      <h1 style="font-size:20px;font-weight:900">寶可夢卡牌競技場 <span style="color:var(--gold)">v39</span></h1>
+      <h1 style="font-size:20px;font-weight:900">寶可夢卡牌競技場 <span style="color:var(--gold)">v40</span></h1>
       <div style="font-size:11px;color:var(--tx3);margin-top:2px">G-H 繁中對戰版</div>
     </div>
     <input id="in-nick" style="width:100%;text-align:center;font-weight:800" placeholder="訓練家名稱" value="訓練家"/>
@@ -38,7 +38,7 @@
 
 <section id="v-lobby" class="view">
   <header class="topbar">
-    <div class="row"><span id="lb-ico"></span><strong>寶可夢卡牌競技場 <span style="color:var(--gold)">v39</span></strong><span class="badge b-ok" id="lb-u"></span><span class="badge mono" id="lb-wr"></span></div>
+    <div class="row"><span id="lb-ico"></span><strong>寶可夢卡牌競技場 <span style="color:var(--gold)">v40</span></strong><span class="badge b-ok" id="lb-u"></span><span class="badge mono" id="lb-wr"></span></div>
     <div class="row">
       <button class="btn btn-warn" style="min-height:28px;padding:3px 8px;display:none" id="b-admin" data-a="adminOpen">Admin 卡庫管理</button>
       <button class="btn" style="min-height:28px;padding:3px 8px" data-a="fs">全屏</button>
@@ -101,14 +101,6 @@
   <div class="arena-wrap" id="ar-root">
     <div id="turn-banner" class="turn-banner"></div>
     <div id="opp-hand-bar"></div>
-    <div id="ar-bar">
-      <span class="ar-pill ar-ver mono">v39</span>
-      <span class="ar-pill mono" id="ar-fps">待機 0fps</span>
-      <button type="button" class="ar-btn on" data-cam-btn="battle">對戰</button>
-      <button type="button" class="ar-btn" data-cam-btn="overview">全景</button>
-      <button type="button" class="ar-btn" data-cam-btn="closeup">特寫</button>
-      <button type="button" class="ar-btn" data-a="fs">全屏</button>
-    </div>
     <div class="m-hud">
       <div class="row" style="gap:4px">
         <span class="badge mono" id="mh-t">T0</span>
@@ -169,7 +161,7 @@
 </section>
 <div id="modal" class="modal"><div class="mbox" id="mbox"></div></div>
 
-<script type="module" src="js/view.js?v=39"></script>
-<script>if('serviceWorker' in navigator && location.protocol!=='file:'){navigator.serviceWorker.register('sw.js?v=39').then(r=>r.update()).catch(()=>{});}</script>
+<script type="module" src="js/view.js?v=40"></script>
+<script>if('serviceWorker' in navigator && location.protocol!=='file:'){navigator.serviceWorker.register('sw.js?v=40').then(r=>r.update()).catch(()=>{});}</script>
 </body>
 </html>

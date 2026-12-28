@@ -1,7 +1,7 @@
-import { $, DB, S, getTag } from './data.js?v=39';
-import { Arena3D } from './arena3d.js?v=39';
-import { FX } from './fx.js?v=39';
-import { Net } from './net.js?v=39';
+import { $, DB, S, getTag } from './data.js?v=40';
+import { Arena3D } from './arena3d.js?v=40';
+import { FX } from './fx.js?v=40';
+import { Net } from './net.js?v=40';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -161,7 +161,7 @@ export const E = {
         if (pulled.length) g.p.dk.push(...pulled);
         m.abUsed = true; this.bonus();
         this.log(`偵查指令：選取「${DB[got.id]?.n || ''}」入手${pulled.length ? '，其餘放回牌庫底' : ''}`, 'p');
-        V.render(); V.flyNewHand(1, V.pileEl('p'), 0);
+        V._flying.add(got.u); V.render(); V.flyNewHand(1, V.pileEl('p'), 0);
         this.syncPvpState();
       } else if (c.abAct === 'embrace') {
         const tgs = this.mons('p').filter(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20);
@@ -298,7 +298,7 @@ export const E = {
       p.hand.push(o);
       added.push(o);
     }
-    if (anim && s === 'p' && added.length) { V.render(); V.flyNewHand(added.length, V.pileEl('p'), 0); }
+    if (anim && s === 'p' && added.length) { added.forEach(o => V._flying.add(o.u)); V.render(); V.flyNewHand(added.length, V.pileEl('p'), 0); }
     return added.length;
   },
   mull(s) {
@@ -437,7 +437,7 @@ export const E = {
     if (!seedChanged && this.G.mode === 'pvp' && (st.rev || 0) <= (this.G.rev || 0)) return;
     if (seedChanged) {
       this.clearLeaveTimer(); V.swapMode = null; V.closeM();
-      this._promptedCallSeed = this._flippedSeed = this._announcedFirstSeed = null;
+      this._promptedCallSeed = this._flippedSeed = this._announcedFirstSeed = this._dealtSeed = null;
     }
     const isHost = this._pvpRole === 'host', oppRole = isHost ? 'guest' : 'host', myTurn = st.turn === this._pvpRole;
     const ph = st.ph === 'setup' || st.ph === 'over' ? st.ph : (myTurn ? 'main' : 'opp');
@@ -459,7 +459,12 @@ export const E = {
     this.setBusy(ph === 'opp' && st.pendingPromote !== this._pvpRole);
     if (!V.slotEl('p-act')) V.mountArena();
     V.render();
-    if (seedChanged && st.ph === 'setup' && this.G.p.hand.length) setTimeout(() => { V.flyNewHand(this.G.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(this.G.a.hand.length, 'a'); }, 480);
+    if (st.ph === 'setup' && firstChosen && this._dealtSeed !== st.seed && this.G.p.hand.length) {
+      this._dealtSeed = st.seed;
+      this.G.p.hand.forEach(o => V._flying.add(o.u));
+      V.render();
+      setTimeout(() => { V.flyNewHand(this.G.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(this.G.a.hand.length, 'a'); }, 180);
+    }
     if (!seedChanged && prevOppPrz === 0 && this.G.a.prz.length > 0) window.__A3D__?.fxDealPrizes?.('a');
     if (st.coinEvt?.id && st.coinEvt.id !== this._lastCoinEvtId) {
       const skipInit = !this._lastCoinEvtId && this._justEnteredPvp;
@@ -529,9 +534,12 @@ export const E = {
     g.firstTurn = firstRole; g.turnRole = firstRole;
     g.f = goFirst ? 'p' : 'a'; g.cur = g.f; g.firstChosen = true;
     this._announcedFirstSeed = g.seed;
+    this._dealtSeed = g.seed;
+    g.p.hand.forEach(o => V._flying.add(o.u));
     this.log(`${S.d.user || '訓練家'} 選擇${goFirst ? '先攻' : '後攻'}`, 'p');
     V.closeM(); V.render();
     V.toast(`你選擇了${goFirst ? '先攻' : '後攻'}`);
+    setTimeout(() => { V.flyNewHand(g.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(g.a.hand.length, 'a'); }, 180);
     this.syncPvpState();
   },
   enterPvpFromRoom(data) {
@@ -540,7 +548,7 @@ export const E = {
     this._pvpRole = Net.isHost() ? 'host' : 'guest';
     this._justEnteredPvp = true;
     this._lastCoinEvtId = data?.state?.coinEvt?.id || null;
-    this._promptedCallSeed = this._flippedSeed = this._announcedFirstSeed = null;
+    this._promptedCallSeed = this._flippedSeed = this._announcedFirstSeed = this._dealtSeed = null;
     Net.setRoomSnapshotHandler(d => this.applyRoomSnapshot(d));
     Net.setRematchResetHandler(async d => {
       const seed = Math.random(), firstTurn = seed < 0.5 ? 'host' : 'guest';
@@ -678,7 +686,9 @@ export const E = {
       });
     }
     this.log(`擺陣階段（${f === 'p' ? '我方先攻' : '我方後攻'}）`);
+    this.G.p.hand.forEach(o => V._flying.add(o.u));
     V.render();
+    V.flyNewHand(this.G.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(this.G.a.hand.length, 'a');
   },
   confirmSetup() {
     if (!this.G?.p?.act) return V.toast('請先放置基礎寶可夢到戰鬥場');
@@ -759,7 +769,7 @@ export const E = {
         if (got.length) {
           this.G.p.hand.push(got[0]);
           this.log(`桌台市正面：檢索「${DB[got[0].id].n}」`, 'p');
-          V.render(); V.flyNewHand(1, V.pileEl('p'), 0);
+          V._flying.add(got[0].u); V.render(); V.flyNewHand(1, V.pileEl('p'), 0);
         } else this.log('桌台市正面：未選擇寶可夢，已重洗牌庫', 'p');
         this.G.p.dk = this.shuf(this.G.p.dk);
       } else this.log('桌台市：反面', 'p');
@@ -846,9 +856,10 @@ export const E = {
         const m = this.byKey(tk);
         p.hand.splice(idx, 1);
         this.bonus();
+        this.log(`裝備 ${c.n} 至「${DB[m.id].n}」`, 'p');
+        V.render();
         await FX.tuckCard(pt, V.slotEl(tk), c);
-        m.tool = o; m.toolUsed = false;
-        this.log(`裝備 ${c.n} 至「${DB[m.id].n}」（點擊道具卡手動發動）`, 'p');
+        m.tool = o;
         V.render();
       } else if (c.id === 'switch_c' || c.id === 'boss' || getTag(c, 'switch')) {
         const isBoss = c.id === 'boss' || getTag(c, 'switch') === 'opp';
@@ -936,7 +947,7 @@ export const E = {
     if (got.length) {
       p.hand.push(got[0]);
       this.log(`高級球檢索「${DB[got[0].id].n}」`, 'p');
-      V.render(); V.flyNewHand(1, V.pileEl('p'), 0);
+      V._flying.add(got[0].u); V.render(); V.flyNewHand(1, V.pileEl('p'), 0);
     } else this.log('高級球：未選擇寶可夢，已重洗牌庫', 'p');
     p.dk = this.shuf(p.dk);
   },
@@ -1057,10 +1068,14 @@ export const E = {
       if (me.act && me.act.dmg >= this.mHp(me.act)) { ko(me.act, s + '-act'); me.act = null; }
       for (let i = 0; i < 5; i++) if (me.ben[i] && me.ben[i].dmg >= this.mHp(me.ben[i])) { ko(me.ben[i], `${s}-ben-${i}`); me.ben[i] = null; }
     });
+    if (pPrizeIdx.length) {
+      this.G.p.hand.slice(-pPrizeIdx.length).forEach(o => V._flying.add(o.u));
+    }
     V.render();
     if (pPrizeIdx.length) {
+      if (window.__A3D__?.returnToBattleCam?.()) await this.wait(420);
       V.flyPrize(pPrizeIdx);
-      await this.wait(420);
+      await this.wait(1050);
     }
     const pOcc = this.benOcc('p'), aOcc = this.benOcc('a');
     const pw = !this.G.p.prz.length || (!this.G.a.act && !aOcc.length);
