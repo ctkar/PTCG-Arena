@@ -1,7 +1,7 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=24';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=24';
-import { Clock, E, bindView } from './engine.js?v=24';
-import { Net } from './net.js?v=24';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=25';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=25';
+import { Clock, E, bindView } from './engine.js?v=25';
+import { Net } from './net.js?v=25';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -700,12 +700,14 @@ export const V = {
         atk: () => E.attack('p', +v),
         useAb: () => { this.closePop(); E.useAbility(v); },
         ret: () => {
-          if (!E.G || E.G.ph !== 'main' || E.busy) return;
+          if (!E.G) return;
           if (this.swapMode?.kind === 'retreat') {
             this.swapMode = null;
             this.render();
             return;
           }
+          const rsn = E.whyNoRetreat();
+          if (rsn) { this.toast(rsn); FX.shake(this.slotEl('p-act')); return; }
           if (E.benOcc('p').length === 1) {
             E.retreat(false, E.benOcc('p')[0].i);
             return;
@@ -794,9 +796,9 @@ export const V = {
         sbOpen: () => {
           if (!E.G || E.G.ph === 'over') return;
           if ($('modal')?.classList.contains('open') && $('modal')?.dataset.lk === '1') return this.toast('請先完成目前選牌');
-          this.modal(`<div class="btw m-drag"><strong>戰術沙盒測試</strong><button class="btn" style="min-height:24px;padding:2px 8px" data-a="closeM">關閉</button></div><div class="g2"><button class="btn" data-a="sbAct" data-v="dA:100">敵出戰 +100傷</button><button class="btn" data-a="sbAct" data-v="dA:350">一擊氣絕敵出戰</button><button class="btn" data-a="sbAct" data-v="dP:50">我出戰 +50傷</button><button class="btn" data-a="sbAct" data-v="dr:2">我方抽 2 張</button></div>`, 0, { midSheet: true });
+          this.modal(`<div class="btw m-drag"><strong>戰術沙盒測試</strong><button class="btn" style="min-height:24px;padding:2px 8px" data-a="closeM">關閉</button></div><div class="g2"><button class="btn" data-a="sbAct" data-v="dA:100">敵出戰 +100傷</button><button class="btn" data-a="sbAct" data-v="dA:350">一擊氣絕敵出戰</button><button class="btn" data-a="sbAct" data-v="dP:50">我出戰 +50傷</button><button class="btn" data-a="sbAct" data-v="dr:2">我方抽 2 張</button><button class="btn btn-warn" data-a="sbAct" data-v="condP:paralyzed">⚡ 測試我方麻痺</button><button class="btn" style="border-color:#c084fc;color:#e9d5ff" data-a="sbAct" data-v="condP:poisoned">☠ 測試我方中毒</button><button class="btn" style="border-color:#c084fc;color:#e9d5ff" data-a="sbAct" data-v="condA:poisoned">☠ 測試敵方中毒</button><button class="btn" data-a="sbAct" data-v="condP:clear">清除我方異常</button></div>`, 0, { midSheet: true });
         },
-        sbAct: () => { const [k, n] = v.split(':'); this.closeM(); E.sb(k, +n); },
+        sbAct: () => { const [k, n] = v.split(':'); this.closeM(); E.sb(k, isNaN(+n) ? n : +n); },
         rematch: () => {
           if (E.G?.mode === 'pvp') { A.rematchPvp(); return; }
           this.closeM(); E.start(E.G.pd, E.G.ad);
@@ -909,7 +911,7 @@ export const V = {
     const isMyPromo = Boolean(g && ((g.mode === 'pvp' && g.pendingPromote === E._pvpRole) || (g.mode !== 'pvp' && g.pendingPromote === 'p')));
     if (!m) {
       el.className = 'fslot empty' + (k === 'p-act' && isMyPromo ? ' drop-ok' : '');
-      el.removeAttribute('data-u'); el.removeAttribute('data-cid');
+      el.removeAttribute('data-u'); el.removeAttribute('data-cid'); el.removeAttribute('data-cond');
       el.textContent = k === 'p-act' && isMyPromo ? '拖拉備戰怪至此上場' : lbl;
       return;
     }
@@ -937,7 +939,26 @@ export const V = {
     el.querySelector('.js-en').innerHTML = this.enTuck(m.en, m.tool);
     const muEl = el.querySelector('.js-mu');
     if (muEl) muEl.innerHTML = isPlayer ? this.matchupArrows(c) : '';
-    el.querySelector('.js-st').innerHTML = `${canAb ? '<span class="badge b-ab" style="font-size:8px;padding:0 4px">特性雙擊</span>' : ''}${m.abUsed ? '<span class="badge" style="font-size:8px;padding:0 3px">特性已用</span>' : ''}${isCandyT ? '<span class="badge b-warn" style="font-size:8px;padding:0 3px">拖2階至此</span>' : ''}${m.cond === 'paralyzed' ? '<span class="badge b-warn" style="font-size:8px;padding:0 3px">麻痺</span>' : ''}`;
+    el.dataset.cond = m.cond || '';
+    const condTxt = { paralyzed: '⚡ 麻痺', poisoned: '☠ 中毒', burned: '🔥 灼傷', asleep: '💤 睡眠' }[m.cond] || '';
+    el.querySelector('.js-st').innerHTML = `${canAb ? '<span class="badge b-ab" style="font-size:8px;padding:0 4px">特性雙擊</span>' : ''}${m.abUsed ? '<span class="badge" style="font-size:8px;padding:0 3px">特性已用</span>' : ''}${isCandyT ? '<span class="badge b-warn" style="font-size:8px;padding:0 3px">拖2階至此</span>' : ''}`;
+    let cfx = el.querySelector('.cond-fx');
+    if (m.cond) {
+      if (!cfx) { cfx = document.createElement('div'); cfx.className = 'cond-fx'; el.querySelector('.fslot-in')?.appendChild(cfx); }
+      if (cfx.dataset.c !== m.cond) {
+        cfx.dataset.c = m.cond;
+        if (m.cond === 'paralyzed') {
+          cfx.innerHTML = `<svg class="fx-elec" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="8,14 28,28 18,46 42,58 26,86" fill="none" stroke="#fef08a" stroke-width="3.2" stroke-linejoin="round"/><polyline points="92,18 70,34 84,52 60,68 78,90" fill="none" stroke="#38bdf8" stroke-width="2.8" stroke-linejoin="round"/></svg><svg class="fx-elec fx-elec2" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="20,6 46,24 38,38 66,48 54,74 86,88" fill="none" stroke="#facc15" stroke-width="2.4" stroke-linejoin="round"/></svg><span class="cond-tag cond-tag-paralyzed">${condTxt}</span>`;
+        } else if (m.cond === 'poisoned') {
+          const bsHtml = [[16,10,0],[34,13,.4],[54,9,.9],[72,14,.25],[84,11,1.15],[44,8,1.45]].map(([l,sz,dl]) => `<span class="fx-pb" style="left:${l}%;width:${sz}px;height:${sz}px;animation-delay:-${dl}s"></span>`).join('');
+          cfx.innerHTML = `<div class="fx-p-mist"></div>${bsHtml}<span class="cond-tag cond-tag-poisoned">${condTxt}</span>`;
+        } else if (m.cond === 'asleep') {
+          cfx.innerHTML = `<span class="fx-zzz">Zzz</span><span class="cond-tag cond-tag-asleep">${condTxt}</span>`;
+        } else {
+          cfx.innerHTML = `<span class="cond-tag cond-tag-${m.cond}">${condTxt}</span>`;
+        }
+      }
+    } else if (cfx) cfx.remove();
     const bs = this.boardSel;
     let ov = el.querySelector('.sp-ov');
     if (bs?.kind === 'spread' && k.startsWith('a-ben-')) {
@@ -962,14 +983,15 @@ export const V = {
     const mySetupReady = Boolean(g.mode === 'pvp' && g.ph === 'setup' && g.p.prz.length > 0);
     const oppSetupReady = Boolean(g.mode === 'pvp' && g.ph === 'setup' && g.a.prz.length > 0);
 
-    if (ar) ar.classList.toggle('pvp-opp', isPvpOpp);
+    const isOppTurn = Boolean(isOpp && !isMyPromo);
+    if (ar) ar.classList.toggle('opp-turn', isOppTurn);
     if (pm) {
-      pm.classList.toggle('pvp-opp', isPvpOpp);
-      pm.classList.toggle('opp', isOpp && !isMyPromo);
+      pm.classList.toggle('opp-turn', isOppTurn);
+      pm.classList.toggle('opp', isOppTurn);
       pm.classList.toggle('my-turn', !isOpp && g.ph !== 'over');
     }
     if (tb) {
-      tb.className = 'turn-banner ' + (this.boardSel || isMyPromo || this.swapMode || g.candy ? 'ko-b' : isPvpOpp ? 'pvp-opp' : isOpp ? 'opp' : g.ph === 'setup' ? 'setup' : g.ph === 'over' ? 'over' : 'mine');
+      tb.className = 'turn-banner ' + (this.boardSel || isMyPromo || this.swapMode || g.candy ? 'ko-b' : isOppTurn ? 'opp' : g.ph === 'setup' ? 'setup' : g.ph === 'over' ? 'over' : 'mine');
       if (this.boardSel?.kind === 'spread') {
         const rem = this.boardSel.rem();
         tb.innerHTML = `直接點擊對手備戰區分配傷害（剩餘 ${rem}） <button class="btn btn-p" style="min-height:19px;padding:0 8px;font-size:10px;margin-left:6px" data-a="bsOk" ${rem ? 'disabled' : ''}>確認發動</button>${this.boardSel.cancel ? '<button class="btn" style="min-height:19px;padding:0 7px;font-size:10px;margin-left:4px" data-a="bsCancel">取消</button>' : ''}`;
@@ -1003,7 +1025,8 @@ export const V = {
       $(`${s}-pg`).innerHTML = Array.from({ length: 6 }, (_, i) => `<div class="cback ${i >= g[s].prz.length ? 'taken' : ''}" data-pz="${s}-${i}"></div>`).join('');
       const top = g[s].dis[g[s].dis.length - 1];
       const topScan = top ? (safeUrl(S.d?.art?.[top.id]?.url) || safeUrl(DB[top.id]?.artUrl)) : '';
-      $(`pile-${s}`).innerHTML = `<div class="pile-item"><div class="cback deck-3d pile-card" id="dk-p-${s}"><span class="pile-cnt">${g[s].dk.length}</span></div><span style="font-size:9px;color:var(--tx2)">牌庫</span></div><div class="pile-item"><div class="pile-dis" data-a="disView" data-v="${s}">${top ? (topScan ? `<img class="full-scan" src="${esc(topScan)}" referrerpolicy="no-referrer" alt=""/>` : `<div style="width:100%;padding:2px">${this.art(DB[top.id])}</div>`) : '棄牌'}<span class="pile-cnt">${g[s].dis.length}</span></div><span style="font-size:9px;color:var(--tx2)">棄牌</span></div>`;
+      const oppH = s === 'a' ? `<div class="pile-item"><div class="cback pile-card"><span class="pile-cnt">${g.a.hand.length}</span></div><span style="font-size:9px;color:var(--gold);font-weight:900">敵手</span></div>` : '';
+      $(`pile-${s}`).innerHTML = `${oppH}<div class="pile-item"><div class="cback deck-3d pile-card" id="dk-p-${s}"><span class="pile-cnt">${g[s].dk.length}</span></div><span style="font-size:9px;color:var(--tx2)">牌庫</span></div><div class="pile-item"><div class="pile-dis" data-a="disView" data-v="${s}">${top ? (topScan ? `<img class="full-scan" src="${esc(topScan)}" referrerpolicy="no-referrer" alt=""/>` : `<div style="width:100%;padding:2px">${this.art(DB[top.id])}</div>`) : '棄牌'}<span class="pile-cnt">${g[s].dis.length}</span></div><span style="font-size:9px;color:var(--tx2)">棄牌</span></div>`;
     });
     this.patchSlot('a-act', g.a.act, '對手出戰');
     this.patchSlot('p-act', g.p.act, '我方出戰');
@@ -1022,7 +1045,8 @@ export const V = {
       ms.style.display = 'inline-flex';
       ms.style.transform = (g.q.staU && !isPeekOpen) ? 'rotate(7deg)' : '';
       ms.textContent = isPeekOpen ? '還原選牌' : `${g.sta} ${g.q.staU ? '已用' : canSta ? '0/1' : '鎖定'}`;
-      ms.disabled = !canSta && !isPeekOpen;
+      ms.disabled = false;
+      ms.classList.toggle('is-off', !canSta && !isPeekOpen);
     } else {
       sd.className = 'sta-dock'; sd.innerHTML = '<span style="font-size:10px;color:var(--tx2)">競技場</span>'; ms.style.display = 'none'; ms.style.transform = '';
     }
@@ -1064,7 +1088,8 @@ export const V = {
       const rCost = E.retCost(act);
       const canRet = E.canRetreatNow();
       const canActAb = E.canUseAbility('p-act');
-      const abBtn = ac.abAct ? `<button class="btn btn-p" style="min-height:24px;padding:1px 8px;font-size:10px;width:100%;margin-top:3px" data-a="useAb" data-v="p-act" ${canActAb ? '' : 'disabled'}>${act.abUsed ? '本回合已發動特性' : '發動特性'}</button>` : '';
+      const condWarn = act.cond === 'paralyzed' ? `<div class="badge b-warn" style="justify-content:center;font-size:10px">⚡ 麻痺中：本回合無法攻擊與撤退</div>` : act.cond === 'poisoned' ? `<div class="badge" style="justify-content:center;font-size:10px;background:rgba(147,51,234,.35);border-color:#c084fc;color:#f3e8ff">☠ 中毒中：回合間扣 10 傷害</div>` : '';
+      const abBtn = ac.abAct ? `<button class="btn ${canActAb ? 'btn-p' : 'is-off'}" style="min-height:24px;padding:1px 8px;font-size:10px;width:100%;margin-top:3px" data-a="useAb" data-v="p-act">${act.abUsed ? '本回合已發動特性' : '發動特性'}</button>` : '';
       const abHtml = ac.ab ? `<div class="ab-strip">${esc(ac.ab)}${abBtn}</div>` : '';
       const atksHtml = (ac.atks || []).map((a, i) => {
         const psB = a.ps ? (6 - g.a.prz.length) * a.ps : 0;
@@ -1072,11 +1097,12 @@ export const V = {
         const wk = defC && defC.weak === ac.type ? 2 : 1;
         const base = a.d + psB + tlB;
         const live = base * wk;
-        return `<button class="atk-btn" data-a="atk" data-v="${i}" ${noA || !E.canPay(act.en, a.c) ? 'disabled' : ''}><div class="btw" style="width:100%"><span class="row" style="gap:3px;min-width:0">${a.c.map(x => orb(x, 12)).join('')}<strong style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.n)}</strong></span>${this.dmgHtml(base, live, a.spread, wk)}</div>${a.desc ? `<div class="atk-sub">${esc(a.desc)}</div>` : ''}</button>`;
+        const okA = !noA && E.canPay(act.en, a.c);
+        return `<button class="atk-btn ${okA ? '' : 'is-off'}" data-a="atk" data-v="${i}"><div class="btw" style="width:100%"><span class="row" style="gap:3px;min-width:0">${a.c.map(x => orb(x, 12)).join('')}<strong style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.n)}</strong></span>${this.dmgHtml(base, live, a.spread, wk)}</div>${a.desc ? `<div class="atk-sub">${esc(a.desc)}</div>` : ''}</button>`;
       }).join('');
       const isRetMode = this.swapMode?.kind === 'retreat';
-      ad.innerHTML = abHtml + atksHtml +
-        `<button class="btn ${isRetMode ? 'btn-warn' : ''}" style="min-height:26px;font-size:10.5px" data-a="ret" ${canRet ? '' : 'disabled'}>${isRetMode ? '取消撤退' : '撤退'} ${Array.from({ length: rCost }, () => orb('colorless', 11)).join('') || '0'}</button>`;
+      ad.innerHTML = condWarn + abHtml + atksHtml +
+        `<button class="btn ${isRetMode ? 'btn-warn' : canRet ? '' : 'is-off'}" style="min-height:26px;font-size:10.5px" data-a="ret">${isRetMode ? '取消撤退' : act.cond === 'paralyzed' ? '⚡ 麻痺無法撤退' : '撤退'} ${Array.from({ length: rCost }, () => orb('colorless', 11)).join('') || '0'}</button>`;
     }
     this.syncTimer(); this.syncLog();
   },

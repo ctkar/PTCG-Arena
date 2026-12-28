@@ -1,6 +1,6 @@
-import { $, DB, S, getTag } from './data.js?v=24';
-import { FX } from './fx.js?v=24';
-import { Net } from './net.js?v=24';
+import { $, DB, S, getTag } from './data.js?v=25';
+import { FX } from './fx.js?v=25';
+import { Net } from './net.js?v=25';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -99,15 +99,33 @@ export const E = {
       return acc;
     }, []);
   },
-  canUseAbility(k) {
+  whyNoAbility(k) {
     const g = this.G, m = g && k?.startsWith('p-') ? this.byKey(k) : null, c = m && DB[m.id];
-    if (!g || g.ph !== 'main' || this.busy || !c?.abAct) return false;
-    if (c.abAct === 'tandem') return !m.abUsed && this.benFree('p').length > 0 && g.p.dk.length > 0;
-    return c.abAct === 'embrace' && g.p.dis.some(x => x.id === 'e_psy') &&
-      this.mons('p').some(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20);
+    if (!g || !c?.abAct) return '此寶可夢沒有主動特性';
+    if (g.ph !== 'main') return '對手回合無法發動特性';
+    if (this.busy) return '操作進行中，請稍候';
+    if (c.abAct === 'tandem') {
+      if (m.abUsed) return '此寶可夢本回合已發動過【聯合隊伍】';
+      if (!this.benFree('p').length) return '備戰區已滿，無法發動【聯合隊伍】';
+      if (!g.p.dk.length) return '牌庫已空，無法發動【聯合隊伍】';
+      return '';
+    }
+    if (c.abAct === 'recon') {
+      if (m.abUsed) return '此多龍奇本回合已發動過【偵查指令】';
+      if (!g.p.dk.length) return '牌庫已空，無法發動【偵查指令】';
+      return '';
+    }
+    if (c.abAct === 'embrace') {
+      if (!g.p.dis.some(x => x.id === 'e_psy')) return '棄牌堆沒有基本超能量';
+      if (!this.mons('p').some(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20)) return '沒有可承受 20 傷害的超屬性寶可夢';
+      return '';
+    }
+    return '';
   },
+  canUseAbility(k) { return !this.whyNoAbility(k); },
   async useAbility(k) {
-    if (!this.canUseAbility(k)) return;
+    const rsn = this.whyNoAbility(k);
+    if (rsn) { V.toast(rsn); FX.shake(V.slotEl(k)); return; }
     const g = this.G, m = this.byKey(k), c = DB[m.id];
     this.setBusy(true); g.candy = null; V.swapMode = null;
     try {
@@ -123,6 +141,22 @@ export const E = {
           this.log(chosen.length ? `聯合隊伍：放置 ${chosen.map(x => DB[x.id].n).join('、')}` : '聯合隊伍：已重洗牌庫', 'p');
           V.render(); this.syncPvpState();
         }
+      } else if (c.abAct === 'recon') {
+        const topN = Math.min(2, g.p.dk.length);
+        const topCards = g.p.dk.slice(0, topN);
+        let pickIdx = 0;
+        if (topCards.length > 1) {
+          const res = await V.pick({ title: '偵查指令：選 1 張加入手牌（另 1 張放回牌庫底）', items: topCards.map((o, i) => ({ o, sub: `牌庫頂第 ${i + 1} 張`, val: i })), need: 1, cancel: 0, tag: 'ab' });
+          pickIdx = res?.length ? res[0] : 0;
+        }
+        const pulled = g.p.dk.splice(0, topN);
+        const got = pulled.splice(pickIdx, 1)[0];
+        g.p.hand.push(got);
+        if (pulled.length) g.p.dk.push(...pulled);
+        m.abUsed = true; this.bonus();
+        this.log(`偵查指令：選取「${DB[got.id]?.n || ''}」入手${pulled.length ? '，其餘放回牌庫底' : ''}`, 'p');
+        V.render(); V.flyNewHand(1, V.pileEl('p'), 0);
+        this.syncPvpState();
       } else if (c.abAct === 'embrace') {
         const tgs = this.mons('p').filter(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20);
         const tk = tgs.length === 1 ? tgs[0].k : await V.boardPick({ title: '精神擁抱：直接點擊我方超屬性寶可夢填超能 (-20 HP)', keys: tgs.map(x => x.k) });
@@ -143,10 +177,20 @@ export const E = {
     if (m.id === 'zapdos' && this.enTypes(m).includes('lightning')) return 0;
     return DB[m.id]?.ret ?? 0;
   },
-  canRetreatNow() {
+  whyNoRetreat() {
     const g = this.G, act = g?.p?.act;
-    return Boolean(g && g.ph === 'main' && !this.busy && !g.q.ret && act && act.cond !== 'paralyzed' && this.benOcc('p').length > 0 && act.en.length >= this.retCost(act));
+    if (!g || g.ph !== 'main') return '對手回合無法撤退';
+    if (this.busy) return '操作進行中，請稍候';
+    if (!act) return '場上沒有戰鬥寶可夢';
+    if (act.cond === 'paralyzed') return '⚡ 因麻痺狀態，本回合無法撤退！';
+    if (act.cond === 'asleep') return '💤 因睡眠狀態，本回合無法撤退！';
+    if (g.q.ret) return '本回合已經撤退過 (1/1)';
+    if (!this.benOcc('p').length) return '備戰區沒有可替換的寶可夢';
+    const cost = this.retCost(act);
+    if (act.en.length < cost) return `能量不足：撤退需要棄置 ${cost} 張能量（現有 ${act.en.length} 張）`;
+    return '';
   },
+  canRetreatNow() { return !this.whyNoRetreat(); },
   cancelCandy() {
     if (this.G?.candy) { this.G.candy = null; V?.render?.(); }
   },
@@ -165,9 +209,22 @@ export const E = {
     }
     return p.length >= cost.filter(x => x === 'colorless').length;
   },
+  whyNoAtk(ai) {
+    const g = this.G, att = g?.p?.act, def = g?.a?.act;
+    if (!g || g.ph !== 'main') return '對手回合無法攻擊';
+    if (this.busy) return '操作進行中，請稍候';
+    if (!att || !def) return '雙方戰鬥場須有寶可夢才可攻擊';
+    if (g.t === 1 && g.f === 'p') return '先攻第 1 回合無法使用招式攻擊';
+    if (att.cond === 'paralyzed') return '⚡ 因麻痺狀態，本回合無法使用招式！';
+    if (att.cond === 'asleep') return '💤 因睡眠狀態，本回合無法使用招式！';
+    const atk = DB[att.id]?.atks?.[ai];
+    if (!atk) return '招式無效';
+    if (!this.canPay(att.en, atk.c)) return `能量不足，無法使用【${atk.n}】`;
+    return '';
+  },
   canAtkNow() {
     const g = this.G, m = g?.p.act;
-    return m && g.a.act && g.ph === 'main' && !(g.t === 1 && g.f === 'p') && m.cond !== 'paralyzed' &&
+    return m && g.a.act && g.ph === 'main' && !(g.t === 1 && g.f === 'p') && m.cond !== 'paralyzed' && m.cond !== 'asleep' &&
       (DB[m.id]?.atks || []).some(a => this.canPay(m.en, a.c));
   },
   bonus() {
@@ -669,8 +726,13 @@ export const E = {
     }
   },
   async useStadium(remote = false) {
-    if (!remote && (this.busy || !this.G || this.G.ph !== 'main' || !this.G.sta || this.G.q.staU)) return;
-    if (!this.G.p.dk.length) return V.toast('牌庫已空');
+    if (!this.G || !this.G.sta) return;
+    if (!remote) {
+      if (this.G.ph !== 'main') { V.toast('對手回合無法發動競技場'); FX.shake($('sta-dock')); return; }
+      if (this.busy) return;
+      if (this.G.q.staU) { V.toast(`競技場「${this.G.sta}」本回合已發動過 (1/1)`); FX.shake($('sta-dock')); return; }
+      if (!this.G.p.dk.length) { V.toast('牌庫已空，無法發動競技場'); FX.shake($('sta-dock')); return; }
+    }
     this.setBusy(true); this.G.candy = null; V.swapMode = null; this.G.q.staU = 1; this.bonus();
     const heads = Math.random() < 0.5;
     if (this.G.mode === 'pvp') {
@@ -876,9 +938,12 @@ export const E = {
   },
 
   async attack(s, ai, remote = false) {
-    if (s === 'p' && this.busy && !remote) return;
+    if (s === 'p' && !remote) {
+      const rsn = this.whyNoAtk(ai);
+      if (rsn) { V.toast(rsn); FX.shake(V.slotEl('p-act')); return; }
+    }
     const opp = s === 'p' ? 'a' : 'p', att = this.G?.[s]?.act, def = this.G?.[opp]?.act;
-    if (!att || !def || (this.G.t === 1 && s === this.G.f) || att.cond === 'paralyzed') return;
+    if (!att || !def || (this.G.t === 1 && s === this.G.f) || att.cond === 'paralyzed' || att.cond === 'asleep') return;
     const ac = DB[att.id], dc = DB[def.id], atk = ac.atks[ai];
     if (!atk || !this.canPay(att.en, atk.c)) return;
     this.setBusy(true);
@@ -1015,16 +1080,39 @@ export const E = {
     V.cleanDrag();
     if (!this.G || this.G.ph === 'over') return;
     if (s === 'p' && !remote) this.emit('endTurn', {});
+    ['p', 'a'].forEach(sd => {
+      const am = this.G[sd].act;
+      if (!am) return;
+      if (am.cond === 'poisoned') {
+        am.dmg += 10;
+        FX.pop(V.slotEl(sd + '-act'), '-10', 'poison');
+        this.log(`☠ 「${DB[am.id]?.n || ''}」中毒受到 10 點傷害`, sd);
+      } else if (am.cond === 'burned') {
+        am.dmg += 20;
+        FX.pop(V.slotEl(sd + '-act'), '-20', 'weak');
+        if (Math.random() < 0.5) { am.cond = null; this.log(`🔥 「${DB[am.id]?.n || ''}」灼傷扣 20 後回復`, sd); }
+        else this.log(`🔥 「${DB[am.id]?.n || ''}」灼傷受到 20 點傷害`, sd);
+      }
+    });
     const m = this.G[s].act;
-    if (m && m.cond === 'paralyzed') m.cond = null;
+    if (m?.cond === 'paralyzed') {
+      m.cond = null;
+      this.log(`⚡ 「${DB[m.id]?.n || ''}」麻痺狀態已解除`, s);
+    } else if (m?.cond === 'asleep' && Math.random() < 0.5) {
+      m.cond = null;
+      this.log(`💤 「${DB[m.id]?.n || ''}」醒來了`, s);
+    }
+    V.render();
     await this.checkKO(s === 'p' ? 'a' : 'p');
   },
   async retreat(remote = false, targetBi = null, dropRect = null) {
-    if (this.busy && !remote) return;
+    if (!remote) {
+      const rsn = this.whyNoRetreat();
+      if (rsn) { V.toast(rsn); FX.shake(V.slotEl('p-act')); return; }
+    }
     const p = this.G?.p, pOcc = p ? this.benOcc('p') : [];
-    if (!p || this.G.q.ret || !p.act || p.act.cond === 'paralyzed' || !pOcc.length) return;
+    if (!p || !p.act || !pOcc.length) return;
     const cost = this.retCost(p.act);
-    if (p.act.en.length < cost) return V.toast(`需棄置 ${cost} 張能量`);
     this.setBusy(true);
     try {
       let dis = [];
@@ -1060,6 +1148,8 @@ export const E = {
     if (act === 'dA' && this.G.a.act) this.G.a.act.dmg += val;
     if (act === 'dP' && this.G.p.act) this.G.p.act.dmg += val;
     if (act === 'dr') this.draw('p', val, 1);
+    if (act === 'condP' && this.G.p.act) this.G.p.act.cond = val === 'clear' ? null : val;
+    if (act === 'condA' && this.G.a.act) this.G.a.act.cond = val === 'clear' ? null : val;
     await this.checkKO(); V.render();
   },
   _showFinishModal(ok, rs, isPvp = false) {

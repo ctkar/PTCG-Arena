@@ -4,7 +4,7 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;'
 export const safeUrl = u => {
   u = String(u || '').trim();
   if (/^https?:\/\//i.test(u)) return u;
-  if (/^assets\/arts\/[A-Za-z0-9_./-]+\.webp$/i.test(u)) return u;
+  if (/^assets\/arts\/[A-Za-z0-9_./-]+\.(webp|png|jpg|jpeg)$/i.test(u)) return u;
   return '';
 };
 
@@ -43,7 +43,7 @@ export const isRot = e => 'ABCDEF'.includes(e);
 export const DB = {};
 [
   ['dreepy', 885, '多龍梅西亞', 0, '', 'dragapult', 0, 'psychic', 70, 'H', 'psychic', 1, [['小咬', ['psychic'], 20, '基礎超能攻擊']]],
-  ['drakloak', 886, '多龍奇', 1, '多龍梅西亞', 'dragapult', 0, 'psychic', 90, 'H', 'psychic', 1, [['龍頭衝撞', ['fire', 'psychic'], 70, '雙屬性衝撞']]],
+  ['drakloak', 886, '多龍奇', 1, '多龍梅西亞', 'dragapult', 0, 'psychic', 90, 'H', 'psychic', 1, [['龍頭衝撞', ['fire', 'psychic'], 70, '雙屬性衝撞']], undefined, '特性【偵查指令】：每回合 1 次，查看牌庫頂 2 張牌，選 1 張加入手牌，其餘放回牌庫底', 'recon'],
   ['dragapult', 887, '多龍巴魯托 ex', 2, '多龍奇', 'dragapult', 1, 'psychic', 320, 'H', 'psychic', 1, [['噴射頭錘', ['colorless'], 70, '1 能快攻'], ['幻影俯衝', ['fire', 'psychic'], 200, '自由分配 60 點後場傷害', { spread: 60 }]]],
   ['charmander', 4, '小火龍', 0, '', 'charizard', 0, 'fire', 70, 'G', 'lightning', 1, [['火苗', ['fire'], 20, '基礎火焰攻擊'], ['高溫衝撞', ['fire', 'colorless'], 30, '自身受 10 點反傷', { rec: 10 }]]],
   ['charmeleon', 5, '火恐龍', 1, '小火龍', 'charizard', 0, 'fire', 100, 'G', 'lightning', 2, [['火焰爪', ['fire', 'fire'], 60, '高溫利爪'], ['高溫衝撞', ['fire', 'fire', 'colorless'], 70, '自身受 20 點反傷', { rec: 20 }]]],
@@ -110,7 +110,7 @@ export function mergeCardMap(map) {
 
 export async function loadExternalCards() {
   try {
-    const res = await fetch('./data/cards_G.json?v=24', { cache: 'no-store' });
+    const res = await fetch('./data/cards_G.json?v=25', { cache: 'no-store' });
     if (res.ok) {
       const json = await res.json();
       mergeCardMap(json);

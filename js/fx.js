@@ -1,4 +1,4 @@
-import { $, esc, ORB_COL, stCls } from './data.js?v=24';
+import { $, esc, ORB_COL, stCls } from './data.js?v=25';
 
 let _artFn = () => '';
 export const bindArtRenderer = fn => { _artFn = fn; };
@@ -148,6 +148,10 @@ export const FX = {
   },
   candySandwich(candyCard, stage2Card, targetEl, pt) {
     return this.evoDrop(stage2Card, targetEl, pt, candyCard);
+  },
+  shake(el) {
+    if (!el) return;
+    el.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-4px)' }, { transform: 'none' }], { duration: 230 });
   },
   pop(el, txt, cls = '') {
     if (!el) return;
