@@ -129,3 +129,7 @@ body.ar3d-on.mode-mobile #v-battle #hand-dock{
   left:max(8px,env(safe-area-inset-left))!important;
   right:calc(max(8px,env(safe-area-inset-right)) + 190px)!important;
 }
+
+
+/* v59-no-hand-jitter */
+body.ar3d-on #p-hand.no-tr .hcard{transition:none!important}

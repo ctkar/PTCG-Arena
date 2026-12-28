@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=58';
-import { Arena3D } from './arena3d.js?v=58';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=58';
-import { Clock, E, bindView } from './engine.js?v=58';
-import { Net } from './net.js?v=58';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=59';
+import { Arena3D } from './arena3d.js?v=59';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=59';
+import { Clock, E, bindView } from './engine.js?v=59';
+import { Net } from './net.js?v=59';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -834,7 +834,12 @@ export const V = {
           if (m?.classList.contains('open') && m.dataset.lk === '1') return this.toast('請先完成目前選牌');
           if (m?.classList.contains('open') && m.classList.contains('peek') && m.dataset.tag === 'dis-' + v) return this.restorePeek();
           const ls = E.G[v]?.dis || [], inBat = $('v-battle').classList.contains('on');
-          this.modal(`<div class="btw m-drag"><strong>${v === 'p' ? '我方' : '對手'}棄牌堆 · ${ls.length} 張</strong><div class="row">${inBat ? `<button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">收起看全場</button>` : ''}<button class="btn" style="min-height:28px;padding:2px 9px;font-size:11px" data-a="closeM">關閉</button></div></div><div class="m-body-hide">${ls.length ? `<div class="m-cards">${ls.map(o => `<div class="m-card-btn" style="cursor:default">${this.card(DB[o.id])}</div>`).join('')}</div>` : `<div style="color:var(--tx2);font-size:11px;padding:12px 0;text-align:center">棄牌堆目前為空</div>`}</div>`, 0, { midSheet: inBat, tag: 'dis-' + v });
+          this.modal(`<div class="btw m-drag"><strong>${v === 'p' ? '我方' : '對手'}棄牌堆 · ${ls.length} 張</strong><div class="row">${inBat ? `<button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">收起看全場</button>` : ''}<button class="btn" style="min-height:28px;padding:2px 9px;font-size:11px" data-a="closeM">關閉</button></div></div><div class="m-body-hide">${ls.length ? `<div class="m-cards">${ls.map(o => `<button type="button" class="m-card-btn" data-a="disInsp" data-v="${v}|${o.id}">${this.card(DB[o.id])}</button>`).join('')}</div>` : `<div style="color:var(--tx2);font-size:11px;padding:12px 0;text-align:center">棄牌堆目前為空</div>`}</div>`, 0, { midSheet: inBat, tag: 'dis-' + v });
+        },
+        disInsp: () => {
+          const [sd, cid] = String(v || '').split('|');
+          if (!cid || !DB[cid]) return;
+          this.modal(`${this.cardDetail(cid, 0)}<div class="g2"><button type="button" class="btn btn-p" data-a="disView" data-v="${sd || 'p'}">返回棄牌堆</button><button type="button" class="btn" data-a="closeM">關閉</button></div>`);
         },
         end: () => {
           if (!E.G || E.G.ph !== 'main' || E.busy || E.G.pendingPromote) return;
@@ -1123,7 +1128,8 @@ export const V = {
     $('r-q').innerHTML = [['能', g.q.en], ['支', g.q.sup], ['場', g.q.sta], ['撤', g.q.ret]].map(([n, u]) => `<div class="rcell ${u ? 'used' : ''}"><span>${n}</span><strong class="mono">${u}/1</strong></div>`).join('');
 
     const preCoin = Boolean(g.mode === 'pvp' && g.ph === 'setup' && !g.firstChosen);
-    $('p-hand').innerHTML = preCoin ? '' : g.p.hand.map((o, i) => {
+    const _ph = $('p-hand'); if (_ph) _ph.classList.add('no-tr');
+      $('p-hand').innerHTML = preCoin ? '' : g.p.hand.map((o, i) => {
       const isArmedCandy = Boolean(g.candy && g.candy.u === o.u);
       const ok = !isArmedCandy && E.canPlay(i);
       const cls = ok ? 'play-ok' : (g.ph === 'main' && !isOpp && !E.busy) || isArmedCandy ? 'locked' : '';
@@ -1173,7 +1179,7 @@ export const V = {
         `<button class="btn ${isRetMode ? 'btn-warn' : canRet ? '' : 'is-off'}" style="min-height:26px;font-size:10.5px" data-a="ret">${isRetMode ? '取消撤退' : act.cond === 'paralyzed' ? '⚡ 麻痺無法撤退' : act.cond === 'asleep' ? '💤 睡眠無法撤退' : '撤退'} ${Array.from({ length: rCost }, () => orb('colorless', 11)).join('') || '0'}</button>`;
     }
     this.syncTimer(); this.syncLog();
-    try { Arena3D.layoutHand($('p-hand')); Arena3D.sync(g, this, E, DB, S); } catch (_) {}
+    try { const _ph2 = $('p-hand'); Arena3D.layoutHand(_ph2); if (_ph2) { void _ph2.offsetWidth; _ph2.classList.remove('no-tr'); } Arena3D.sync(g, this, E, DB, S); } catch (_) {}
   },
   syncTimer(bonus = 0) {
     const g = E.G; if (!g) return;

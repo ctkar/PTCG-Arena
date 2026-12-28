@@ -315,7 +315,12 @@
     ],
     "artUrl": "assets/arts/pikachu.jpg",
     "sub": "basic",
-    "rule": "ex"
+    "rule": "ex",
+    "ab": {
+      "n": "堅毅之心",
+      "desc": "若這隻寶可夢的 HP 為全滿狀態，受到招式傷害而氣絕時，不會氣絕並以剩餘 HP 10 留在場上",
+      "endure": 1
+    }
   },
   "zapdos": {
     "id": "zapdos",

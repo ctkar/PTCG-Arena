@@ -1,8 +1,8 @@
-import { $, DB, S, getTag } from './data.js?v=58';
-import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=58';
-import { Arena3D } from './arena3d.js?v=58';
-import { FX } from './fx.js?v=58';
-import { Net } from './net.js?v=58';
+import { $, DB, S, getTag } from './data.js?v=59';
+import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=59';
+import { Arena3D } from './arena3d.js?v=59';
+import { FX } from './fx.js?v=59';
+import { Net } from './net.js?v=59';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -1050,6 +1050,7 @@ export const E = {
       let dmg = atk.d + enB + this.dmgBonus(att) + this.elecBonus(s, att) + (atk.ps ? (6 - this.G[opp].prz.length) * atk.ps : 0);
       const wk = dc.weak === ac.type;
       if (wk) dmg *= 2;
+      const wasFull = def.dmg === 0; let endured = false; if (dc.ab?.endure && wasFull && !atk.ignoreEff && dmg >= dc.hp) { dmg = Math.max(0, dc.hp - 10); endured = true; }
       def.dmg += dmg; if (s === 'p') this.G.dmg += dmg;
       [...dis].sort((a, b) => b - a).forEach(k => this.G[s].dis.push(att.en.splice(k, 1)[0]));
       if (atk.rec) att.dmg += atk.rec;
@@ -1058,12 +1059,14 @@ export const E = {
       if (atk.cond) def.cond = atk.cond;
       if (al) al.forEach((v, i) => { if (v > 0 && this.G[opp].ben[i]) { this.G[opp].ben[i].dmg += v; if (s === 'p') this.G.dmg += v; } });
       this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】${dmg}${wk ? ' 弱點×2' : ''}${atk.ignoreEff ? '（無視效果）' : ''}`, s);
+      if (endured) this.log(`🛡 「${dc.n}」發動【${dc.ab.n}】：滿血抵擋致命傷，保留 10 HP！`, opp);
       if (healed) this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】回復 ${healed} HP`, s);
       Arena3D.setCam(al ? 'overview' : 'closeup', 1450);
       if (s === 'p' && this.G.mode === 'pvp') { this.G.atkEvt = { id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, by: this._pvpRole, ai, dmg, wk, spread: Boolean(al), rec: atk.rec || 0, healed, al: al || null }; this.syncPvpState(); }
       if (window.__A3D__?.active && window.__A3D__?.ready) await this.wait(280);
 
       await FX.lunge(V.slotEl(s + '-act'), V.slotEl(opp + '-act'), `-${dmg}${wk ? ' ×2' : ''}`, wk);
+      if (endured) FX.pop(V.slotEl(opp + '-act'), '堅毅 10HP!', 'heal');
       if (atk.rec) FX.pop(V.slotEl(s + '-act'), `-${atk.rec}`, 'weak');
       if (healed) FX.pop(V.slotEl(s + '-act'), `+${healed}`, 'heal');
       if (al) al.forEach((v, i) => { if (v > 0) FX.pop(V.slotEl(`${opp}-ben-${i}`), `-${v}`); });
