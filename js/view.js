@@ -1,10 +1,10 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=20';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=20';
-import { Clock, E, bindView } from './engine.js?v=20';
-import { Net } from './net.js?v=20';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=21';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=21';
+import { Clock, E, bindView } from './engine.js?v=21';
+import { Net } from './net.js?v=21';
 
 export const V = {
-  ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, _flying: new Set(),
+  ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
 
   fName(c) {
     if (!c) return '';
@@ -47,17 +47,21 @@ export const V = {
     }
     return `<strong class="mono" style="color:${live > base ? '#6ee7b7' : 'var(--gold)'};font-size:13px;flex-shrink:0">${live}${sp}</strong>`;
   },
-  enTuck(enObjs) {
-    if (!enObjs?.length) return '';
-    const show = enObjs.slice(0, 3);
-    const cards = show.map((e, i) => {
-      const t = DB[e.id]?.type || 'colorless';
-      const top = -(9 + i * 5);
-      const pad = 6 + i * 14;
-      return `<span class="en-card en-card-${t}" style="top:${top}px;z-index:${4 - i};padding-left:${pad}px"><svg width="10" height="10" viewBox="0 0 24 24">${ORB_ICO[t] || ORB_ICO.colorless}</svg></span>`;
-    }).join('');
-    const more = enObjs.length > 3 ? `<span class="en-tuck-cnt">×${enObjs.length}</span>` : '';
-    return cards + more;
+  enTuck(enObjs, toolObj = null) {
+    let out = '';
+    if (enObjs?.length) {
+      const show = enObjs.slice(0, 3);
+      out += show.map((e, i) => {
+        const t = DB[e.id]?.type || 'colorless';
+        const top = -(9 + i * 5);
+        const pad = 5 + i * 12;
+        return `<span class="en-card en-card-${t}" style="top:${top}px;z-index:${4 - i};padding-left:${pad}px"><svg width="10" height="10" viewBox="0 0 24 24">${ORB_ICO[t] || ORB_ICO.colorless}</svg></span>`;
+      }).join('') + (enObjs.length > 3 ? `<span class="en-tuck-cnt">×${enObjs.length}</span>` : '');
+    }
+    if (toolObj && DB[toolObj.id]) {
+      out += `<span class="tool-card" title="${esc(DB[toolObj.id].n)}">${esc(DB[toolObj.id].n)}</span>`;
+    }
+    return out;
   },
   card(c, sub = '', inBat = false) {
     if (!c) return '';
@@ -77,7 +81,8 @@ export const V = {
     const wk = oppC && oppC.weak === c.type ? 2 : 1;
     const tlB = m ? E.dmgBonus(m) : 0;
     const oppPrz = E.G ? (isOppSlot ? E.G.p.prz.length : E.G.a.prz.length) : 6;
-    return `<div class="btw"><div class="row" style="gap:4px;min-width:0">${c.cat === 'pokemon' ? this.stgBadge(c) : ''}${this.fName(c)}${mu}</div><div class="row" style="gap:4px;flex-shrink:0">${c.hp ? `<span class="mono" style="color:var(--gold);font-weight:900">HP ${c.hp}</span>` : ''}<span class="badge mono">${c.era}代</span></div></div>${this.art(c, 1)}${c.ab ? `<div style="color:var(--gold);font-size:10.5px;font-weight:700">${esc(c.ab)}</div>` : ''}${(c.atks || []).map(a => {
+    const toolBar = m?.tool && DB[m.tool.id] ? `<div style="background:rgba(109,40,217,.3);border:1px solid #c084fc;padding:4px 7px;border-radius:6px;font-size:10px;color:#f3e8ff"><strong>裝備：${esc(DB[m.tool.id].n)}</strong> · ${esc(DB[m.tool.id].desc || '')}</div>` : '';
+    return `<div class="btw"><div class="row" style="gap:4px;min-width:0">${c.cat === 'pokemon' ? this.stgBadge(c) : ''}${this.fName(c)}${mu}</div><div class="row" style="gap:4px;flex-shrink:0">${c.hp ? `<span class="mono" style="color:var(--gold);font-weight:900">HP ${c.hp}</span>` : ''}<span class="badge mono">${c.era}代</span></div></div>${this.art(c, 1)}${toolBar}${c.ab ? `<div style="color:var(--gold);font-size:10.5px;font-weight:700">${esc(c.ab)}</div>` : ''}${(c.atks || []).map(a => {
       const psB = a.ps ? (6 - oppPrz) * a.ps : 0;
       const base = a.d + psB + tlB;
       const live = base * wk;
@@ -124,11 +129,39 @@ export const V = {
     $('b-q').addEventListener('input', () => this.renBuilder());
     document.addEventListener('pointerdown', e => { if (!e.target.closest('#pop') && !e.target.closest('.hcard')) this.closePop(); });
 
-    /* Global Ghost Killer listeners */
+    /* Global Ghost Killer & Intuitive Outside-Tap / Esc Close listeners */
     addEventListener('blur', () => this.cleanDrag());
     addEventListener('beforeunload', () => { if (E.G?.mode === 'pvp' && E._pvpRole) Net.leaveRoom(E._pvpRole); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.cleanDrag(); });
-    $('modal').addEventListener('click', e => { if (e.target === $('modal') && !$('modal').dataset.lk) this.closeM(); });
+    $('modal').addEventListener('pointerdown', e => { this._mDownBg = e.target === $('modal'); });
+    $('modal').addEventListener('click', e => {
+      if (e.target !== $('modal') || !this._mDownBg) return;
+      const m = $('modal');
+      if (!m.dataset.lk) { this.closeM(); return; }
+      if (m.classList.contains('mid-sheet') && !m.classList.contains('peek')) {
+        m.classList.add('peek');
+        if ($('btn-peek')) $('btn-peek').textContent = '展開選牌';
+        this.render();
+      }
+    });
+    addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if ($('pop')?.classList.contains('open')) { this.closePop(); return; }
+      const m = $('modal');
+      if (m?.classList.contains('open')) {
+        if (!m.dataset.lk) { this.closeM(); return; }
+        const cb = m.querySelector('#dp-can,#pk-can,#ep-c');
+        if (cb) { cb.click(); return; }
+        if (m.classList.contains('mid-sheet')) {
+          const p = m.classList.toggle('peek');
+          if ($('btn-peek')) $('btn-peek').textContent = p ? '展開選牌' : '收起看全場';
+          this.render();
+        }
+        return;
+      }
+      if (this.boardSel?.cancel) { this.cancelBoardSel(); return; }
+      if (this.swapMode || E.G?.candy) { this.swapMode = null; E.cancelCandy(); this.render(); }
+    });
 
     this.bindDelegate();
     this.bindModalDrag();
@@ -156,8 +189,16 @@ export const V = {
   cleanDrag() {
     qAll('.d-ghost').forEach(g => g.remove());
     qAll('.hcard').forEach(c => { if (c.style.visibility === 'hidden') c.style.visibility = ''; });
+    qAll('.fslot.dragging-src').forEach(s => s.classList.remove('dragging-src'));
     qAll('[data-drop]').forEach(e => { e.classList.remove('drop-ok', 'drop-hv'); e.dataset.ok = '0'; });
     $('cast-zone')?.classList.remove('show', 'drop-hv');
+  },
+  cancelBoardSel() {
+    if (!this.boardSel) return;
+    const bs = this.boardSel;
+    this.boardSel = null;
+    bs.res(null);
+    this.render();
   },
   setMode(m) {
     document.body.classList.remove('mode-desktop', 'mode-mobile');
@@ -246,7 +287,7 @@ export const V = {
       else if (this.swapMode?.kind === 'switch') actBtn += `<button class="btn btn-p" style="width:100%" data-a="popSwap" data-v="${bi}">與戰鬥寶可夢交替</button>`;
       else if (this.swapMode?.kind === 'retreat' || E.canRetreatNow()) actBtn += `<button class="btn" style="width:100%" data-a="popSwap" data-v="${bi}">撤退換上此寶可夢</button>`;
     }
-    p.innerHTML = `<div class="stripe ${stCls(DB[id])}" style="border-radius:6px 6px 0 0;margin:-4px 0 2px"></div>${this.cardDetail(id, 1, slotKey)}${actBtn}`;
+    p.innerHTML = `<div class="stripe ${stCls(DB[id])}" style="border-radius:6px 6px 0 0;margin:-4px 0 2px"></div><div class="btw" style="margin-bottom:-2px"><span style="font-size:9.5px;color:var(--tx3)">點空白處或 Esc 關閉</span><button class="btn" style="min-height:20px;padding:0 6px;font-size:10px" data-a="closePop">✕</button></div>${this.cardDetail(id, 1, slotKey)}${actBtn}`;
     p.classList.add('open');
   },
   closePop() {
@@ -664,8 +705,44 @@ export const V = {
           if (btn) btn.textContent = p ? '展開選牌' : '收起看全場';
           this.render();
         },
+        closePop: () => this.closePop(),
+        bsCancel: () => { if (this.boardSel?.cancel) this.cancelBoardSel(); },
+        bsOk: () => {
+          const bs = this.boardSel;
+          if (bs?.kind === 'spread' && bs.rem() === 0) {
+            const out = [...bs.al];
+            this.boardSel = null;
+            bs.res(out);
+            this.render();
+          }
+        },
+        spSub: () => {
+          const bs = this.boardSel, bi = +v;
+          if (bs?.kind === 'spread' && bs.al[bi] > 0) {
+            bs.al[bi] = Math.max(0, bs.al[bi] - 10);
+            this.render();
+          }
+        },
         slotTap: () => {
           if (!E.G) return;
+          if (this.boardSel) {
+            const bs = this.boardSel;
+            if (bs.kind === 'pick') {
+              if (bs.keys.has(v)) { this.boardSel = null; bs.res(v); this.render(); }
+              else this.toast('請點擊發光標示的目標寶可夢');
+            } else if (bs.kind === 'spread') {
+              if (v.startsWith('a-ben-') && E.byKey(v)) {
+                const bi = +v.split('-')[2];
+                if (bs.rem() > 0 && bs.al[bi] < bs.caps[bi]) {
+                  bs.al[bi] = Math.min(bs.caps[bi], bs.al[bi] + 10);
+                  FX.pop(this.slotEl(v), '-10');
+                  this.render();
+                } else if (bs.al[bi] >= bs.caps[bi]) this.toast('此寶可夢已達氣絕傷害上限');
+                else this.toast('傷害已配滿，請按「確認發動」或點 −10 調整');
+              } else this.toast('請直接點擊對手備戰區寶可夢分配傷害');
+            }
+            return;
+          }
           const m = E.byKey(v);
           if (!m) return;
           const now = Date.now();
@@ -820,13 +897,13 @@ export const V = {
     const c = DB[m.id], mx = E.mHp(m), rem = Math.max(0, mx - m.dmg), pct = Math.max(0, Math.min(1, rem / mx));
     if (el.dataset.u !== m.u || el.dataset.cid !== m.id) {
       el.className = 'fslot'; el.dataset.u = m.u; el.dataset.cid = m.id;
-      el.innerHTML = `<div class="en-tuck js-en"></div><div class="fslot-in"><div class="btw" style="font-size:10px;gap:2px;min-width:0"><div class="row" style="gap:2px;min-width:0;overflow:hidden">${this.stgBadge(c)}${this.fName(c)}<span class="js-mu row" style="gap:1px"></span></div><span class="mono js-hp" style="font-weight:900;font-size:10px;flex-shrink:0"></span></div><div class="f-art">${this.art(c, 1)}</div><div class="col" style="gap:2px"><div class="btrack"><div class="bfill js-bar"></div></div><div class="row js-st" style="gap:3px;min-height:14px;flex-wrap:wrap"></div></div></div>`;
+      el.innerHTML = `<div class="en-tuck js-en"></div><div class="fslot-in"><div class="btw" style="font-size:10px;gap:2px;min-width:0"><div class="row" style="gap:2px;flex:1;min-width:0;overflow:hidden">${this.stgBadge(c)}${this.fName(c)}<span class="js-mu row" style="gap:1px"></span></div><span class="mono js-hp" style="font-weight:900;font-size:10px;flex-shrink:0"></span></div><div class="f-art">${this.art(c, 1)}</div><div class="col" style="gap:2px"><div class="btrack"><div class="bfill js-bar"></div></div><div class="row js-st" style="gap:3px;min-height:14px;flex-wrap:wrap"></div></div></div>`;
     }
     const isPlayer = k.startsWith('p-');
     const isBench = k.startsWith('p-ben-');
     const isKoPick = Boolean(isMyPromo && isBench);
     const inSetupEdit = Boolean(g?.ph === 'setup' && !(g.mode === 'pvp' && g.p.prz.length > 0));
-    const canDragSlot = Boolean((isBench && (isMyPromo || inSetupEdit || this.swapMode || E.canRetreatNow())) || (k === 'p-act' && inSetupEdit));
+    const canDragSlot = !this.boardSel && Boolean((isBench && (isMyPromo || inSetupEdit || this.swapMode || E.canRetreatNow())) || (k === 'p-act' && inSetupEdit));
     const isCandyT = Boolean(g?.candy && g.candy.tk === k);
     const canAb = isPlayer && E.canUseAbility(k);
     el.classList.toggle('ko', isKoPick || Boolean(isBench && this.swapMode));
@@ -838,10 +915,24 @@ export const V = {
     const bar = el.querySelector('.js-bar');
     bar.style.transform = `scaleX(${pct})`;
     bar.className = `bfill js-bar ${pct <= 0.25 ? 'low' : pct <= 0.55 ? 'mid' : ''}`;
-    el.querySelector('.js-en').innerHTML = this.enTuck(m.en);
+    el.querySelector('.js-en').innerHTML = this.enTuck(m.en, m.tool);
     const muEl = el.querySelector('.js-mu');
     if (muEl) muEl.innerHTML = isPlayer ? this.matchupArrows(c) : '';
-    el.querySelector('.js-st').innerHTML = `${canAb ? '<span class="badge b-ab" style="font-size:8px;padding:0 4px">特性雙擊</span>' : ''}${m.abUsed ? '<span class="badge" style="font-size:8px;padding:0 3px">特性已用</span>' : ''}${isCandyT ? '<span class="badge b-warn" style="font-size:8px;padding:0 3px">拖2階至此</span>' : ''}${m.cond === 'paralyzed' ? '<span class="badge b-warn" style="font-size:8px;padding:0 3px">麻痺</span>' : ''}${m.tool ? `<span class="badge" style="font-size:8px;padding:0 3px">${esc(DB[m.tool.id].n.slice(0, 2))}</span>` : ''}`;
+    el.querySelector('.js-st').innerHTML = `${canAb ? '<span class="badge b-ab" style="font-size:8px;padding:0 4px">特性雙擊</span>' : ''}${m.abUsed ? '<span class="badge" style="font-size:8px;padding:0 3px">特性已用</span>' : ''}${isCandyT ? '<span class="badge b-warn" style="font-size:8px;padding:0 3px">拖2階至此</span>' : ''}${m.cond === 'paralyzed' ? '<span class="badge b-warn" style="font-size:8px;padding:0 3px">麻痺</span>' : ''}`;
+    const bs = this.boardSel;
+    let ov = el.querySelector('.sp-ov');
+    if (bs?.kind === 'spread' && k.startsWith('a-ben-')) {
+      const bi = +k.split('-')[2], val = bs.al[bi] || 0, cap = bs.caps[bi] || 0;
+      const canAdd = bs.rem() > 0 && val < cap;
+      el.classList.toggle('bd-pick', canAdd || val > 0);
+      if (!ov) { ov = document.createElement('div'); ov.className = 'sp-ov'; el.appendChild(ov); }
+      ov.innerHTML = val > 0
+        ? `<span class="sp-pill ${val >= cap ? 'sp-ko' : ''}">-${val}${val >= cap ? ' 氣絕' : ''}</span><button type="button" class="sp-sub" data-a="spSub" data-v="${bi}">−10</button>`
+        : (canAdd ? `<span class="badge b-warn">+10</span>` : '<span></span>');
+    } else {
+      if (ov) ov.remove();
+      el.classList.toggle('bd-pick', Boolean(bs?.kind === 'pick' && bs.keys.has(k)));
+    }
   },
   render() {
     const g = E.G; if (!g) return;
@@ -859,8 +950,13 @@ export const V = {
       pm.classList.toggle('my-turn', !isOpp && g.ph !== 'over');
     }
     if (tb) {
-      tb.className = 'turn-banner ' + (isMyPromo || this.swapMode || g.candy ? 'ko-b' : isPvpOpp ? 'pvp-opp' : isOpp ? 'opp' : g.ph === 'setup' ? 'setup' : g.ph === 'over' ? 'over' : 'mine');
-      if (isMyPromo) tb.innerHTML = '戰鬥寶可夢氣絕，請從備戰區拖拉或點擊寶可夢上場';
+      tb.className = 'turn-banner ' + (this.boardSel || isMyPromo || this.swapMode || g.candy ? 'ko-b' : isPvpOpp ? 'pvp-opp' : isOpp ? 'opp' : g.ph === 'setup' ? 'setup' : g.ph === 'over' ? 'over' : 'mine');
+      if (this.boardSel?.kind === 'spread') {
+        const rem = this.boardSel.rem();
+        tb.innerHTML = `直接點擊對手備戰區分配傷害（剩餘 ${rem}） <button class="btn btn-p" style="min-height:19px;padding:0 8px;font-size:10px;margin-left:6px" data-a="bsOk" ${rem ? 'disabled' : ''}>確認發動</button>${this.boardSel.cancel ? '<button class="btn" style="min-height:19px;padding:0 7px;font-size:10px;margin-left:4px" data-a="bsCancel">取消</button>' : ''}`;
+      } else if (this.boardSel?.kind === 'pick') {
+        tb.innerHTML = `${esc(this.boardSel.title)} ${this.boardSel.cancel ? '<button class="btn" style="min-height:19px;padding:0 7px;font-size:10px;margin-left:6px" data-a="bsCancel">取消</button>' : ''}`;
+      } else if (isMyPromo) tb.innerHTML = '戰鬥寶可夢氣絕，請從備戰區拖拉或點擊寶可夢上場';
       else if (g.candy) tb.innerHTML = `神奇糖果已指定：將手牌 2 階進化卡拖上目標寶可夢 <button class="btn" style="min-height:19px;padding:0 7px;font-size:10px;margin-left:6px" data-a="cancelSwap">取消</button>`;
       else if (this.swapMode) tb.innerHTML = `請從備戰區將寶可夢拖拉上戰鬥場換人 <button class="btn" style="min-height:19px;padding:0 7px;font-size:10px;margin-left:6px" data-a="cancelSwap">取消</button>`;
       else if (g.ph === 'setup') {
@@ -900,12 +996,15 @@ export const V = {
     const isPeekOpen = Boolean($('modal')?.classList.contains('open') && $('modal')?.classList.contains('peek'));
     const canSta = g.ph === 'main' && !g.q.staU && !isMyPromo && g.p.dk.length > 0;
     if (g.sta) {
-      const staTxt = isPeekOpen ? '點擊還原選牌窗' : g.ph !== 'main' ? (isOpp ? '對手回合 · 鎖定' : '等待開局') : g.q.staU ? '本回已用 1/1' : '點擊發動 0/1';
-      sd.className = `sta-dock has-sta ${isPeekOpen ? 'peek-resume' : canSta ? '' : 'used sta-lock'}`;
-      sd.innerHTML = `<div class="stripe st-stadium"></div><div class="col" style="padding:5px;align-items:center;justify-content:center;flex:1;text-align:center"><strong style="font-size:11px;color:${(canSta || isPeekOpen) ? '#6ee7b7' : '#cbd5e1'}">${esc(g.sta)}</strong><span class="badge ${(canSta || isPeekOpen) ? 'b-ok' : ''}">${staTxt}</span></div>`;
-      ms.style.display = 'inline-flex'; ms.textContent = isPeekOpen ? '還原選牌' : `${g.sta} ${canSta ? '0/1' : '鎖定'}`; ms.disabled = !canSta && !isPeekOpen;
+      const staTxt = isPeekOpen ? '點擊還原選牌窗' : g.q.staU ? '本回已用 1/1' : g.ph !== 'main' ? (isOpp ? '對手回合 · 鎖定' : '等待開局') : '點擊發動 0/1';
+      sd.className = `sta-dock has-sta ${isPeekOpen ? 'peek-resume' : g.q.staU ? 'used sta-used' : canSta ? '' : 'used sta-lock'}`;
+      sd.innerHTML = `<div class="stripe st-stadium"></div><div class="col" style="padding:5px;align-items:center;justify-content:center;flex:1;text-align:center"><strong style="font-size:11px;color:${(canSta || isPeekOpen) ? '#6ee7b7' : g.q.staU ? 'var(--gold)' : '#cbd5e1'}">${esc(g.sta)}</strong><span class="badge ${(canSta || isPeekOpen) ? 'b-ok' : g.q.staU ? 'b-warn' : ''}">${staTxt}</span></div>`;
+      ms.style.display = 'inline-flex';
+      ms.style.transform = (g.q.staU && !isPeekOpen) ? 'rotate(7deg)' : '';
+      ms.textContent = isPeekOpen ? '還原選牌' : `${g.sta} ${g.q.staU ? '已用' : canSta ? '0/1' : '鎖定'}`;
+      ms.disabled = !canSta && !isPeekOpen;
     } else {
-      sd.className = 'sta-dock'; sd.innerHTML = '<span style="font-size:10px;color:var(--tx2)">競技場</span>'; ms.style.display = 'none';
+      sd.className = 'sta-dock'; sd.innerHTML = '<span style="font-size:10px;color:var(--tx2)">競技場</span>'; ms.style.display = 'none'; ms.style.transform = '';
     }
 
     const setLbl = mySetupReady ? '已準備・等待對手' : oppSetupReady ? '準備完成 · 對手已就緒' : '準備完成';
@@ -930,7 +1029,15 @@ export const V = {
     }).join('');
 
     const act = g.p.act, ad = $('act-dock');
-    if (!act) ad.innerHTML = `<div style="text-align:center;color:var(--tx3);font-size:10.5px">${isMyPromo ? '請將備戰區寶可夢拖上戰鬥場' : g.ph === 'setup' ? '可先拖基礎怪上戰鬥場或備戰區' : '等待派出寶可夢'}</div>`;
+    if (this.boardSel) {
+      const bs = this.boardSel;
+      if (bs.kind === 'spread') {
+        const rem = bs.rem();
+        ad.innerHTML = `<div class="col" style="gap:5px;text-align:center"><strong style="color:var(--gold);font-size:11px">點擊對手備戰格分配傷害</strong><span class="badge b-warn mono" style="align-self:center;font-size:11px">剩餘 ${rem} 點</span><button class="btn btn-p" style="min-height:34px;width:100%" data-a="bsOk" ${rem ? 'disabled' : ''}>確認發動招式</button>${bs.cancel ? '<button class="btn" style="min-height:26px;width:100%" data-a="bsCancel">取消</button>' : ''}</div>`;
+      } else {
+        ad.innerHTML = `<div class="col" style="gap:5px;text-align:center"><strong style="color:#7dd3fc;font-size:10.5px">${esc(bs.title)}</strong>${bs.cancel ? '<button class="btn" style="min-height:30px;width:100%" data-a="bsCancel">取消選擇</button>' : ''}</div>`;
+      }
+    } else if (!act) ad.innerHTML = `<div style="text-align:center;color:var(--tx3);font-size:10.5px">${isMyPromo ? '請將備戰區寶可夢拖上戰鬥場' : g.ph === 'setup' ? '可先拖基礎怪上戰鬥場或備戰區' : '等待派出寶可夢'}</div>`;
     else {
       const ac = DB[act.id], defC = g.a.act ? DB[g.a.act.id] : null;
       const noA = g.ph !== 'main' || E.busy || (g.t === 1 && g.f === 'p') || act.cond === 'paralyzed';
@@ -1033,7 +1140,8 @@ export const V = {
     const startFieldDrag = ev => {
       const slotEl = ev.target.closest('.fslot');
       if (!slotEl || slotEl.classList.contains('empty') || ev.button > 0) return;
-      const g = E.G; if (!g) return;
+      const g = E.G;
+      if (!g || this.boardSel) return;
       const fromKey = slotEl.dataset.v || '';
       if (!fromKey.startsWith('p-')) return;
       const m = E.byKey(fromKey);
@@ -1046,7 +1154,7 @@ export const V = {
 
       const sPt = toRotPt(ev.clientX, ev.clientY);
       const sx = sPt.x, sy = sPt.y;
-      let drag = 0, gh = null, hv = null, lx = sx, ly = sy;
+      let drag = 0, gh = null, hv = null, lx = sx, ly = sy, gw = 94, ghH = 132;
       const validDrops = inSetupEdit
         ? ['p-act', 'p-ben-0', 'p-ben-1', 'p-ben-2', 'p-ben-3', 'p-ben-4', 'p-hand'].filter(k => k !== fromKey)
         : ['p-act'];
@@ -1056,8 +1164,16 @@ export const V = {
         if (!drag) {
           if (Math.hypot(pt.x - sx, pt.y - sy) < 8) return;
           drag = 1; this.closePop();
-          gh = document.createElement('div'); gh.className = 'd-ghost'; gh.innerHTML = this.card(DB[m.id]);
+          const sb = FX.localBox(slotEl.getBoundingClientRect());
+          gw = Math.max(76, sb.width); ghH = Math.max(92, sb.height);
+          gh = document.createElement('div');
+          gh.className = 'd-ghost u-ghost';
+          gh.style.width = gw + 'px';
+          gh.style.height = ghH + 'px';
+          gh.innerHTML = slotEl.innerHTML;
+          gh.querySelector('.sp-ov')?.remove();
           document.body.appendChild(gh);
+          slotEl.classList.add('dragging-src');
           validDrops.forEach(k => {
             const target = k === 'p-hand' ? $('hand-dock') : this.slotEl(k);
             if (target) { target.classList.add('drop-ok'); target.dataset.ok = '1'; }
@@ -1066,7 +1182,7 @@ export const V = {
         const vx = Math.max(-20, Math.min(20, (pt.x - lx) * 1.3));
         const vy = Math.max(-18, Math.min(18, (ly - pt.y) * 1.1));
         lx = pt.x; ly = pt.y;
-        gh.style.transform = `translate(${pt.x - 47}px,${pt.y - 66}px) perspective(500px) rotateY(${vx}deg) rotateX(${vy}deg) scale(1.06)`;
+        gh.style.transform = `translate(${pt.x - gw / 2}px,${pt.y - ghH / 2}px) perspective(500px) rotateY(${vx}deg) rotateX(${vy}deg) scale(1.05)`;
         const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-drop]');
         const okHit = hit && hit.dataset.ok === '1' ? hit : null;
         if (hv && hv !== okHit) hv.classList.remove('drop-hv');
@@ -1077,14 +1193,26 @@ export const V = {
       const up = e => {
         removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
         if (!drag) return;
+        const pt = toRotPt(e.clientX, e.clientY);
         const tk = (hv && e.type !== 'pointercancel') ? hv.dataset.drop : null;
+        if (!tk) {
+          const sb = FX.localBox(slotEl.getBoundingClientRect());
+          qAll('[data-drop]').forEach(x => { x.classList.remove('drop-ok', 'drop-hv'); x.dataset.ok = '0'; });
+          if (gh && sb.width) {
+            gh.animate([
+              { transform: `translate(${pt.x - gw / 2}px,${pt.y - ghH / 2}px) scale(1.04)` },
+              { transform: `translate(${sb.left}px,${sb.top}px) scale(1)` }
+            ], { duration: 165, easing: 'cubic-bezier(.22,1,.36,1)' }).onfinish = () => { this.cleanDrag(); this.render(); };
+          } else { this.cleanDrag(); this.render(); }
+          return;
+        }
+        const dropRect = gh ? gh.getBoundingClientRect() : null;
         this.cleanDrag();
-        if (!tk) { this.render(); return; }
         if (inSetupEdit) {
           if (tk === 'p-hand') E.returnSetupToHand(fromKey);
-          else E.moveSetupSlot(fromKey, tk);
+          else E.moveSetupSlot(fromKey, tk, dropRect);
         } else if (isBench && tk === 'p-act') {
-          E.swapBenchToActive(+fromKey.split('-')[2]);
+          E.swapBenchToActive(+fromKey.split('-')[2], dropRect);
         }
       };
       addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -1169,27 +1297,32 @@ export const V = {
       draw();
     });
   },
+  boardPick({ title, keys = [], cancel = 1 }) {
+    return new Promise(res => {
+      this.closeM(); this.closePop();
+      this.boardSel = { kind: 'pick', title, keys: new Set(keys), cancel, res };
+      this.render();
+    });
+  },
   spreadPick(total, cancel = 0) {
     return new Promise(res => {
       const al = [0, 0, 0, 0, 0], caps = [0, 0, 0, 0, 0], occ = E.benOcc('a');
       occ.forEach(({ m, i }) => { caps[i] = Math.ceil(Math.max(0, E.mHp(m) - m.dmg) / 10) * 10; });
-      const needTot = Math.min(total, occ.reduce((s, { i }) => s + caps[i], 0)), rem = () => needTot - al.reduce((a, b) => a + b, 0);
-      const done = out => { this.closeM(); res(out); };
-      const draw = () => {
-        const rows = occ.map(({ m, i }) => { const c = DB[m.id], hp = Math.max(0, E.mHp(m) - m.dmg), lf = Math.max(0, hp - al[i]); return `<div class="btw" style="background:var(--s2);padding:5px 9px;border-radius:8px"><div>${this.fName(c)} <span class="mono" style="font-size:10px;color:${lf ? 'var(--tx2)' : '#fda4af'}">HP ${hp}${al[i] ? `→${lf}` : ''}</span></div><div class="row"><button class="btn" style="min-height:26px;padding:0 9px" data-sp="${i}:-10" ${al[i] <= 0 ? 'disabled' : ''}>−10</button><strong class="mono" style="width:32px;text-align:center;color:var(--gold)">${al[i]}</strong><button class="btn" style="min-height:26px;padding:0 9px" data-sp="${i}:10" ${rem() <= 0 || al[i] >= caps[i] ? 'disabled' : ''}>+10</button></div></div>`; }).join('');
-        this.sheet('分配後場傷害', `剩餘 ${rem()}`, `<div class="col">${rows}</div><div class="${cancel ? 'g2' : 'col'}">${cancel ? '<button class="btn" id="sp-c">取消</button>' : ''}<button class="btn btn-p" id="sp-ok" ${rem() ? 'disabled' : ''}>確認分配</button></div>`, '', 'sp');
-        $('mbox').querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { const [i, d] = b.dataset.sp.split(':').map(Number); al[i] = Math.max(0, Math.min(caps[i], al[i] + d)); draw(); });
-        if ($('sp-c')) $('sp-c').onclick = () => done(null);
-        $('sp-ok').onclick = () => done(al);
+      const needTot = Math.min(total, occ.reduce((s, { i }) => s + caps[i], 0));
+      if (needTot <= 0) return res(al);
+      this.closeM(); this.closePop();
+      this.boardSel = {
+        kind: 'spread', al, caps, needTot, cancel, res,
+        rem: () => needTot - al.reduce((a, b) => a + b, 0)
       };
-      draw();
+      this.render();
     });
   },
-  coinBox(title, resHtml) {
-    this.modal(`<div style="text-align:center"><strong>${esc(title)}</strong><div class="coin-st"><div class="coin-3d" id="c3d"><div class="cface">${I.cF()}</div><div class="cface cback-coin">${I.cB()}</div></div></div><div id="c-res" style="min-height:38px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-weight:800;color:var(--gold)">${resHtml}</div></div>`, 1, { tag: 'pvp-coin' });
+  coinBox(title, resHtml, lk = 1) {
+    this.modal(`<div style="text-align:center"><strong>${esc(title)}</strong><div class="coin-st"><div class="coin-3d" id="c3d"><div class="cface">${I.cF()}</div><div class="cface cback-coin">${I.cB()}</div></div></div><div id="c-res" style="min-height:38px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-weight:800;color:var(--gold)">${resHtml}</div></div>`, lk, { tag: 'pvp-coin' });
   },
-  spinCoin(title, heads, onLand) {
-    this.coinBox(title, '擲幣中...');
+  spinCoin(title, heads, onLand, lk = 1) {
+    this.coinBox(title, '擲幣中...', lk);
     const c = $('c3d');
     if (!c) return;
     c.animate([
@@ -1221,14 +1354,25 @@ export const V = {
       $('cc-t').onclick = () => pickSide(false);
     });
   },
-  coin(title) {
+  coin(title, forcedHeads = null) {
     return new Promise(res => {
-      const heads = Math.random() < 0.5;
+      const heads = typeof forcedHeads === 'boolean' ? forcedHeads : Math.random() < 0.5;
       this.spinCoin(title, heads, r => {
         r.textContent = heads ? '正面 · 成功' : '反面 · 未命中';
-        setTimeout(() => { this.closeM(); res(heads); }, 480);
+        setTimeout(() => { this.closeM(); res(heads); }, 520);
       });
     });
+  },
+  watchCoin(title, heads) {
+    const m = $('modal');
+    if (m?.classList.contains('open') && m.dataset.lk === '1' && m.dataset.tag !== 'pvp-coin') {
+      this.toast(`${title}：${heads ? '正面' : '反面'}`);
+      return;
+    }
+    this.spinCoin(title, heads, r => {
+      r.textContent = heads ? '正面 · 成功' : '反面 · 未命中';
+      setTimeout(() => { if ($('modal')?.dataset.tag === 'pvp-coin') this.closeM(); }, 760);
+    }, 0);
   }
 };
 

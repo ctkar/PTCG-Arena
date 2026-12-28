@@ -26,7 +26,7 @@ export const E = {
     if (this.busy) {
       const guard = () => {
         const m = $('modal');
-        if (m?.classList.contains('open') && m.dataset.lk === '1') {
+        if ((m?.classList.contains('open') && m.dataset.lk === '1') || V?.boardSel) {
           this._busyTimer = setTimeout(guard, 2000);
           return;
         }
