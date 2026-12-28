@@ -444,7 +444,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     const lg = ctx.createLinearGradient(0, 0, W, 0);
     lg.addColorStop(0, 'rgba(250,204,21,0)'); lg.addColorStop(0.5, 'rgba(254,240,138,0.95)'); lg.addColorStop(1, 'rgba(250,204,21,0)');
     ctx.fillStyle = lg; ctx.fillRect(0, H / 2 - 4, W, 8);
-    ctx.save(); ctx.translate(W / 2, H / 2);
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(1, (H / MAT_D) / (W / MAT_W));
     ctx.strokeStyle = 'rgba(250,204,21,0.45)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(0, 0, 150, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = 'rgba(239,68,68,0.18)'; ctx.beginPath(); ctx.arc(0, 0, 140, Math.PI, 0); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(248,250,252,0.12)'; ctx.beginPath(); ctx.arc(0, 0, 140, 0, Math.PI); ctx.closePath(); ctx.fill();
