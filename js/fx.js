@@ -1,4 +1,5 @@
-import { $, esc, ORB_COL, stCls } from './data.js?v=33';
+import { $, esc, ORB_COL, stCls } from './data.js?v=34';
+import { Arena3D } from './arena3d.js?v=34';
 
 let _artFn = () => '';
 export const bindArtRenderer = fn => { _artFn = fn; };
@@ -20,34 +21,67 @@ export const FX = {
     d.textContent = txt;
     d.addEventListener('animationend', () => d.remove());
   },
-  fly(fromEl, toEl, prize = 0, delay = 0, onDone = null) {
+  fly(fromEl, toEl, prize = 0, delay = 0, onDone = null, slotIdx = 0, total = 1) {
     const finish = () => { if (typeof onDone === 'function') onDone(); };
     if (!fromEl || !toEl) return finish();
     const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
     if (!a.width || !b.width) return finish();
     const rot = isRot();
     const g = toEl.cloneNode(true);
+    const w = rot ? b.height : b.width, h = rot ? b.width : b.height;
+    const left0 = rot ? b.top : b.left, top0 = rot ? (innerWidth - b.right) : b.top;
     Object.assign(g.style, {
-      position: 'fixed', left: b.left + 'px', top: b.top + 'px',
-      width: b.width + 'px', height: b.height + 'px', margin: 0, zIndex: 490, pointerEvents: 'none',
+      position: 'fixed', left: left0 + 'px', top: top0 + 'px',
+      width: w + 'px', height: h + 'px', margin: 0, zIndex: 490 + slotIdx, pointerEvents: 'none',
       visibility: 'visible'
     });
-    if (rot) {
-      const topR = (innerWidth - b.right), leftR = b.top;
-      Object.assign(g.style, { left: leftR + 'px', top: topR + 'px', width: b.height + 'px', height: b.width + 'px' });
-    }
     $('fx').appendChild(g);
     const d0 = rotDelta(a.left - b.left, a.top - b.top);
-    const sc0 = Math.max(0.45, Math.min(1, (rot ? a.height : a.width) / Math.max(1, rot ? b.height : b.width)));
-    const q = prize ? '0 0 24px rgba(250,204,21,.95)' : '0 0 18px rgba(56,189,248,.65)';
-    const arcY = -Math.min(110, innerHeight * 0.16);
+    const sc0 = Math.max(0.42, Math.min(1, (rot ? a.height : a.width) / Math.max(1, w)));
+    const vw = rot ? innerHeight : innerWidth, vh = rot ? innerWidth : innerHeight;
+    const revScale = Math.min(1.24, Math.max(0.95, (vw * 0.12) / Math.max(1, w)));
+    const stepX = w * revScale + 12;
+    const midX = (vw - (total - 1) * stepX) / 2 + slotIdx * stepX - (left0 + w / 2);
+    const midY = vh * 0.44 - (top0 + h / 2);
+    const glow = prize ? '0 0 24px rgba(250,204,21,.95)' : '0 0 18px rgba(56,189,248,.65)';
+    Arena3D.burst(a.left + a.width / 2, a.top + a.height / 2, prize ? '#facc15' : '#38bdf8', 10);
     g.animate([
-      { transform: `translate(${d0.x}px,${d0.y}px) scale(${sc0}) rotateY(${prize ? 180 : 90}deg)`, opacity: 0, boxShadow: q },
-      { transform: `translate(${d0.x}px,${d0.y}px) scale(${sc0}) rotateY(${prize ? 180 : 90}deg)`, opacity: 1, boxShadow: q, offset: 0.04 },
-      { transform: `translate(${d0.x * 0.45}px,${d0.y * 0.45 + arcY}px) scale(1.12) rotateY(0deg)`, opacity: 1, boxShadow: q, offset: 0.48 },
-      { transform: 'none', opacity: 1, boxShadow: 'none' }
-    ], { duration: prize ? 980 : 620, delay, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' })
+      { transform: `translate(${d0.x}px,${d0.y}px) scale(${sc0}) rotateY(${prize ? 180 : 90}deg)`, opacity: 0, boxShadow: glow, offset: 0 },
+      { transform: `translate(${d0.x}px,${d0.y}px) scale(${sc0}) rotateY(${prize ? 180 : 90}deg)`, opacity: 1, boxShadow: glow, offset: 0.05 },
+      { transform: `translate(${midX}px,${midY}px) scale(${revScale}) rotateY(0deg)`, opacity: 1, boxShadow: glow, offset: 0.28 },
+      { transform: `translate(${midX}px,${midY}px) scale(${revScale}) rotateY(0deg)`, opacity: 1, boxShadow: glow, offset: 0.74 },
+      { transform: 'none', opacity: 1, boxShadow: 'none', offset: 1 }
+    ], { duration: prize ? 1280 : 1080, delay, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' })
       .onfinish = () => { g.remove(); finish(); };
+  },
+  tuckCard(pt, toEl, card) {
+    return new Promise(res => {
+      if (!toEl || !card) return res();
+      const tr = toEl.getBoundingClientRect();
+      const tb = this.localBox(tr);
+      const sx = pt ? pt.x : tb.left + tb.width / 2, sy = pt ? pt.y : tb.top - 40;
+      const col = ORB_COL[card.type] || (card.sub === 'tool' ? '#a855f7' : '#facc15');
+      Arena3D.beam(sx, sy, tr.left + tr.width / 2, tr.top + tr.height / 2, col, 22);
+      const cw = Math.min(76, tb.width * 0.78), ch = cw * 1.4;
+      const g = this.node('', {
+        position: 'fixed', left: (tb.left + tb.width / 2 - cw / 2) + 'px', top: (tb.top + tb.height / 2 - ch / 2) + 'px',
+        width: cw + 'px', height: ch + 'px', borderRadius: '8px', border: '2px solid #fff',
+        background: 'var(--s2)', boxShadow: `0 12px 28px rgba(0,0,0,.7),0 0 18px ${col}`,
+        zIndex: 485, overflow: 'hidden', display: 'flex', flexDirection: 'column', pointerEvents: 'none'
+      }, _artFn(card, 1, 'card'));
+      const dx0 = sx - (tb.left + tb.width / 2), dy0 = sy - (tb.top + tb.height / 2);
+      g.animate([
+        { transform: `translate(${dx0}px,${dy0}px) scale(1.06)`, opacity: 1, zIndex: 485, offset: 0 },
+        { transform: `translate(0px,-32px) scale(1.02)`, opacity: 1, zIndex: 485, offset: 0.28 },
+        { transform: `translate(0px,${-tb.height * 0.85}px) scale(.86)`, opacity: 0.96, zIndex: 485, offset: 0.56 },
+        { transform: `translate(0px,${-tb.height * 0.42}px) scale(.78)`, opacity: 0.82, zIndex: 1, offset: 0.82 },
+        { transform: `translate(0px,-14px) scale(.72)`, opacity: 0, zIndex: 1, offset: 1 }
+      ], { duration: 540, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).onfinish = () => {
+        Arena3D.burst(tr.left + tr.width / 2, tr.top + tr.height / 2, col, 16);
+        this.haptic(10);
+        g.remove(); res();
+      };
+    });
   },
   burst(x, y, col = '#facc15', n = 10) {
     for (let i = 0; i < n; i++) {
@@ -247,6 +281,7 @@ export const FX = {
         { transform: 'none' }
       ], { duration: 200 });
       this.haptic(wk ? 22 : 14);
+      Arena3D.burst(dr.left + dr.width / 2, dr.top + dr.height / 2, wk ? '#facc15' : '#f97316', 24);
       this.burst(dr.left + dr.width / 2, dr.top + dr.height / 2, wk ? '#facc15' : '#f97316', 12);
       this.pop(dEl, txt, wk ? 'weak' : '');
       setTimeout(res, 260);

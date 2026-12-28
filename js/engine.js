@@ -1,6 +1,7 @@
-import { $, DB, S, getTag } from './data.js?v=33';
-import { FX } from './fx.js?v=33';
-import { Net } from './net.js?v=33';
+import { $, DB, S, getTag } from './data.js?v=34';
+import { Arena3D } from './arena3d.js?v=34';
+import { FX } from './fx.js?v=34';
+import { Net } from './net.js?v=34';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -783,10 +784,12 @@ export const E = {
         V.render(); FX.slap(V.slotEl(tk));
       } else if (c.cat === 'energy') {
         const m = this.byKey(tk);
-        p.hand.splice(idx, 1); m.en.push(o); g.q.en = 1;
+        p.hand.splice(idx, 1); g.q.en = 1;
         this.bonus();
         this.log(`填附 ${c.n} 至「${DB[m.id].n}」`, 'p');
-        V.render(); await FX.bezierEnergy(pt, V.slotEl(tk), c.type); V.render();
+        await FX.tuckCard(pt, V.slotEl(tk), c);
+        m.en.push(o);
+        V.render();
       } else if (c.cat === 'pokemon' && c.st > 0) {
         const m = this.byKey(tk), mc = m && DB[m.id], tEl = V.slotEl(tk);
         if (c.st === 2 && mc?.st === 0 && mc?.chain === c.chain) {
@@ -831,12 +834,15 @@ export const E = {
         V.render();
       } else if (c.sub === 'tool') {
         const m = this.byKey(tk);
-        p.hand.splice(idx, 1); m.tool = o;
-        this.bonus(); FX.cast(c, pt); FX.slap(V.slotEl(tk));
-        this.log(`裝備 ${c.n} 至「${DB[m.id].n}」`, 'p');
+        p.hand.splice(idx, 1);
+        this.bonus();
+        await FX.tuckCard(pt, V.slotEl(tk), c);
+        m.tool = o; m.toolUsed = false;
+        this.log(`裝備 ${c.n} 至「${DB[m.id].n}」（點擊道具卡手動發動）`, 'p');
         V.render();
       } else if (c.id === 'switch_c' || c.id === 'boss' || getTag(c, 'switch')) {
         const isBoss = c.id === 'boss' || getTag(c, 'switch') === 'opp';
+        if (isBoss) Arena3D.setCam('overview', 1050);
         if (!isBoss && tk === 'p-act') {
           const occ = this.benOcc('p');
           if (occ.length === 1) {
@@ -989,6 +995,7 @@ export const E = {
       if (al) al.forEach((v, i) => { if (v > 0 && this.G[opp].ben[i]) { this.G[opp].ben[i].dmg += v; if (s === 'p') this.G.dmg += v; } });
       this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】${dmg}${wk ? ' 弱點×2' : ''}${atk.ignoreEff ? '（無視效果）' : ''}`, s);
       if (healed) this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】回復 ${healed} HP`, s);
+      Arena3D.setCam(al ? 'overview' : 'closeup', 960);
 
       await FX.lunge(V.slotEl(s + '-act'), V.slotEl(opp + '-act'), `-${dmg}${wk ? ' ×2' : ''}`, wk);
       if (atk.rec) FX.pop(V.slotEl(s + '-act'), `-${atk.rec}`, 'weak');

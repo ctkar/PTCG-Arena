@@ -1,7 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=33';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=33';
-import { Clock, E, bindView } from './engine.js?v=33';
-import { Net } from './net.js?v=33';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=34';
+import { Arena3D } from './arena3d.js?v=34';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=34';
+import { Clock, E, bindView } from './engine.js?v=34';
+import { Net } from './net.js?v=34';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -53,27 +54,20 @@ export const V = {
     }
     return `<strong class="mono" style="color:${live > base ? '#6ee7b7' : 'var(--gold)'};font-size:13px;flex-shrink:0">${live}${sp}</strong>`;
   },
-  enTuck(enObjs, toolObj = null) {
-    let out = '';
-    if (enObjs?.length) {
-      const types = enObjs.map(e => DB[e.id]?.type || 'colorless');
-      const rims = Math.min(enObjs.length - 1, 3);
-      for (let i = rims; i >= 1; i--) {
-        const rt = types[Math.min(i, types.length - 1)];
-        out += `<span class="en-card en-rim en-card-${rt}" style="top:${-(18 + i * 3)}px;z-index:${4 - i}"></span>`;
+  enTuck(enObjs, toolObj = null, slotKey = '', toolUsed = false) {
+    const all = [];
+    (enObjs || []).forEach(e => all.push({ kind: 'en', o: e, c: DB[e.id] }));
+    if (toolObj && DB[toolObj.id]) all.push({ kind: 'tool', o: toolObj, c: DB[toolObj.id] });
+    if (!all.length) return '';
+    const isH = all.length >= 4;
+    return all.map((it, idx) => {
+      const z = 9 - idx, ai = idx + 1;
+      if (it.kind === 'tool') {
+        return `<span class="att-card att-tool ${isH ? 'att-h' : ''} ${toolUsed ? 'is-used' : ''}" data-a="toolToggle" data-v="${esc(slotKey)}" style="--ai:${ai};z-index:${z}" title="點擊手動發動：${esc(it.c.n)}"><span class="att-hdr"><span>${esc(it.c.n)}</span><span>${toolUsed ? '已發動' : '道具'}</span></span></span>`;
       }
-      const frontT = types[0];
-      const showOrbs = types.length <= 5
-        ? types.map(t => orb(t, 14)).join('')
-        : Object.entries(types.reduce((m, t) => ((m[t] = (m[t] || 0) + 1), m), {}))
-            .map(([t, n]) => `${orb(t, 13)}<span style="font:900 9px var(--mono);color:#fff;text-shadow:0 1px 2px #000">${n}</span>`).join('');
-      const cntTag = types.length > 1 ? `<span class="en-tuck-cnt">×${types.length}</span>` : '';
-      out += `<span class="en-card en-card-${frontT}" style="top:-18px;z-index:5"><span class="en-orbs">${showOrbs}</span>${cntTag}</span>`;
-    }
-    if (toolObj && DB[toolObj.id]) {
-      out += `<span class="tool-card" title="${esc(DB[toolObj.id].n)}">${esc(DB[toolObj.id].n)}</span>`;
-    }
-    return out;
+      const t = it.c?.type || 'colorless';
+      return `<span class="att-card en-card-${t} ${isH ? 'att-h' : ''}" style="--ai:${ai};z-index:${z}"><span class="att-hdr"><span class="row" style="gap:2px">${orb(t, 12)}<span>${esc(it.c?.n || '')}</span></span>${all.length > 1 && idx === all.length - 1 ? `<span class="en-tuck-cnt">×${enObjs.length}</span>` : ''}</span></span>`;
+    }).join('');
   },
   card(c, sub = '', inBat = false) {
     if (!c) return '';
@@ -112,7 +106,7 @@ export const V = {
   slotEl(k) { return this.slots[k] || null; },
   pileEl(s) { const el = $(`dk-p-${s}`); return (el && el.getBoundingClientRect().width) ? el : $('mh-dk'); },
   prizeEl(s, idx) { const el = document.querySelector(`[data-pz="${s}-${idx}"]`); return (el && el.getBoundingClientRect().width) ? el : $('mh-pr'); },
-  _launchFly(fromEl, cardEl, prize, delay) {
+  _launchFly(fromEl, cardEl, prize, delay, slotIdx = 0, total = 1) {
     if (!cardEl) return;
     const u = cardEl.dataset.u || '';
     if (u) this._flying.add(u);
@@ -121,15 +115,15 @@ export const V = {
       if (u) this._flying.delete(u);
       const live = u ? $('p-hand')?.querySelector(`[data-u="${u}"]`) : cardEl;
       if (live) live.style.visibility = '';
-    });
+    }, slotIdx, total);
   },
   flyNewHand(count, fromEl, prize) {
     const ch = $('p-hand').children;
-    for (let i = 0; i < count; i++) this._launchFly(fromEl, ch[ch.length - count + i], prize, i * 75);
+    for (let i = 0; i < count; i++) this._launchFly(fromEl, ch[ch.length - count + i], prize, i * 85, i, count);
   },
   flyPrize(pzIdxs) {
     const ch = $('p-hand').children;
-    pzIdxs.forEach((pz, i) => this._launchFly(this.prizeEl('p', pz), ch[ch.length - pzIdxs.length + i], 1, i * 95));
+    pzIdxs.forEach((pz, i) => this._launchFly(this.prizeEl('p', pz), ch[ch.length - pzIdxs.length + i], 1, i * 95, i, pzIdxs.length));
   },
 
   async init() {
@@ -148,6 +142,10 @@ export const V = {
     h.addEventListener('wheel', e => { if (e.deltaY || e.deltaX) { e.preventDefault(); h.scrollLeft += (e.deltaY || e.deltaX) * 1.4; } }, { passive: false });
     $('b-q').addEventListener('input', () => this.renBuilder());
     document.addEventListener('pointerdown', e => { if (!e.target.closest('#pop') && !e.target.closest('.hcard')) this.closePop(); });
+    document.addEventListener('click', e => {
+      const cb = e.target.closest('[data-cam-btn]');
+      if (cb) Arena3D.setCam(cb.dataset.camBtn);
+    });
     const isForm = t => Boolean(t?.closest?.('input,textarea,select'));
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
     document.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });
@@ -221,6 +219,7 @@ export const V = {
     if (!this.boardSel) return;
     const bs = this.boardSel;
     this.boardSel = null;
+    Arena3D.setCam(E.G?.ph === 'opp' || E.G?.ph === 'ai' ? 'overview' : 'battle');
     bs.res(null);
     this.render();
   },
@@ -231,7 +230,7 @@ export const V = {
   },
   show(v) {
     this.cleanDrag(); this.closePop();
-    if (v !== 'battle') Clock.clear();
+    if (v !== 'battle') { Clock.clear(); Arena3D.sleep(); }
     if (v !== 'builder' && $('b-det')) $('b-det').innerHTML = '點擊左側卡牌檢視詳情或設定自訂卡圖 URL';
     qAll('.view').forEach(x => x.classList.remove('on'));
     $('v-' + v).classList.add('on');
@@ -713,6 +712,15 @@ export const V = {
         },
         atk: () => E.attack('p', +v),
         useAb: () => { this.closePop(); E.useAbility(v); },
+        toolToggle: () => {
+          const m = E.byKey(v);
+          if (!m || !m.tool) return;
+          if (m.toolUsed) { this.toast('此道具已手動發動（氣絕或棄牌前保持打斜）'); return; }
+          m.toolUsed = true;
+          this.toast(`已發動「${DB[m.tool.id]?.n || '道具'}」（長斜至氣絕/棄牌）`);
+          this.render();
+          E.syncPvpState();
+        },
         ret: () => {
           if (!E.G) return;
           if (this.swapMode?.kind === 'retreat') {
@@ -950,7 +958,10 @@ export const V = {
     const bar = el.querySelector('.js-bar');
     bar.style.transform = `scaleX(${pct})`;
     bar.className = `bfill js-bar ${pct <= 0.25 ? 'low' : pct <= 0.55 ? 'mid' : ''}`;
-    el.querySelector('.js-en').innerHTML = this.enTuck(m.en, m.tool);
+    const enWrap = el.querySelector('.js-en');
+    const sw = el.clientWidth || 110, sh = el.clientHeight || 110;
+    enWrap.style.setProperty('--hx', `${Math.round((sw - sh) / 2)}px`);
+    enWrap.innerHTML = this.enTuck(m.en, m.tool, k, Boolean(m.toolUsed));
     const muEl = el.querySelector('.js-mu');
     if (muEl) muEl.innerHTML = isPlayer ? this.matchupArrows(c) : '';
     el.dataset.cond = m.cond || '';
@@ -998,6 +1009,8 @@ export const V = {
     const oppSetupReady = Boolean(g.mode === 'pvp' && g.ph === 'setup' && g.a.prz.length > 0);
 
     const isOppTurn = Boolean(isOpp && !isMyPromo);
+    Arena3D.init(ar);
+    Arena3D.setTurn(isOppTurn);
     if (ar) ar.classList.toggle('opp-turn', isOppTurn);
     if (pm) {
       pm.classList.toggle('opp-turn', isOppTurn);
@@ -1378,6 +1391,7 @@ export const V = {
       occ.forEach(({ m, i }) => { caps[i] = Math.ceil(Math.max(0, E.mHp(m) - m.dmg) / 10) * 10; });
       const needTot = Math.min(total, occ.reduce((s, { i }) => s + caps[i], 0));
       if (needTot <= 0) return res(al);
+      Arena3D.setCam('overview');
       this.closeM(); this.closePop();
       this.boardSel = {
         kind: 'spread', al, caps, needTot, cancel, res,
