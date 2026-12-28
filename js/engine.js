@@ -1,8 +1,8 @@
-import { $, DB, S, getTag } from './data.js?v=51';
-import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=51';
-import { Arena3D } from './arena3d.js?v=51';
-import { FX } from './fx.js?v=51';
-import { Net } from './net.js?v=51';
+import { $, DB, S, getTag } from './data.js?v=52';
+import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=52';
+import { Arena3D } from './arena3d.js?v=52';
+import { FX } from './fx.js?v=52';
+import { Net } from './net.js?v=52';
 
 let V = null;
 export const bindView = view => { V = view; };

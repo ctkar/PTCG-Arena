@@ -38,8 +38,8 @@ export const orbs = (a, s = 14) => {
   return `<span class="e-stk">${Object.entries(m).map(([k, v]) => `${orb(k, s)}${v > 1 ? `<span class="e-cnt">×${v}</span>` : ''}`).join('')}</span>`;
 };
 export const stCls = c => c.cat === 'trainer' ? `st-${c.sub}` : `st-${c.type || 'colorless'}`;
-export { CAT_TAGS, SUB_TAGS, STANDARD_ERAS, REPRINT_LEGAL, RULE_TAGS, TRAIT_TAGS, TYPE_NAMES, getCardRule, isRot, getCardSub, stampCardTags, validateDeck } from './tags.js?v=51';
-import { isRot, validateDeck } from './tags.js?v=51';
+export { CAT_TAGS, SUB_TAGS, STANDARD_ERAS, REPRINT_LEGAL, RULE_TAGS, TRAIT_TAGS, TYPE_NAMES, getCardRule, isRot, getCardSub, stampCardTags, validateDeck } from './tags.js?v=52';
+import { isRot, validateDeck } from './tags.js?v=52';
 
 export const DB = {};
 [
@@ -111,7 +111,7 @@ export function mergeCardMap(map) {
 
 export async function loadExternalCards() {
   try {
-    const res = await fetch('./data/cards_G.json?v=51', { cache: 'no-store' });
+    const res = await fetch('./data/cards_G.json?v=52', { cache: 'no-store' });
     if (res.ok) {
       const json = await res.json();
       mergeCardMap(json);

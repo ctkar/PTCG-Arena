@@ -1369,6 +1369,7 @@ export const Arena3D = {
 
   /* Orthonormal Front-Center Reveal (Deck Draw / Prize Take -> Hold Side-by-Side -> Swoop to Hand) */
   fxRevealToHand(cardObjs = [], fromType = 'deck', prizeIdxs = [], onCardLand = null) {
+    /* v52-force-top */ const _v52Top = o => { if (!o) return; o.renderOrder = 999; if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.depthTest = false; m.depthWrite = false; m.needsUpdate = true; }); } o.children?.forEach(_v52Top); };
     /* v51-reveal-top */
     // v47: elevate reveal group above all 3D HP bars & badges
     if (!this.ready || !cardObjs.length) { cardObjs.forEach(o => onCardLand?.(o.u)); return; }
@@ -1398,7 +1399,7 @@ export const Arena3D = {
         const slab = this._makeCardSlab(this.DB?.[o.id], 0.92 * cardSc, 1.29 * cardSc);
         slab.position.copy(srcP);
         const startQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0));
-        slab.traverse(o => { o.renderOrder = 999; if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { m.depthTest = false; }); } }); slab.traverse?.(o => { o.renderOrder = 999; if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.depthTest = false; m.depthWrite = false; }); } }); this.scene.add(slab);
+        slab.traverse(o => { o.renderOrder = 999; if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { m.depthTest = false; }); } }); slab.traverse?.(o => { o.renderOrder = 999; if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.depthTest = false; m.depthWrite = false; }); } }); this.this.scene?.children?.forEach(c => { if (c.userData?.isReveal) _v52Top(c); }); scene.add(slab); _v52Top(slab);
         this._anims.push({
           t: 0, dur: n > 3 ? 1.48 : 1.30,
           update: u => {
@@ -1430,7 +1431,7 @@ export const Arena3D = {
     const dp = DECK_POS[side];
     for (let i = 0; i < Math.min(count, 7); i++) setTimeout(() => {
       SFX.play('draw'); const m = new this.THREE.Mesh(new this.THREE.BoxGeometry(0.76, 0.02, 1.06), new this.THREE.MeshStandardMaterial({ map:this._backTex }));
-      m.position.set(dp.x, MAT_Y + 0.42, dp.z); this.scene.add(m);
+      m.position.set(dp.x, MAT_Y + 0.42, dp.z); this.this.scene?.children?.forEach(c => { if (c.userData?.isReveal) _v52Top(c); }); scene.add(m);
       this._anims.push({ t:0, dur:0.42, update:u => { const e = 1 - Math.pow(1 - u, 2.2); m.position.set(dp.x + (0 - dp.x) * e, MAT_Y + 0.42 + Math.sin(u * Math.PI) * 1.6, dp.z + ((side === 'p' ? 5.2 : -5.1) - dp.z) * e); }, done:() => { this.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } });
     }, i * 70);
   },
@@ -1442,7 +1443,7 @@ export const Arena3D = {
     }
     idxs.forEach((idx, i) => setTimeout(() => {
       const pm = this._prizeMeshes[side]?.[idx], sx = pm ? pm.position.x : -5.65, sz = pm ? pm.position.z : -2.48;
-      const m = new this.THREE.Mesh(new this.THREE.BoxGeometry(0.76, 0.02, 1.06), new this.THREE.MeshStandardMaterial({ map:this._backTex })); m.position.set(sx, 0.3, sz); this.scene.add(m);
+      const m = new this.THREE.Mesh(new this.THREE.BoxGeometry(0.76, 0.02, 1.06), new this.THREE.MeshStandardMaterial({ map:this._backTex })); m.position.set(sx, 0.3, sz); this.this.scene?.children?.forEach(c => { if (c.userData?.isReveal) _v52Top(c); }); scene.add(m);
       this._anims.push({ t:0, dur:0.52, update:u => { m.position.set(sx + (0 - sx) * u, 0.3 + Math.sin(u * Math.PI) * 1.8, sz + (-5.1 - sz) * u); }, done:() => { this.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } });
     }, i * 95));
   },
