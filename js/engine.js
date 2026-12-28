@@ -1,7 +1,7 @@
-import { $, DB, S, getTag } from './data.js?v=37';
-import { Arena3D } from './arena3d.js?v=37';
-import { FX } from './fx.js?v=37';
-import { Net } from './net.js?v=37';
+import { $, DB, S, getTag } from './data.js?v=38';
+import { Arena3D } from './arena3d.js?v=38';
+import { FX } from './fx.js?v=38';
+import { Net } from './net.js?v=38';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -796,6 +796,7 @@ export const E = {
         p.hand.splice(idx, 1); g.q.en = 1;
         this.bonus();
         this.log(`填附 ${c.n} 至「${DB[m.id].n}」`, 'p');
+        V.render();
         await FX.tuckCard(pt, V.slotEl(tk), c);
         m.en.push(o);
         V.render();

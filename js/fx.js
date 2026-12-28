@@ -1,5 +1,5 @@
-import { $, esc, ORB_COL, stCls } from './data.js?v=37';
-import { Arena3D } from './arena3d.js?v=37';
+import { $, esc, ORB_COL, stCls } from './data.js?v=38';
+import { Arena3D } from './arena3d.js?v=38';
 
 let _artFn = () => '';
 export const bindArtRenderer = fn => { _artFn = fn; };
@@ -55,6 +55,7 @@ export const FX = {
       .onfinish = () => { g.remove(); finish(); };
   },
   tuckCard(pt, toEl, card) {
+    /* a3d-tuck */ if (window.__A3D__?.active && window.__A3D__?.ready && toEl?.dataset?.v) return window.__A3D__.fxEnergy(pt, toEl.dataset.v, card?.cat === 'trainer' ? card.sub : (card?.type || 'colorless'), card);
     return new Promise(res => {
       if (!toEl || !card) return res();
       const tr = toEl.getBoundingClientRect();

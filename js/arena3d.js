@@ -912,9 +912,10 @@ export const Arena3D = {
     const c = cardObj || Object.values(this.DB || {}).find(x => x.cat === 'energy' && x.type === type) || { id: 'e_' + type, cat: 'energy', type };
     const slab = this._makeCardSlab(c, so.w * 0.96, so.h * 0.96);
     this.scene.add(slab);
-    const sx = so.pos.x, sz = so.pos.z, m = this.E?.byKey(k), nTotal = (m?.en?.length || 0) + 1;
-    const fPose = this._attachPose(nTotal - 1, nTotal, so.w, so.h);
-    const clearZ = sz - so.h * 0.95 - (nTotal * 0.14);
+    const sx = so.pos.x, sz = so.pos.z, m = this.E?.byKey(k), isTool = c.sub === 'tool';
+    const nTotal = (m?.en?.length || 0) + 1;
+    const fPose = isTool ? { x: 0, y: CT / 2, z: 0.26, rotY: 0 } : this._attachPose(nTotal - 1, nTotal, so.w, so.h);
+    const clearZ = isTool ? (sz + so.h * 0.95) : (sz - so.h * 0.95 - (nTotal * 0.14));
     // Spawn 18 spiraling glowing elemental particles pouring into the Pokémon
     const pList = [];
     for (let i = 0; i < 18; i++) {
