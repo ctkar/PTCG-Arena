@@ -530,7 +530,7 @@ export const Arena3D = {
     const c = document.createElement('canvas'); c.width = 512; c.height = 148;
     const mat = new this.THREE.SpriteMaterial({ map: this._makeCrispTex(c), transparent: true, depthTest: true });
     mat.userData = { ownMap: true };
-    const sp = new this.THREE.Sprite(mat); sp.renderOrder = 22; sp.userData = { c, txt:'', bg:'', fg:'', scaleW };
+    const sp = new this.THREE.Sprite(mat); sp.renderOrder = 6; sp.userData = { c, txt:'', bg:'', fg:'', scaleW };
     this._updateBadgeSprite(sp, text, bg, fg); return sp;
   },
   _updateBadgeSprite(sp, text, bg, fg) {
@@ -550,7 +550,7 @@ export const Arena3D = {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 296;
     const mat = new this.THREE.SpriteMaterial({ map: this._makeCrispTex(c), transparent: true, depthTest: true });
     mat.userData = { ownMap: true };
-    const sp = new this.THREE.Sprite(mat); sp.renderOrder = 21;
+    const sp = new this.THREE.Sprite(mat); sp.renderOrder = 5;
     sp.userData = { c, sig: '', scaleW };
     sp.scale.set(scaleW, scaleW * (296 / 1024), 1);
     return sp;
@@ -1365,6 +1365,7 @@ export const Arena3D = {
 
   /* Orthonormal Front-Center Reveal (Deck Draw / Prize Take -> Hold Side-by-Side -> Swoop to Hand) */
   fxRevealToHand(cardObjs = [], fromType = 'deck', prizeIdxs = [], onCardLand = null) {
+    // v47: elevate reveal group above all 3D HP bars & badges
     if (!this.ready || !cardObjs.length) { cardObjs.forEach(o => onCardLand?.(o.u)); return; }
     this._shake = 0;
     const THREE = this.THREE, n = Math.min(cardObjs.length, 7);
@@ -1392,7 +1393,7 @@ export const Arena3D = {
         const slab = this._makeCardSlab(this.DB?.[o.id], 0.92 * cardSc, 1.29 * cardSc);
         slab.position.copy(srcP);
         const startQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0));
-        this.scene.add(slab);
+        slab.traverse(o => { o.renderOrder = 999; if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { m.depthTest = false; }); } }); this.scene.add(slab);
         this._anims.push({
           t: 0, dur: n > 3 ? 1.48 : 1.30,
           update: u => {
