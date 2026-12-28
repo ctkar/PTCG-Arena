@@ -148,3 +148,11 @@ body.ar3d-on #a3d-lens{
 body.ar3d-on:not(.mode-mobile) #v-battle #pop.open{
   display:none!important;
 }
+
+
+/* v62-mat-ball-round */
+#ar-root[data-cam="overview"] .mat-ball{
+  aspect-ratio:1 / 1!important;
+  transform:translate(-50%,-50%) scaleX(1.32)!important;
+  transform-origin:center center!important;
+}

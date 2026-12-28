@@ -846,7 +846,20 @@ export const Arena3D = {
   },
 
   sync(g, V, E, DB, S) {
-    if (!g) return; this.V = V; this.E = E; this.DB = DB; this.S = S; this._syncHud(g);
+    if (!g) return; this.V = V; this.E = E; this.DB = DB; this.S = S; /* v62-center-ball-round */
+    try {
+      const root = document.getElementById('ar-root');
+      const ball = root?.querySelector('.mat-ball');
+      if (ball) {
+        const isOv = root?.dataset?.cam === 'overview';
+        const r = ball.parentElement?.getBoundingClientRect();
+        const aspect = r && r.height ? (r.width / r.height) : 1;
+        const sx = isOv ? Math.min(1.45, Math.max(0.7, 1 / Math.sqrt(aspect))) : 1;
+        const sy = isOv ? Math.min(1.45, Math.max(0.7, Math.sqrt(aspect))) : 1;
+        ball.style.transform = `translate(-50%,-50%) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
+      }
+    } catch (_) {}
+    this._syncHud(g);
     if (!this.ready || !this.active) return;
 
     const isOpp = g.ph === 'opp' || g.ph === 'ai';
