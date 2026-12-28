@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=44';
-import { Arena3D } from './arena3d.js?v=44';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=44';
-import { Clock, E, bindView } from './engine.js?v=44';
-import { Net } from './net.js?v=44';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=45';
+import { Arena3D } from './arena3d.js?v=45';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=45';
+import { Clock, E, bindView } from './engine.js?v=45';
+import { Net } from './net.js?v=45';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),

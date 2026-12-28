@@ -1,7 +1,8 @@
-import { $, DB, S, getTag } from './data.js?v=44';
-import { Arena3D } from './arena3d.js?v=44';
-import { FX } from './fx.js?v=44';
-import { Net } from './net.js?v=44';
+import { $, DB, S, getTag } from './data.js?v=45';
+import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=45';
+import { Arena3D } from './arena3d.js?v=45';
+import { FX } from './fx.js?v=45';
+import { Net } from './net.js?v=45';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -67,12 +68,7 @@ export const E = {
   mon: (o, t) => ({ u: o.u, id: o.id, stack: [o], en: [], tool: null, dmg: 0, cond: null, t }),
   enTypes: m => m.en.map(e => DB[e.id]?.type || 'colorless'),
   prizeVal(c) {
-    if (!c) return 1;
-    if (typeof c.prize === 'number' && c.prize > 0) return c.prize;
-    const n = String(c.n || '');
-    if (c.tagTeam || c.vmax || c.vunion || c.megaEx || /TAG\s*TEAM|VMAX|V-UNION|超級.*ex|Mega.*ex/i.test(n)) return 3;
-    if (c.ex || c.gx || c.vstar || /\b(ex|EX|GX|V|VSTAR)\b/.test(n)) return 2;
-    return 1;
+    return getCardRule(c).prize;
   },
   mHp: m => {
     const base = DB[m.id]?.hp || 0;
@@ -213,14 +209,7 @@ export const E = {
     return this.G.p.hand.findIndex(h => DB[h.id]?.st === 2 && DB[h.id]?.chain === bc.chain);
   },
   canPay(enObjs, cost) {
-    const p = this.enTypes({ en: enObjs });
-    for (const r of cost) {
-      if (r === 'colorless') continue;
-      const i = p.indexOf(r);
-      if (i < 0) return 0;
-      p.splice(i, 1);
-    }
-    return p.length >= cost.filter(x => x === 'colorless').length;
+    return solveEnergyCost(enObjs, cost, DB);
   },
   whyNoAtk(ai) {
     const g = this.G, att = g?.p?.act, def = g?.a?.act;

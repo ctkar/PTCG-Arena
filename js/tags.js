@@ -130,3 +130,48 @@ export function validateDeck(dk, DB) {
   });
   return { t, b, ok: t === 60 && b >= 1 && errs.length === 0, rot: rs.size > 0, eras: [...rs].sort(), errs };
 }
+
+
+// #21 Modular Energy Cost Solver (supports basic, multi-unit & rainbow special energy)
+export function solveEnergyCost(enObjs, cost, DB) {
+  if (!Array.isArray(cost) || !cost.length) return true;
+  if (!Array.isArray(enObjs) || !enObjs.length) return false;
+  const pool = [];
+  for (const e of enObjs) {
+    const c = DB?.[e.id] || {};
+    const provides = Array.isArray(c.provides) ? c.provides : [c.type || 'colorless'];
+    for (const p of provides) pool.push(p);
+  }
+  if (pool.length < cost.length) return false;
+  const spec = cost.filter(t => t !== 'colorless');
+  const flex = cost.length - spec.length;
+  const used = new Array(pool.length).fill(false);
+  const dfs = idx => {
+    if (idx === spec.length) return true;
+    const need = spec[idx];
+    for (let i = 0; i < pool.length; i++) {
+      if (used[i]) continue;
+      if (pool[i] === need || pool[i] === 'any' || pool[i] === 'rainbow') {
+        used[i] = true;
+        if (dfs(idx + 1)) return true;
+        used[i] = false;
+      }
+    }
+    return false;
+  };
+  return dfs(0) && (pool.length - spec.length) >= flex;
+}
+
+// #14 Aura & Modifier Stack Hook (ready for F-J era stadiums / tools / abilities)
+export function getAuraModifiers(G, side, mon, DB) {
+  const out = { hpBonus: 0, dmgBonus: 0, retreatDelta: 0, blockAbilities: false, blockTools: false };
+  const std = G?.stad ? DB?.[G.stad.id] : null;
+  if (std?.aura) {
+    out.hpBonus += Number(std.aura.hpBonus || 0);
+    out.dmgBonus += Number(std.aura.dmgBonus || 0);
+    out.retreatDelta += Number(std.aura.retreatDelta || 0);
+    if (std.aura.blockAbilities) out.blockAbilities = true;
+    if (std.aura.blockTools) out.blockTools = true;
+  }
+  return out;
+}
