@@ -280,6 +280,11 @@ export const Arena3D = {
     host.appendChild(rdr.domElement); this.renderer = rdr;
 
     const scene = new THREE.Scene(); scene.background = new THREE.Color('#040917'); scene.fog = new THREE.FogExp2('#050b1d', 0.020); this.scene = scene;
+    const overlayScene = new THREE.Scene(); this.overlayScene = overlayScene;
+    overlayScene.add(new THREE.AmbientLight('#dbeafe', 0.9));
+    overlayScene.add(new THREE.HemisphereLight('#93c5fd', '#0f172a', 0.9));
+    const ovKey = new THREE.DirectionalLight('#fff8eb', 1.85); ovKey.position.set(4.5, 16.5, 8.5); overlayScene.add(ovKey);
+    const ovRim = new THREE.DirectionalLight('#60a5fa', 0.85); ovRim.position.set(-7, 6.5, -10); overlayScene.add(ovRim);
     const cam = new THREE.PerspectiveCamera(42, 16 / 9, 0.2, 85); cam.position.set(...CAMS.battle.pos); cam.lookAt(...CAMS.battle.tgt); this.camera = cam;
     this._pGeo = new THREE.SphereGeometry(0.065, 6, 6);
 
@@ -1315,7 +1320,7 @@ export const Arena3D = {
     if (!this.ready) return; SFX.play('cast');
     const slab = this._makeCardSlab(c, 1.32, 1.85);
     slab.traverse(o => { if (o.material && !Array.isArray(o.material)) { o.material.transparent = true; } });
-    slab.position.set(0, 2.0, 0.65); slab.rotation.x = 0.58; this.scene.add(slab);
+    slab.position.set(0, 2.0, 0.65); slab.rotation.x = 0.58; this.overlayScene.add(slab);
     const dp = DIS_POS[side] || DIS_POS.p;
     let dissolved = false;
     this._anims.push({
@@ -1335,7 +1340,7 @@ export const Arena3D = {
         }
       },
       done: () => {
-        this.scene.remove(slab);
+        this.overlayScene.remove(slab);
         this._spawnRing(dp.x, MAT_Y + 0.08, dp.z, '#fde047', 2.0);
         const wO = this._discards[side];
         if (wO?.topCard) {
@@ -1398,7 +1403,7 @@ export const Arena3D = {
         const slab = this._makeCardSlab(this.DB?.[o.id], 0.92 * cardSc, 1.29 * cardSc);
         slab.position.copy(srcP);
         const startQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0));
-        slab.traverse(o => { o.renderOrder = 999; if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { m.depthTest = false; }); } }); slab.traverse?.(o => { o.renderOrder = 999; if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.depthTest = false; m.depthWrite = false; }); } }); this.scene.add(slab);
+        this.overlayScene.add(slab);
         this._anims.push({
           t: 0, dur: n > 3 ? 1.48 : 1.30,
           update: u => {
@@ -1414,7 +1419,7 @@ export const Arena3D = {
               slab.scale.setScalar(1 - e * 0.35);
             }
           },
-          done: () => { this.scene.remove(slab); onCardLand?.(o.u); }
+          done: () => { this.overlayScene.remove(slab); onCardLand?.(o.u); }
         });
       }, i * 80);
     });
@@ -1465,8 +1470,8 @@ export const Arena3D = {
     const so = this._slotObjs[k]; if (!this.ready || !so) return Promise.resolve();
     SFX.play('evo'); this._spawnRing(so.pos.x, MAT_Y + 0.14, so.pos.z, candyCard ? '#c084fc' : '#fde047', 3);
     this._spawnParticles(so.pos.x, 0.5, so.pos.z, candyCard ? '#c084fc' : '#fde047', 22, 4.4);
-    const slab = this._makeCardSlab(evoCard, so.w, so.h); this.scene.add(slab);
-    return new Promise(res => { this._anims.push({ t:0, dur:candyCard ? 0.36 : 0.28, update:u => { slab.position.set(so.pos.x, 2.1 * (1 - u) + MAT_Y + 0.14, so.pos.z); slab.rotation.z = (1 - u) * 0.15; }, done:() => { this.scene.remove(slab); res(); } }); });
+    const slab = this._makeCardSlab(evoCard, so.w, so.h); this.overlayScene.add(slab);
+    return new Promise(res => { this._anims.push({ t:0, dur:candyCard ? 0.36 : 0.28, update:u => { slab.position.set(so.pos.x, 2.1 * (1 - u) + MAT_Y + 0.14, so.pos.z); slab.rotation.z = (1 - u) * 0.15; }, done:() => { this.overlayScene.remove(slab); res(); } }); });
   },
 
   _loop() {
@@ -1530,7 +1535,14 @@ export const Arena3D = {
     this.camera.position.set(this._camCur.pos[0] + sx, this._camCur.pos[1] + sy, this._camCur.pos[2]);
     this.camera.lookAt(this._camCur.tgt[0], this._camCur.tgt[1], this._camCur.tgt[2]);
     if (Math.abs(this.camera.fov - this._camCur.fov) > 0.05) { this.camera.fov = this._camCur.fov; this.camera.updateProjectionMatrix(); }
+    this.renderer.autoClear = false;
+    this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
+    if (this.overlayScene) {
+      this.renderer.clearDepth();
+      this.renderer.render(this.overlayScene, this.camera);
+    }
+    this.renderer.autoClear = true;
     this._raf = requestAnimationFrame(() => this._loop());
   }
 };
