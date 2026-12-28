@@ -1,6 +1,6 @@
-import { $, DB, S, getTag } from './data.js?v=23';
-import { FX } from './fx.js?v=23';
-import { Net } from './net.js?v=23';
+import { $, DB, S, getTag } from './data.js?v=24';
+import { FX } from './fx.js?v=24';
+import { Net } from './net.js?v=24';
 
 let V = null;
 export const bindView = view => { V = view; };
