@@ -10,6 +10,7 @@ const SLOT_POS = {
 const DECK_POS = { a:{x:4.65,z:-2.45}, p:{x:4.65,z:2.45} };
 const DIS_POS  = { a:{x:5.95,z:-2.45}, p:{x:5.95,z:2.45} };
 const STA_POS  = { x:-3.55, z:0.00 };
+const GX_POS   = { a:{x:3.52,z:-1.44}, p:{x:3.52,z:1.44} };
 const CAST_POS = { x:2.65,  z:0.00, w:2.35, h:1.85 };
 
 const CAMS = {
@@ -119,7 +120,7 @@ export const Arena3D = {
   _oppHandGroup: null, _oppHandLbl: null, _particles: [], _anims: [], _dropTgs: new Set(), _holoMats: [],
   _lastTurnFlag: null, _lastFrame: 0, _clock: 0, _raf: null, _shake: 0, _wipeProgress: 1, _wipeColor: '#38bdf8',
   _camCur: { pos:[...CAMS.battle.pos], tgt:[...CAMS.battle.tgt], fov:CAMS.battle.fov },
-  _hoverKey: null, _hoverDropKey: null, _last3dTap: { k:'', at:0 }, _dragSlotObj: null, _dragTarget: null, _lastDropRelease: null, _dragCamSaved: null, _boardCamSaved: null,
+  _hoverKey: null, _hoverDropKey: null, _last3dTap: { k:'', at:0 }, _dragSlotObj: null, _dragTarget: null, _lastDropRelease: null, _dragCamSaved: null, _boardCamSaved: null, _staAnimLock: false, _gxMarkers: {},
 
   async mount(root, V, E, DB, S) {
     this.V = V; this.E = E; this.DB = DB; this.S = S; window.__A3D__ = this; this.active = true;
@@ -370,6 +371,13 @@ export const Arena3D = {
     const sh = new THREE.Group(); sg.add(sh);
     const sl = this._makeBadgeSprite('', '#064e3b', '#6ee7b7', 0.72); sl.position.set(0, 0.22, 0.92); sl.visible = false; sg.add(sl);
     scene.add(sg); this._stadium = { grp:sg, holder:sh, lbl:sl, name:'', used:false };
+    this._gxMarkers = {};
+    ['a', 'p'].forEach(sd => {
+      const gxG = new THREE.Group(); gxG.position.set(GX_POS[sd].x, MAT_Y + 0.02, GX_POS[sd].z); gxG.visible = false;
+      const pivot = new THREE.Group(); gxG.add(pivot);
+      scene.add(gxG);
+      this._gxMarkers[sd] = { grp:gxG, pivot, kind:'', used:false, flipping:false };
+    });
 
     /* Flat Semi-Stacked Opponent Hand Strip + Dedicated Count Badge Right Beside It */
     this._oppHandGroup = new THREE.Group(); this._oppHandGroup.position.set(0, 0.35, -5.05); scene.add(this._oppHandGroup);
@@ -597,6 +605,131 @@ export const Arena3D = {
     sp.material.map.needsUpdate = true;
   },
 
+  _sideMarkerKind(g, sd, DB) {
+    const check = id => {
+      const c = id && DB?.[id]; if (!c) return '';
+      if (c.vstar || c.atks?.some(a => a.vstar) || (Array.isArray(c.tags) && c.tags.includes('vstar'))) return 'vstar';
+      if (c.atks?.some(a => a.gx)) return 'gx';
+      return '';
+    };
+    const side = g?.[sd];
+    if (side) {
+      const arr = [...(side.dk || []), ...(side.hand || []), ...(side.prz || []), ...(side.dis || [])];
+      if (side.act) arr.push(side.act, ...(side.act.stack || []));
+      (side.ben || []).forEach(m => { if (m) arr.push(m, ...(m.stack || [])); });
+      let foundGx = false;
+      for (const o of arr) {
+        const k = check(o?.id);
+        if (k === 'vstar') return 'vstar';
+        if (k === 'gx') foundGx = true;
+      }
+      if (foundGx) return 'gx';
+    }
+    const dkObj = g?.[sd === 'p' ? 'pd' : 'ad']?.c;
+    if (dkObj) {
+      let foundGx = false;
+      for (const id of Object.keys(dkObj)) {
+        const k = check(id);
+        if (k === 'vstar') return 'vstar';
+        if (k === 'gx') foundGx = true;
+      }
+      if (foundGx) return 'gx';
+    }
+    return '';
+  },
+  _makeMarkerTex(kind, faceUp) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 716;
+    const ctx = c.getContext('2d'), isV = kind === 'vstar', lbl = isV ? 'VSTAR' : 'GX';
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.save(); rrect(ctx, 8, 8, 496, 700, 34); ctx.clip();
+    if (faceUp) {
+      const g = ctx.createLinearGradient(0, 0, 512, 716);
+      if (isV) { g.addColorStop(0, '#fef08a'); g.addColorStop(0.5, '#eab308'); g.addColorStop(1, '#1e3a8a'); }
+      else     { g.addColorStop(0, '#38bdf8'); g.addColorStop(0.5, '#1d4ed8'); g.addColorStop(1, '#0f172a'); }
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 716);
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 22; rrect(ctx, 18, 18, 476, 680, 26); ctx.stroke();
+      ctx.fillStyle = 'rgba(7,15,34,0.68)'; rrect(ctx, 56, 200, 400, 250, 30); ctx.fill();
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 8; rrect(ctx, 56, 200, 400, 250, 30); ctx.stroke();
+      ctx.fillStyle = '#fef08a'; ctx.font = isV ? '900 108px "Inter","Noto Sans TC",sans-serif' : '900 164px "Inter","Noto Sans TC",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lbl, 256, 330);
+      ctx.fillStyle = '#34d399'; rrect(ctx, 126, 510, 260, 82, 41); ctx.fill();
+      ctx.fillStyle = '#052e16'; ctx.font = '900 44px "Noto Sans TC",sans-serif'; ctx.fillText('可使用', 256, 553);
+    } else {
+      ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, 512, 716);
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 18; ctx.setLineDash([28, 18]); rrect(ctx, 22, 22, 468, 672, 26); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#64748b'; ctx.font = isV ? '900 92px "Inter","Noto Sans TC",sans-serif' : '900 140px "Inter","Noto Sans TC",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lbl, 256, 320);
+      ctx.fillStyle = '#334155'; rrect(ctx, 126, 480, 260, 82, 41); ctx.fill();
+      ctx.fillStyle = '#cbd5e1'; ctx.font = '900 42px "Noto Sans TC",sans-serif'; ctx.fillText('已使用', 256, 523);
+    }
+    ctx.restore();
+    return this._makeCrispTex(c);
+  },
+  _buildMarkerMesh(kind) {
+    const THREE = this.THREE, g = new THREE.Group(), w = 0.72, h = 1.00, t = 0.036;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, t, h), new THREE.MeshStandardMaterial({ color:'#d4a33b', roughness:0.28, metalness:0.85 }));
+    body.castShadow = body.receiveShadow = true; g.add(body);
+    const topM = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.02, h - 0.02), new THREE.MeshStandardMaterial({ map:this._makeMarkerTex(kind, true), roughness:0.26, metalness:0.25 }));
+    topM.rotation.x = -Math.PI / 2; topM.position.y = t / 2 + 0.002; topM.material.userData = { ownMap:true }; g.add(topM);
+    const botM = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.02, h - 0.02), new THREE.MeshStandardMaterial({ map:this._makeMarkerTex(kind, false), roughness:0.75, metalness:0.1 }));
+    botM.rotation.set(-Math.PI / 2, Math.PI, 0); botM.position.y = -t / 2 - 0.002; botM.material.userData = { ownMap:true }; g.add(botM);
+    return g;
+  },
+  _flipMarker(mk, toUsed) {
+    if (!mk || mk.flipping) return;
+    mk.flipping = true;
+    const r0 = mk.pivot.rotation.z, r1 = toUsed ? Math.PI : 0;
+    SFX.play('slap');
+    this._anims.push({
+      t: 0, dur: 0.52,
+      update: u => {
+        const e = 1 - Math.pow(1 - u, 2.2);
+        mk.pivot.position.y = Math.sin(u * Math.PI) * 0.92;
+        mk.pivot.rotation.z = r0 + (r1 - r0) * e;
+      },
+      done: () => {
+        mk.pivot.position.y = 0; mk.pivot.rotation.z = r1; mk.flipping = false;
+        this._spawnRing(mk.grp.position.x, MAT_Y + 0.08, mk.grp.position.z, toUsed ? '#94a3b8' : '#fde047', 1.5);
+      }
+    });
+  },
+  fxPlayStadium(c, side = 'p') {
+    if (!this.ready || !c) return;
+    this._staAnimLock = true;
+    const oldVisible = this._stadium.holder.visible && this._stadium.name && this._stadium.name !== c.n;
+    this._stadium.holder.visible = false;
+    this._stadium.lbl.visible = false;
+    if (oldVisible) {
+      this._spawnParticles(STA_POS.x, MAT_Y + 0.18, STA_POS.z, '#94a3b8', 18, 2.8, { x: DIS_POS[side === 'p' ? 'a' : 'p'].x, y: MAT_Y + 0.1, z: DIS_POS[side === 'p' ? 'a' : 'p'].z });
+    }
+    SFX.play('cast');
+    const slab = this._makeCardSlab(c, 0.98, 1.36);
+    const sz = side === 'p' ? 2.6 : -2.6, tx = STA_POS.x, ty = MAT_Y + 0.015 + CT / 2, tz = STA_POS.z;
+    slab.position.set(0, 1.9, sz); slab.rotation.x = 0.45; this.scene.add(slab);
+    this._anims.push({
+      t: 0, dur: 0.68,
+      update: u => {
+        if (u < 0.36) {
+          const e = u / 0.36;
+          slab.position.set(0, 1.65 + Math.sin(e * Math.PI * 0.5) * 0.35, sz * (1 - e) + 0.3 * e);
+          slab.rotation.x = 0.45;
+        } else {
+          const e = (u - 0.36) / 0.64, ease = 1 - Math.pow(1 - e, 2.4);
+          slab.position.set(tx * ease, 2.0 * (1 - ease) + ty * ease + Math.sin(e * Math.PI) * 0.55, 0.3 * (1 - ease) + tz * ease);
+          slab.rotation.x = 0.45 * (1 - ease);
+        }
+      },
+      done: () => {
+        this.scene.remove(slab);
+        this._staAnimLock = false;
+        SFX.play('slap'); this._shake = 0.12;
+        this._spawnRing(tx, MAT_Y + 0.08, tz, '#34d399', 2.4);
+        this._spawnParticles(tx, MAT_Y + 0.14, tz, '#6ee7b7', 16, 2.8);
+        if (this.E?.G) this.sync(this.E.G, this.V, this.E, this.DB, this.S);
+      }
+    });
+  },
   _makeCardSlab(c, w = CW, h = CH) {
     const THREE = this.THREE, grp = new THREE.Group();
     const body = new THREE.Mesh(new THREE.BoxGeometry(w, CT, h), new THREE.MeshStandardMaterial({ color: c?.ex ? '#eab308' : '#e2e8f0', roughness: c?.ex ? 0.25 : 0.55, metalness: c?.ex ? 0.85 : 0.3 }));
@@ -650,7 +783,7 @@ export const Arena3D = {
       }
     });
 
-    /* Flat Tabletop Stadium Card */
+    /* Flat Tabletop Stadium Card (respects _staAnimLock during slam-down) */
     const sta = this._stadium;
     if (g.sta) {
       if (sta.name !== g.sta) {
@@ -661,11 +794,31 @@ export const Arena3D = {
         slab.traverse(o => { o.userData = { ...(o.userData || {}), role:'stadium' }; });
         sta.holder.add(slab);
       }
-      sta.holder.visible = true;
+      sta.holder.visible = !this._staAnimLock;
       sta.used = Boolean(g.q.staU);
-      sta.lbl.visible = true;
+      sta.lbl.visible = !this._staAnimLock;
       this._updateBadgeSprite(sta.lbl, g.sta + (g.q.staU ? ' 已用' : ' 0/1'), g.q.staU ? '#1e293b' : '#064e3b', g.q.staU ? '#facc15' : '#6ee7b7');
     } else { sta.name = ''; sta.holder.visible = false; sta.lbl.visible = false; }
+
+    /* Physical 3D GX / VSTAR Marker Card (Upper-Left of Deck; flips face-down when used!) */
+    ['a', 'p'].forEach(sd => {
+      const mk = this._gxMarkers?.[sd]; if (!mk) return;
+      const kind = this._sideMarkerKind(g, sd, DB);
+      if (!kind) { mk.grp.visible = false; return; }
+      if (mk.kind !== kind) {
+        mk.kind = kind; this._clearGrp(mk.pivot);
+        mk.pivot.add(this._buildMarkerMesh(kind));
+      }
+      mk.grp.visible = true;
+      const used = Boolean(kind === 'vstar' ? g[sd].vstarUsed : g[sd].gxUsed);
+      if (mk.used !== used) {
+        const wasInit = mk.grp.userData.initDone;
+        mk.used = used;
+        if (wasInit) this._flipMarker(mk, used);
+        else mk.pivot.rotation.z = used ? Math.PI : 0;
+      }
+      mk.grp.userData.initDone = true;
+    });
 
     /* Opponent Flat Semi-Stacked Hand Row + Count Badge Right Beside It */
     const oh = this._oppHandGroup, cnt = preCoin ? 0 : g.a.hand.length;
@@ -692,7 +845,7 @@ export const Arena3D = {
   _syncSlot(so, m, g, V, E, DB) {
     const THREE = this.THREE;
     if (!m) {
-      if (so.uid) { this._clearGrp(so.unitGrp); so.uid = so.cid = null; so.topGrp = so.enGrp = so.hudSprite = so.condGrp = so.spreadSprite = null; so.enSig = so.toolId = ''; so.cond = null; }
+      if (so.uid) { this._clearGrp(so.unitGrp); so.uid = so.cid = null; so.topGrp = so.enGrp = so.hudSprite = so.condGrp = so.spreadSprite = so.spreadSubSprite = null; so.enSig = so.toolId = ''; so.cond = null; }
       return;
     }
     const c = DB[m.id];
@@ -739,16 +892,25 @@ export const Arena3D = {
       else if (m.cond === 'asleep') { const b = this._makeBadgeSprite('Zzz 睡眠', '#1e3a8a', '#bae6fd', 0.88); b.position.set(0, 0.58, 0); so.condGrp.add(b); }
     }
 
-    /* 2x Larger High-Contrast Spread Damage Counter */
+    /* 2x Larger High-Contrast Spread Damage Counter + Clickable Visible -10 Undo Pill */
     const bs = V.boardSel;
     if (bs?.kind === 'spread' && so.key.startsWith('a-ben-')) {
       const bi = +so.key.split('-')[2], val = bs.al[bi] || 0;
       if (val > 0) {
-        if (!so.spreadSprite) { so.spreadSprite = this._makeBadgeSprite('', '#be123c', '#fff', 1.32); so.spreadSprite.position.set(0, 0.65, -0.05); so.unitGrp.add(so.spreadSprite); }
+        if (!so.spreadSprite) { so.spreadSprite = this._makeBadgeSprite('', '#be123c', '#fff', 1.32); so.spreadSprite.position.set(0, 0.68, -0.14); so.unitGrp.add(so.spreadSprite); }
+        if (!so.spreadSubSprite) { so.spreadSubSprite = this._makeBadgeSprite('−10', '#091326', '#fda4af', 0.86); so.spreadSubSprite.position.set(0, 0.72, 0.34); so.spreadSubSprite.renderOrder = 25; so.spreadSubSprite.userData = { ...so.spreadSubSprite.userData, role:'spSub', bi }; so.unitGrp.add(so.spreadSubSprite); }
         this._updateBadgeSprite(so.spreadSprite, val >= bs.caps[bi] ? `-${val} 氣絕` : `-${val}`, val >= bs.caps[bi] ? '#ca8a04' : '#be123c', '#ffffff');
         so.spreadSprite.visible = true;
-      } else if (so.spreadSprite) so.spreadSprite.visible = false;
-    } else if (so.spreadSprite) so.spreadSprite.visible = false;
+        so.spreadSubSprite.visible = true;
+        so.spreadSubSprite.userData.bi = bi;
+      } else {
+        if (so.spreadSprite) so.spreadSprite.visible = false;
+        if (so.spreadSubSprite) so.spreadSubSprite.visible = false;
+      }
+    } else {
+      if (so.spreadSprite) so.spreadSprite.visible = false;
+      if (so.spreadSubSprite) so.spreadSubSprite.visible = false;
+    }
     so.abUsed = Boolean(m.abUsed);
   },
 
@@ -801,6 +963,13 @@ export const Arena3D = {
         }
       }
       if (this._dropTgs.size) { this._hoverKey = null; return; }
+      if (this.V?.boardSel?.kind === 'spread') {
+        const subs = Object.values(this._slotObjs).filter(s => s.key.startsWith('a-ben-') && s.spreadSubSprite?.visible).map(s => s.spreadSubSprite);
+        if (subs.length) {
+          this._setNdc(ev.clientX, ev.clientY); this._raycaster.setFromCamera(this._ndc, this.camera);
+          if (this._raycaster.intersectObjects(subs, false).length) { cv.style.cursor = 'pointer'; return; }
+        }
+      }
       const ud = this._raycastAll(ev.clientX, ev.clientY)[0]?.object?.userData;
       this._hoverKey = ud?.slotKey || null;
       cv.style.cursor = (this._hoverKey || ['stadium','discard'].includes(ud?.role)) ? 'pointer' : 'default';
@@ -830,6 +999,18 @@ export const Arena3D = {
       }
       if (!downPt) return; const pt = toPt(ev.clientX, ev.clientY), mv = Math.hypot(pt.x - downPt.x, pt.y - downPt.y); downPt = null; downSlot = null;
       if (mv > 12) return;
+      if (this.V?.boardSel?.kind === 'spread') {
+        const subs = Object.values(this._slotObjs).filter(s => s.key.startsWith('a-ben-') && s.spreadSubSprite?.visible).map(s => s.spreadSubSprite);
+        if (subs.length) {
+          this._setNdc(ev.clientX, ev.clientY); this._raycaster.setFromCamera(this._ndc, this.camera);
+          const sh = this._raycaster.intersectObjects(subs, false)[0];
+          if (sh) {
+            const bi = sh.object.userData.bi;
+            if (this.V.boardSel.al[bi] > 0) { this.V.boardSel.al[bi] = Math.max(0, this.V.boardSel.al[bi] - 10); SFX.play('tap'); this.V.render(); }
+            return;
+          }
+        }
+      }
       const ud = this._raycastAll(ev.clientX, ev.clientY)[0]?.object?.userData; if (!ud) return;
       if (ud.role === 'stadium') document.querySelector('[data-a="sta"]')?.click();
       else if (ud.role === 'discard') document.querySelector(`[data-a="disView"][data-v="${ud.side}"]`)?.click();
@@ -1093,13 +1274,13 @@ export const Arena3D = {
         const startQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0));
         this.scene.add(slab);
         this._anims.push({
-          t: 0, dur: n > 3 ? 1.38 : 1.12,
+          t: 0, dur: n > 3 ? 1.48 : 1.30,
           update: u => {
-            if (u < 0.28) {
-              const e = 1 - Math.pow(1 - u / 0.28, 2.4);
+            if (u < 0.24) {
+              const e = 1 - Math.pow(1 - u / 0.24, 2.4);
               slab.position.lerpVectors(srcP, revPos, e);
               slab.quaternion.slerpQuaternions(startQ, faceQuat, e);
-            } else if (u < 0.78) {
+            } else if (u < 0.80) {
               slab.position.copy(revPos); slab.quaternion.copy(faceQuat);
             } else {
               const e = (u - 0.78) / 0.22;

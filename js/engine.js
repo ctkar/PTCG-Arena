@@ -1,7 +1,7 @@
-import { $, DB, S, getTag } from './data.js?v=40';
-import { Arena3D } from './arena3d.js?v=40';
-import { FX } from './fx.js?v=40';
-import { Net } from './net.js?v=40';
+import { $, DB, S, getTag } from './data.js?v=41';
+import { Arena3D } from './arena3d.js?v=41';
+import { FX } from './fx.js?v=41';
+import { Net } from './net.js?v=41';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -337,7 +337,7 @@ export const E = {
       firstTurn: g.firstTurn, turn: turnRole || g.firstTurn || 'host',
       t: g.t, ph: g.ph === 'setup' || g.ph === 'over' ? g.ph : 'playing',
       pendingPromote: g.pendingPromote || null, pendingNextTurn: g.pendingNextTurn || null,
-      winner: g.winner || null, endReason: g.endReason || null, coinEvt: g.coinEvt || null,
+      winner: g.winner || null, endReason: g.endReason || null, coinEvt: g.coinEvt || null, atkEvt: g.atkEvt || null,
       sta: g.sta || null, q: { ...g.q }, tm: g.tm, dmg: g.dmg, log: g.log.slice(0, 30),
       host: isHost ? g.p : g.a, guest: isHost ? g.a : g.p
     };
@@ -433,6 +433,10 @@ export const E = {
       return;
     }
     const prevOppPrz = this.G?.a?.prz?.length || 0;
+    const prevMyPrz = this.G?.p?.prz?.length || 0;
+    const prevPh = this.G?.ph || '';
+    const prevSta = this.G?.sta || null;
+    const prevMyHandSet = new Set((this.G?.p?.hand || []).map(x => x.u));
     const seedChanged = !this.G || this.G.seed !== st.seed;
     if (!seedChanged && this.G.mode === 'pvp' && (st.rev || 0) <= (this.G.rev || 0)) return;
     if (seedChanged) {
@@ -450,7 +454,7 @@ export const E = {
       firstTurn: st.firstTurn, turnRole: st.turn, rev: st.rev || 0,
       t: st.t || 0, f: st.firstTurn === this._pvpRole ? 'p' : 'a', cur: myTurn ? 'p' : 'a', ph,
       pendingPromote: st.pendingPromote || null, pendingNextTurn: st.pendingNextTurn || null,
-      candy: null, winner: st.winner || null, endReason: st.endReason || null, coinEvt: st.coinEvt || null,
+      candy: null, winner: st.winner || null, endReason: st.endReason || null, coinEvt: st.coinEvt || null, atkEvt: st.atkEvt || null,
       sta: st.sta || null, q: st.q || { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 },
       tm: typeof st.tm === 'number' ? st.tm : 60, dmg: st.dmg || 0,
       log: Array.isArray(st.log) ? st.log : [],
@@ -466,6 +470,43 @@ export const E = {
       setTimeout(() => { V.flyNewHand(this.G.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(this.G.a.hand.length, 'a'); }, 180);
     }
     if (!seedChanged && prevOppPrz === 0 && this.G.a.prz.length > 0) window.__A3D__?.fxDealPrizes?.('a');
+    if (!seedChanged && this.G.sta && this.G.sta !== prevSta && this.G.turnRole !== this._pvpRole) {
+      const sCard = Object.values(DB).find(x => x.n === this.G.sta);
+      if (sCard && window.__A3D__?.fxPlayStadium) window.__A3D__.fxPlayStadium(sCard, 'a');
+    }
+    if (st.atkEvt?.id && st.atkEvt.id !== this._lastAtkEvtId) {
+      this._lastAtkEvtId = st.atkEvt.id;
+      if (st.atkEvt.by && st.atkEvt.by !== this._pvpRole && st.ph !== 'setup') {
+        const ae = st.atkEvt;
+        this._atkAnimUntil = Date.now() + 1350;
+        if (window.__A3D__?.active && window.__A3D__?.ready) window.__A3D__.setCam(ae.spread ? 'overview' : 'closeup', 1450);
+        setTimeout(() => {
+          FX.lunge(V.slotEl('a-act'), V.slotEl('p-act'), `-${ae.dmg}${ae.wk ? ' ×2' : ''}`, ae.wk);
+          if (ae.rec) FX.pop(V.slotEl('a-act'), `-${ae.rec}`, 'weak');
+          if (ae.healed) FX.pop(V.slotEl('a-act'), `+${ae.healed}`, 'heal');
+          if (ae.al) ae.al.forEach((v, i) => { if (v > 0) FX.pop(V.slotEl(`p-ben-${i}`), `-${v}`); });
+        }, 280);
+      }
+    }
+    if (!seedChanged && st.ph === 'playing' && (prevPh !== 'setup' || this._dealtSeed === st.seed)) {
+      const added = (this.G.p.hand || []).filter(o => !prevMyHandSet.has(o.u) && !V._flying.has(o.u));
+      if (added.length > 0 && added.length <= 7) {
+        const przCnt = Math.max(0, prevMyPrz - (this.G.p.prz?.length || 0));
+        const waitMs = Math.max(90, (this._atkAnimUntil || 0) - Date.now());
+        added.forEach(o => V._flying.add(o.u));
+        V.render();
+        setTimeout(() => {
+          if (!this.G) return;
+          const pzArr = Array.from({ length: przCnt }, (_, k) => Math.max(0, (this.G.p.prz?.length || 0) + k));
+          const kind = przCnt >= added.length ? 'prize' : 'deck';
+          if (window.__A3D__?.returnToBattleCam?.()) {
+            setTimeout(() => { if (this.G) V._run3dReveal(added, kind, pzArr); }, 300);
+          } else {
+            V._run3dReveal(added, kind, pzArr);
+          }
+        }, waitMs);
+      }
+    }
     if (st.coinEvt?.id && st.coinEvt.id !== this._lastCoinEvtId) {
       const skipInit = !this._lastCoinEvtId && this._justEnteredPvp;
       this._lastCoinEvtId = st.coinEvt.id;
@@ -548,6 +589,8 @@ export const E = {
     this._pvpRole = Net.isHost() ? 'host' : 'guest';
     this._justEnteredPvp = true;
     this._lastCoinEvtId = data?.state?.coinEvt?.id || null;
+    this._lastAtkEvtId = data?.state?.atkEvt?.id || null;
+    this._atkAnimUntil = 0;
     this._promptedCallSeed = this._flippedSeed = this._announcedFirstSeed = this._dealtSeed = null;
     Net.setRoomSnapshotHandler(d => this.applyRoomSnapshot(d));
     Net.setRematchResetHandler(async d => {
@@ -715,6 +758,7 @@ export const E = {
     this.G.candy = null; if (V) V.swapMode = null;
     ['p', 'a'].forEach(sd => this.mons(sd).forEach(x => { x.m.abUsed = false; }));
     this.G.coinEvt = null;
+    this.G.atkEvt = null;
     this.G.q = { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 };
     if (!this.G[s].dk.length) return this.finish(s === 'p' ? 'a' : 'p', '牌庫已抽乾');
     if (this.G.mode === 'pvp') {
@@ -732,7 +776,10 @@ export const E = {
     if (s === 'p') {
       this.G.ph = 'main'; this.setBusy(false); this.G.tm = 60;
       this.log(`第${this.G.t}回 你的回合`, 'p');
-      this.draw('p', 1, 1);
+      if (window.__A3D__?.returnToBattleCam?.()) {
+        const _dc = this.draw('p', 1, 0);
+        if (_dc) { const _no = this.G.p.hand[this.G.p.hand.length - 1]; V._flying.add(_no.u); V.render(); setTimeout(() => { if (this.G) V.flyNewHand(1, V.pileEl('p'), 0); }, 280); }
+      } else this.draw('p', 1, 1);
       Clock.turn(() => {
         if (!this.G || this.G.ph !== 'main' || this.busy) return;
         this.G.tm--;
@@ -886,7 +933,7 @@ export const E = {
         await this.ultraBall(idx, pt);
       } else if (c.sub === 'stadium') {
         p.hand.splice(idx, 1); g.sta = c.n; g.q.sta = 1;
-        this.bonus(); FX.cast(c, pt); V.toast(`競技場「${c.n}」進場`);
+        this.bonus(); if (window.__A3D__?.active && window.__A3D__?.ready && window.__A3D__.fxPlayStadium) window.__A3D__.fxPlayStadium(c, 'p'); else FX.cast(c, pt); V.toast(`競技場「${c.n}」進場`);
         this.log(`放置競技場「${c.n}」`, 'p');
         V.render();
       } else if (c.id === 'research' || getTag(c, 'discard_hand')) {
@@ -1016,7 +1063,9 @@ export const E = {
       if (al) al.forEach((v, i) => { if (v > 0 && this.G[opp].ben[i]) { this.G[opp].ben[i].dmg += v; if (s === 'p') this.G.dmg += v; } });
       this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】${dmg}${wk ? ' 弱點×2' : ''}${atk.ignoreEff ? '（無視效果）' : ''}`, s);
       if (healed) this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】回復 ${healed} HP`, s);
-      Arena3D.setCam(al ? 'overview' : 'closeup', 960);
+      Arena3D.setCam(al ? 'overview' : 'closeup', 1450);
+      if (s === 'p' && this.G.mode === 'pvp') { this.G.atkEvt = { id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, by: this._pvpRole, ai, dmg, wk, spread: Boolean(al), rec: atk.rec || 0, healed, al: al || null }; this.syncPvpState(); }
+      if (window.__A3D__?.active && window.__A3D__?.ready) await this.wait(280);
 
       await FX.lunge(V.slotEl(s + '-act'), V.slotEl(opp + '-act'), `-${dmg}${wk ? ' ×2' : ''}`, wk);
       if (atk.rec) FX.pop(V.slotEl(s + '-act'), `-${atk.rec}`, 'weak');
