@@ -38,8 +38,8 @@ export const orbs = (a, s = 14) => {
   return `<span class="e-stk">${Object.entries(m).map(([k, v]) => `${orb(k, s)}${v > 1 ? `<span class="e-cnt">×${v}</span>` : ''}`).join('')}</span>`;
 };
 export const stCls = c => c.cat === 'trainer' ? `st-${c.sub}` : `st-${c.type || 'colorless'}`;
-export { CAT_TAGS, SUB_TAGS, STANDARD_ERAS, REPRINT_LEGAL, RULE_TAGS, TRAIT_TAGS, TYPE_NAMES, getCardRule, isRot, getCardSub, stampCardTags, validateDeck } from './tags.js?v=55';
-import { isRot, validateDeck } from './tags.js?v=55';
+export { CAT_TAGS, SUB_TAGS, STANDARD_ERAS, REPRINT_LEGAL, RULE_TAGS, TRAIT_TAGS, TYPE_NAMES, getCardRule, isRot, getCardSub, stampCardTags, validateDeck } from './tags.js?v=56';
+import { isRot, validateDeck } from './tags.js?v=56';
 
 export const DB = {};
 [
@@ -109,15 +109,65 @@ export function mergeCardMap(map) {
   return n;
 }
 
+export const CARD_INDEX = { all: [], byCat: {}, byType: {}, byEra: {}, _count: -1 };
+
+export function buildCardIndex() {
+  const all = Object.values(DB);
+  const byCat = {}, byType = {}, byEra = {};
+  for (const c of all) {
+    c._q = [c.id, c.n, c.cat, c.sub, c.type, c.era, ...(c.tags || [])].filter(Boolean).join(' ').toLowerCase();
+    (byCat[c.cat || 'other'] ||= []).push(c);
+    if (c.type) (byType[c.type] ||= []).push(c);
+    if (c.era) (byEra[c.era] ||= []).push(c);
+  }
+  CARD_INDEX.all = all; CARD_INDEX.byCat = byCat; CARD_INDEX.byType = byType; CARD_INDEX.byEra = byEra; CARD_INDEX._count = all.length;
+  return CARD_INDEX;
+}
+
+export function searchCards(opts = {}) {
+  if (CARD_INDEX._count !== Object.keys(DB).length) buildCardIndex();
+  const { q = '', cat = '', sub = '', type = '', era = '', stage = '', hpMin = 0, hpMax = 9999, legalOnly = false } = opts;
+  let pool = cat ? (CARD_INDEX.byCat[cat] || []) : type ? (CARD_INDEX.byType[type] || []) : era ? (CARD_INDEX.byEra[era] || []) : CARD_INDEX.all;
+  const kw = String(q || '').trim().toLowerCase();
+  return pool.filter(c => {
+    if (cat && c.cat !== cat) return false;
+    if (sub && c.sub !== sub) return false;
+    if (type && c.type !== type) return false;
+    if (era && c.era !== era) return false;
+    if (stage !== '' && stage !== null && stage !== undefined && String(c.stg ?? '') !== String(stage)) return false;
+    if (hpMin > 0 && (c.hp || 0) < hpMin) return false;
+    if (hpMax < 9999 && c.hp && c.hp > hpMax) return false;
+    if (legalOnly && isRot(c.era, c)) return false;
+    if (kw && !(c._q || '').includes(kw)) return false;
+    return true;
+  });
+}
+if (typeof window !== 'undefined') window.PTCG_SEARCH = searchCards;
+buildCardIndex();
+
 export async function loadExternalCards() {
   try {
-    const res = await fetch('./data/cards_G.json?v=55', { cache: 'no-store' });
-    if (res.ok) {
-      const json = await res.json();
-      mergeCardMap(json);
+    let shards = ['cards_G.json'];
+    try {
+      const mRes = await fetch('./data/shards.json?v=56', { cache: 'no-store' });
+      if (mRes.ok) {
+        const mf = await mRes.json();
+        if (Array.isArray(mf?.shards) && mf.shards.length) shards = mf.shards;
+      }
+    } catch {}
+    const results = await Promise.all(shards.map(async f => {
+      try {
+        const r = await fetch('./data/' + f + '?v=56', { cache: 'no-store' });
+        return r.ok ? await r.json() : null;
+      } catch { return null; }
+    }));
+    let loaded = 0;
+    for (const map of results) {
+      if (map && typeof map === 'object') { mergeCardMap(map); loaded += Object.keys(map).length; }
     }
-  } catch (_) {}
-  return DB;
+    buildCardIndex();
+    return loaded;
+  } catch { return 0; }
 }
 
 export const S = {

@@ -1,5 +1,5 @@
-/* ptcg-v55 — Single-Source Version Controller */
-const APP_VER = '55';
+/* ptcg-v56 — Single-Source Version Controller */
+const APP_VER = '56';
 const CACHE = 'ptcg-arena-v' + APP_VER;
 const VQ = '?v=' + APP_VER;
 const CORE = [
@@ -7,7 +7,7 @@ const CORE = [
   './css/app.css' + VQ, './css/arena3d.css' + VQ,
   './js/firebase-config.js' + VQ, './js/tags.js' + VQ, './js/data.js' + VQ,
   './js/fx.js' + VQ, './js/engine.js' + VQ, './js/net.js' + VQ,
-  './js/arena3d.js' + VQ, './js/view.js' + VQ, './data/cards_G.json' + VQ
+  './js/arena3d.js' + VQ, './js/view.js' + VQ, './data/shards.json' + VQ, './data/cards_G.json' + VQ
 ];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
