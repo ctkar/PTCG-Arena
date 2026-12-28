@@ -1,5 +1,5 @@
-import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=57';
-import { S, mergeCardMap } from './data.js?v=57';
+import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=58';
+import { S, mergeCardMap } from './data.js?v=58';
 
 export const Net = {
   online: false,

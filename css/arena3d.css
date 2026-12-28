@@ -92,3 +92,40 @@ body.ar3d-on .d-ghost{border-color:#fde047;box-shadow:0 20px 44px rgba(0,0,0,.85
   body.ar3d-on #a3d-drawer-mask{position:absolute}
 }
 body.ar3d-on #v-battle #p-hand .hcard.is-flying{display:none!important}
+
+
+/* v58-hand-left-no-overlap */
+body.ar3d-on #v-battle #hand-dock{
+  left:max(14px,env(safe-area-inset-left))!important;
+  right:calc(max(12px,env(safe-area-inset-right)) + 224px)!important;
+  width:auto!important;
+  max-width:none!important;
+  transform:none!important;
+  z-index:35!important;
+}
+body.ar3d-on #v-battle #p-hand{
+  justify-content:safe center!important;
+  padding-right:16px!important;
+  max-width:100%!important;
+}
+body.ar3d-on #v-battle #hand-dock:hover,
+body.ar3d-on #v-battle #hand-dock:focus-within{
+  z-index:45!important;
+}
+body.ar3d-on #v-battle #act-dock{
+  z-index:42!important;
+}
+body.ar3d-on #ar-root[data-cam="overview"] #hand-dock{
+  transform:translateY(10%) scale(.94)!important;
+  transform-origin:0% 100%!important;
+}
+@media (max-height:520px),(max-width:920px){
+  body.ar3d-on #v-battle #hand-dock{
+    left:max(8px,env(safe-area-inset-left))!important;
+    right:calc(max(8px,env(safe-area-inset-right)) + 190px)!important;
+  }
+}
+body.ar3d-on.mode-mobile #v-battle #hand-dock{
+  left:max(8px,env(safe-area-inset-left))!important;
+  right:calc(max(8px,env(safe-area-inset-right)) + 190px)!important;
+}
