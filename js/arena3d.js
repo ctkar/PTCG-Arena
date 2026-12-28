@@ -119,7 +119,7 @@ export const Arena3D = {
   _oppHandGroup: null, _oppHandLbl: null, _particles: [], _anims: [], _dropTgs: new Set(), _holoMats: [],
   _lastTurnFlag: null, _lastFrame: 0, _clock: 0, _raf: null, _shake: 0, _wipeProgress: 1, _wipeColor: '#38bdf8',
   _camCur: { pos:[...CAMS.battle.pos], tgt:[...CAMS.battle.tgt], fov:CAMS.battle.fov },
-  _hoverKey: null, _hoverDropKey: null, _last3dTap: { k:'', at:0 },
+  _hoverKey: null, _hoverDropKey: null, _last3dTap: { k:'', at:0 }, _dragSlotObj: null, _dragTarget: null, _lastDropRelease: null, _dragCamSaved: null, _boardCamSaved: null,
 
   async mount(root, V, E, DB, S) {
     this.V = V; this.E = E; this.DB = DB; this.S = S; window.__A3D__ = this; this.active = true;
@@ -262,7 +262,7 @@ export const Arena3D = {
   _buildScene() {
     const THREE = this.THREE, host = document.getElementById('ar-3d-host'); host.innerHTML = '';
     const rdr = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default', alpha: false });
-    rdr.setPixelRatio(Math.min(devicePixelRatio || 1, innerWidth <= 900 ? 1.5 : 2));
+    rdr.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     rdr.outputColorSpace = THREE.SRGBColorSpace; rdr.toneMapping = THREE.ACESFilmicToneMapping; rdr.toneMappingExposure = 1.15;
     rdr.shadowMap.enabled = true; rdr.shadowMap.type = THREE.PCFSoftShadowMap;
     host.appendChild(rdr.domElement); this.renderer = rdr;
@@ -308,18 +308,14 @@ export const Arena3D = {
     this._wipePlane.rotation.x = -Math.PI / 2; this._wipePlane.position.y = MAT_Y + 0.012; scene.add(this._wipePlane);
     this._backTex = this._makeCardBackTex();
 
-    /* Clean Highlight Frame for Dedicated Global CAST Zone (Only shown while dragging CAST cards!) */
-    const castGrp = new THREE.Group(); castGrp.position.set(CAST_POS.x, MAT_Y + 0.018, CAST_POS.z);
-    const castFillMat = new THREE.MeshBasicMaterial({ color:'#facc15', transparent:true, opacity:0.16, depthWrite:false });
-    const castFill = new THREE.Mesh(new THREE.PlaneGeometry(CAST_POS.w, CAST_POS.h), castFillMat); castFill.rotation.x = -Math.PI / 2;
-    castFill.userData = { role:'cast' }; castGrp.add(castFill);
-    const castEdgeMat = new THREE.MeshBasicMaterial({ color:'#fde047', transparent:true, opacity:0.9, blending:THREE.AdditiveBlending, depthWrite:false });
-    const tC = 0.07;
-    [[CAST_POS.w + tC * 2, tC, 0, -(CAST_POS.h / 2 + tC / 2)], [CAST_POS.w + tC * 2, tC, 0, CAST_POS.h / 2 + tC / 2], [tC, CAST_POS.h, -(CAST_POS.w / 2 + tC / 2), 0], [tC, CAST_POS.h, CAST_POS.w / 2 + tC / 2, 0]]
+    /* Full-Playmat Perimeter Glow for Global CAST / Stadium Cards (Drop Anywhere on Tabletop!) */
+    const castGrp = new THREE.Group(); castGrp.position.set(0, MAT_Y + 0.018, 0);
+    const castEdgeMat = new THREE.MeshBasicMaterial({ color:'#fde047', transparent:true, opacity:0.85, blending:THREE.AdditiveBlending, depthWrite:false });
+    const tM = 0.14, mw = MAT_W - 0.34, md = MAT_D - 0.34;
+    [[mw, tM, 0, -md / 2], [mw, tM, 0, md / 2], [tM, md, -mw / 2, 0], [tM, md, mw / 2, 0]]
       .forEach(([bw, bd, ox, oz]) => { const s = new THREE.Mesh(new THREE.PlaneGeometry(bw, bd), castEdgeMat); s.rotation.x = -Math.PI / 2; s.position.set(ox, 0.002, oz); castGrp.add(s); });
-    const castLbl = this._makeBadgeSprite('拖放至此發動', '#091326', '#fde047', 1.45); castLbl.position.set(0, 0.25, 0); castGrp.add(castLbl);
     castGrp.visible = false; scene.add(castGrp);
-    this._castZone = { grp:castGrp, hit:castFill, fillMat:castFillMat, edgeMat:castEdgeMat };
+    this._matCastGlow = castGrp; this._matCastGlowMat = castEdgeMat;
 
     /* Build 12 Field Slots (Glowing Highlight Borders Only — Zero Dashed Lines!) */
     Object.entries(SLOT_POS).forEach(([k, p]) => {
@@ -343,13 +339,13 @@ export const Arena3D = {
       const sideM = new THREE.MeshStandardMaterial({ color:'#e2e8f0', roughness:0.72 });
       const stack = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.42, 1.2), [sideM, sideM, new THREE.MeshStandardMaterial({ map:this._backTex, roughness:0.42, metalness:0.15 }), new THREE.MeshStandardMaterial({ color:'#1e3a8a', roughness:0.6 }), sideM, sideM]);
       stack.position.y = 0.21; stack.castShadow = stack.receiveShadow = true; stack.userData = { role:'deck', side:sd }; dg.add(stack);
-      const dLbl = this._makeBadgeSprite('60', '#091326', '#facc15', 0.46); dLbl.position.set(0, 0.60, 0.35); dg.add(dLbl);
+      const dLbl = this._makeBadgeSprite('牌庫 60', '#091326', '#facc15', 0.86); dLbl.position.set(0, 0.22, 0.86); dg.add(dLbl);
       scene.add(dg); this._decks[sd] = { stack, lbl:dLbl };
 
       const wp = DIS_POS[sd], wg = new THREE.Group(); wg.position.set(wp.x, MAT_Y, wp.z);
       const wf = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.20), new THREE.MeshStandardMaterial({ color:'#050914', roughness:0.92 })); wf.rotation.x = -Math.PI / 2; wf.position.y = 0.012; wf.userData = { role:'discard', side:sd }; wg.add(wf);
       const tc = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.20), new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.4, transparent:true, opacity:1 })); tc.rotation.x = -Math.PI / 2; tc.position.y = 0.022; tc.visible = false; tc.userData = { role:'discard', side:sd }; wg.add(tc);
-      const wl = this._makeBadgeSprite('棄 0', '#091326', '#cbd5e1', 0.56); wl.position.set(0, 0.40, 0.38); wg.add(wl);
+      const wl = this._makeBadgeSprite('棄牌 0', '#091326', '#cbd5e1', 0.86); wl.position.set(0, 0.22, 0.86); wg.add(wl);
       scene.add(wg); this._discards[sd] = { topCard:tc, lbl:wl, topId:'' };
 
       this._prizeMeshes[sd] = []; const baseZ = sd === 'a' ? -2.48 : 2.48;
@@ -374,6 +370,7 @@ export const Arena3D = {
     this._oppHandLbl.position.set(2.4, 0.65, -5.05); scene.add(this._oppHandLbl);
 
     this._raycaster = new THREE.Raycaster(); this._ndc = new THREE.Vector2();
+    this._dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(MAT_Y + 1.15)); this._dragHit = new THREE.Vector3();
     this._bindCanvasEvents(rdr.domElement);
     addEventListener('resize', () => this._onResize());
     document.addEventListener('visibilitychange', () => {
@@ -505,9 +502,18 @@ export const Arena3D = {
     mat.userData = { isHolo: true }; this._holoMats.push(mat);
     const m = new this.THREE.Mesh(new this.THREE.PlaneGeometry(w, h), mat); m.rotation.x = -Math.PI / 2; return m;
   },
+  _makeCrispTex(c) {
+    const tex = new this.THREE.CanvasTexture(c);
+    tex.colorSpace = this.THREE.SRGBColorSpace;
+    tex.generateMipmaps = false;
+    tex.minFilter = this.THREE.LinearFilter;
+    tex.magFilter = this.THREE.LinearFilter;
+    if (this.renderer) tex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    return tex;
+  },
   _makeBadgeSprite(text, bg = '#091326', fg = '#facc15', scaleW = 0.9) {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 76;
-    const mat = new this.THREE.SpriteMaterial({ map: new this.THREE.CanvasTexture(c), transparent: true, depthTest: false });
+    const c = document.createElement('canvas'); c.width = 512; c.height = 148;
+    const mat = new this.THREE.SpriteMaterial({ map: this._makeCrispTex(c), transparent: true, depthTest: false });
     mat.userData = { ownMap: true };
     const sp = new this.THREE.Sprite(mat); sp.renderOrder = 22; sp.userData = { c, txt:'', bg:'', fg:'', scaleW };
     this._updateBadgeSprite(sp, text, bg, fg); return sp;
@@ -517,21 +523,21 @@ export const Arena3D = {
     sp.userData.txt = text; sp.userData.bg = bg; sp.userData.fg = fg;
     const c = sp.userData.c, ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
     if (!text) { sp.material.map.needsUpdate = true; return; }
-    ctx.fillStyle = bg; rrect(ctx, 8, 8, c.width - 16, c.height - 16, 28); ctx.fill();
-    ctx.strokeStyle = fg; ctx.lineWidth = 6; rrect(ctx, 8, 8, c.width - 16, c.height - 16, 28); ctx.stroke();
-    ctx.fillStyle = fg; ctx.font = '900 34px "JetBrains Mono","Noto Sans TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, c.width / 2, c.height / 2 + 1);
-    sp.material.map.colorSpace = this.THREE.SRGBColorSpace; sp.material.map.needsUpdate = true;
-    sp.scale.set(sp.userData.scaleW, sp.userData.scaleW * (76 / 256), 1);
+    ctx.fillStyle = bg; rrect(ctx, 14, 14, c.width - 28, c.height - 28, 52); ctx.fill();
+    ctx.strokeStyle = fg; ctx.lineWidth = 10; rrect(ctx, 14, 14, c.width - 28, c.height - 28, 52); ctx.stroke();
+    ctx.fillStyle = fg; ctx.font = '900 62px "JetBrains Mono","Noto Sans TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, c.width / 2, c.height / 2 + 2);
+    sp.material.map.needsUpdate = true;
+    sp.scale.set(sp.userData.scaleW, sp.userData.scaleW * (148 / 512), 1);
   },
 
-  /* Bottom Unit HUD Sprite: Green/Amber/Red HP Bar + Real Elemental Energy Orbs + Ability Indicator */
+  /* 2x HD Bottom Unit HUD Sprite: Razor-Sharp HP Bar + Real Elemental Energy Orbs + Ability Indicator */
   _makeUnitHudSprite(scaleW) {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 148;
-    const mat = new this.THREE.SpriteMaterial({ map: new this.THREE.CanvasTexture(c), transparent: true, depthTest: false });
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 296;
+    const mat = new this.THREE.SpriteMaterial({ map: this._makeCrispTex(c), transparent: true, depthTest: false });
     mat.userData = { ownMap: true };
     const sp = new this.THREE.Sprite(mat); sp.renderOrder = 21;
     sp.userData = { c, sig: '', scaleW };
-    sp.scale.set(scaleW, scaleW * (148 / 512), 1);
+    sp.scale.set(scaleW, scaleW * (296 / 1024), 1);
     return sp;
   },
   _updateUnitHudSprite(sp, rem, mx, enTypes, canAb, abUsed) {
@@ -544,49 +550,43 @@ export const Arena3D = {
     const pct = Math.max(0, Math.min(1, rem / Math.max(1, mx)));
     const barCol = pct <= 0.25 ? '#f43f5e' : pct <= 0.55 ? '#f59e0b' : '#10b981';
 
-    // Top main bar container (HP bar + HP text + real circular energy orbs)
-    ctx.fillStyle = 'rgba(7,15,34,0.92)'; rrect(ctx, 8, 6, W - 16, 86, 20); ctx.fill();
-    ctx.strokeStyle = canAb ? '#c084fc' : 'rgba(226,232,240,0.65)'; ctx.lineWidth = 4; rrect(ctx, 8, 6, W - 16, 86, 20); ctx.stroke();
+    ctx.fillStyle = 'rgba(7,15,34,0.94)'; rrect(ctx, 16, 12, W - 32, 168, 38); ctx.fill();
+    ctx.strokeStyle = canAb ? '#c084fc' : 'rgba(226,232,240,0.72)'; ctx.lineWidth = 8; rrect(ctx, 16, 12, W - 32, 168, 38); ctx.stroke();
 
-    // HP text
-    ctx.fillStyle = '#ffffff'; ctx.font = '900 32px "JetBrains Mono",monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${rem}/${mx}`, 26, 36);
+    ctx.fillStyle = '#ffffff'; ctx.font = '900 62px "JetBrains Mono",monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(`${rem}/${mx}`, 48, 70);
 
-    // Visual HP Bar
-    const bx = 24, by = 62, bw = W - 48, bh = 18;
-    ctx.fillStyle = 'rgba(255,255,255,0.16)'; rrect(ctx, bx, by, bw, bh, 9); ctx.fill();
-    if (pct > 0) { ctx.fillStyle = barCol; rrect(ctx, bx, by, Math.max(16, bw * pct), bh, 9); ctx.fill(); }
+    const bx = 46, by = 122, bw = W - 92, bh = 34;
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'; rrect(ctx, bx, by, bw, bh, 17); ctx.fill();
+    if (pct > 0) { ctx.fillStyle = barCol; rrect(ctx, bx, by, Math.max(30, bw * pct), bh, 17); ctx.fill(); }
 
-    // Real PTCG Circular Energy Orbs on right side of HP row
     if (enTypes.length) {
       const grouped = [];
       enTypes.forEach(t => { const f = grouped.find(x => x.t === t); if (f) f.n++; else grouped.push({ t, n: 1 }); });
-      let rx = W - 32;
+      let rx = W - 62;
       for (let i = grouped.length - 1; i >= 0; i--) {
         const g = grouped[i];
         if (g.n > 1) {
-          ctx.fillStyle = '#fde047'; ctx.font = '900 26px "JetBrains Mono",monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-          ctx.fillText(`×${g.n}`, rx + 6, 36); rx -= 38;
+          ctx.fillStyle = '#fde047'; ctx.font = '900 50px "JetBrains Mono",monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+          ctx.fillText(`×${g.n}`, rx + 12, 70); rx -= 72;
         }
-        drawEnergyOrb(ctx, g.t, rx - 14, 35, 19);
-        rx -= 44;
+        drawEnergyOrb(ctx, g.t, rx - 28, 68, 36);
+        rx -= 86;
       }
     }
 
-    // Bottom Ability Badge (Clear Chinese label — ZERO confusing stars!)
     if (canAb) {
-      const ag = ctx.createLinearGradient(76, 98, W - 76, 98); ag.addColorStop(0, '#7c3aed'); ag.addColorStop(1, '#2563eb');
-      ctx.fillStyle = ag; rrect(ctx, 76, 98, W - 152, 44, 18); ctx.fill();
-      ctx.strokeStyle = '#e9d5ff'; ctx.lineWidth = 3.5; rrect(ctx, 76, 98, W - 152, 44, 18); ctx.stroke();
-      ctx.fillStyle = '#ffffff'; ctx.font = '900 25px "Noto Sans TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('特性可用・雙擊發動', W / 2, 121);
+      const ag = ctx.createLinearGradient(148, 192, W - 148, 192); ag.addColorStop(0, '#7c3aed'); ag.addColorStop(1, '#2563eb');
+      ctx.fillStyle = ag; rrect(ctx, 148, 192, W - 296, 88, 36); ctx.fill();
+      ctx.strokeStyle = '#e9d5ff'; ctx.lineWidth = 7; rrect(ctx, 148, 192, W - 296, 88, 36); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 48px "Noto Sans TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('特性可用・雙擊發動', W / 2, 238);
     } else if (abUsed) {
-      ctx.fillStyle = 'rgba(30,41,59,0.92)'; rrect(ctx, 136, 100, W - 272, 40, 16); ctx.fill();
-      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3; rrect(ctx, 136, 100, W - 272, 40, 16); ctx.stroke();
-      ctx.fillStyle = '#94a3b8'; ctx.font = '800 22px "Noto Sans TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('特性已使用', W / 2, 121);
+      ctx.fillStyle = 'rgba(30,41,59,0.94)'; rrect(ctx, 260, 196, W - 520, 80, 32); ctx.fill();
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 6; rrect(ctx, 260, 196, W - 520, 80, 32); ctx.stroke();
+      ctx.fillStyle = '#94a3b8'; ctx.font = '800 42px "Noto Sans TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('特性已使用', W / 2, 238);
     }
-    sp.material.map.colorSpace = this.THREE.SRGBColorSpace;
     sp.material.map.needsUpdate = true;
   },
 
@@ -630,9 +630,9 @@ export const Arena3D = {
 
     ['a', 'p'].forEach(sd => {
       const dk = g[sd].dk.length, dO = this._decks[sd]; dO.stack.visible = dk > 0;
-      const th = Math.max(0.03, Math.min(0.46, dk * 0.009 + 0.02)); dO.stack.scale.y = th / 0.42; dO.stack.position.y = th / 2; dO.lbl.position.y = th + 0.22;
-      this._updateBadgeSprite(dO.lbl, String(dk), '#091326', '#facc15');
-      const dis = g[sd].dis, wO = this._discards[sd]; this._updateBadgeSprite(wO.lbl, `棄 ${dis.length}`, '#091326', dis.length ? '#f8fafc' : '#94a3b8');
+      const th = Math.max(0.03, Math.min(0.46, dk * 0.009 + 0.02)); dO.stack.scale.y = th / 0.42; dO.stack.position.y = th / 2;
+      this._updateBadgeSprite(dO.lbl, `牌庫 ${dk}`, '#091326', '#facc15');
+      const dis = g[sd].dis, wO = this._discards[sd]; this._updateBadgeSprite(wO.lbl, `棄牌 ${dis.length}`, '#091326', dis.length ? '#f8fafc' : '#94a3b8');
       const top = dis[dis.length - 1];
       if (top) { wO.topCard.visible = true; if (wO.topId !== top.id) { wO.topId = top.id; wO.topCard.material.map = this._getCardTex(DB[top.id]); wO.topCard.material.color.set('#fff'); wO.topCard.material.needsUpdate = true; } }
       else { wO.topCard.visible = false; wO.topId = ''; }
@@ -676,6 +676,9 @@ export const Arena3D = {
     this._oppHandLbl.visible = true;
 
     Object.keys(SLOT_POS).forEach(k => this._syncSlot(this._slotObjs[k], E.byKey(k), g, V, E, DB));
+    const bsOpp = Boolean(V?.boardSel && (V.boardSel.kind === 'spread' || [...(V.boardSel.keys || [])].some(k => k.startsWith('a-'))));
+    if (bsOpp && !this._boardCamSaved) { this._boardCamSaved = this.camKey; if (this.camKey !== 'overview') this.setCamera('overview'); }
+    else if (!bsOpp && this._boardCamSaved) { const pv = this._boardCamSaved; this._boardCamSaved = null; if (!this._camTimer && this.camKey === 'overview' && pv !== 'overview') this.setCamera(pv); }
   },
 
   _syncSlot(so, m, g, V, E, DB) {
@@ -779,9 +782,19 @@ export const Arena3D = {
         const canD = downSlot.startsWith('p-') && !this.V?.boardSel && (inSet || (downSlot.startsWith('p-ben-') && (isMyPromo || Boolean(this.V?.swapMode) || this.E.canRetreatNow())));
         if (!dragging && canD && Math.hypot(pt.x - downPt.x, pt.y - downPt.y) > 10) {
           dragging = true;
+          this._dragSlotObj = this._slotObjs[downSlot];
           this.setDropTargets(inSet ? ['p-act','p-ben-0','p-ben-1','p-ben-2','p-ben-3','p-ben-4'].filter(k => k !== downSlot) : ['p-act']);
+          SFX.play('tap');
         }
-        if (dragging) { this._hoverDropKey = this.hitDrop(ev.clientX, ev.clientY, [...this._dropTgs]); return; }
+        if (dragging && this._dragSlotObj) {
+          this._setNdc(ev.clientX, ev.clientY);
+          this._raycaster.setFromCamera(this._ndc, this.camera);
+          if (this._raycaster.ray.intersectPlane(this._dragPlane, this._dragHit)) {
+            this._dragTarget = { x: this._dragHit.x, y: MAT_Y + 1.15, z: this._dragHit.z };
+          }
+          this._hoverDropKey = this.hitDrop(ev.clientX, ev.clientY, [...this._dropTgs]);
+          return;
+        }
       }
       const ud = this._raycastAll(ev.clientX, ev.clientY)[0]?.object?.userData;
       this._hoverKey = ud?.slotKey || null;
@@ -789,11 +802,24 @@ export const Arena3D = {
     });
     const end = ev => {
       if (dragging && downSlot) {
-        const from = downSlot, hk = this.hitDrop(ev.clientX, ev.clientY, [...this._dropTgs]);
+        const from = downSlot, so = this._dragSlotObj;
+        const hk = ev.type === 'pointercancel' ? null : this.hitDrop(ev.clientX, ev.clientY, [...this._dropTgs]);
+        const relPos = so ? { x: so.unitGrp.position.x, y: so.unitGrp.position.y, z: so.unitGrp.position.z } : null;
+        this._dragSlotObj = null; this._dragTarget = null;
         this.setDropTargets([]); dragging = false; downSlot = null; downPt = null;
-        if (hk) {
+        if (hk && so) {
+          this._lastDropRelease = { toKey: hk, fromKey: from, ...relPos, at: performance.now() };
+          so.unitGrp.position.set(so.pos.x, MAT_Y + 0.03, so.pos.z); so.unitGrp.rotation.set(0, 0, 0); so.unitGrp.scale.setScalar(1);
           const g = this.E.G, inSet = g.ph === 'setup' && !(g.mode === 'pvp' && g.p.prz.length > 0);
           if (inSet) this.E.moveSetupSlot(from, hk); else if (from.startsWith('p-ben-') && hk === 'p-act') this.E.swapBenchToActive(+from.split('-')[2]);
+        } else if (so) {
+          const sx = so.unitGrp.position.x, sy = so.unitGrp.position.y, sz = so.unitGrp.position.z;
+          const rX = so.unitGrp.rotation.x, rZ = so.unitGrp.rotation.z, sc0 = so.unitGrp.scale.x;
+          this._anims.push({
+            t: 0, dur: 0.18,
+            update: u => { const e = 1 - Math.pow(1 - u, 2.4); so.unitGrp.position.set(sx + (so.pos.x - sx) * e, sy + (MAT_Y + 0.03 - sy) * e, sz + (so.pos.z - sz) * e); so.unitGrp.rotation.set(rX * (1 - e), 0, rZ * (1 - e)); so.unitGrp.scale.setScalar(sc0 + (1 - sc0) * e); },
+            done: () => { so.unitGrp.position.set(so.pos.x, MAT_Y + 0.03, so.pos.z); so.unitGrp.rotation.set(0, 0, 0); so.unitGrp.scale.setScalar(1); }
+          });
         }
         return;
       }
@@ -823,7 +849,18 @@ export const Arena3D = {
   setDropTargets(tgs) {
     this._dropTgs = new Set(tgs || []);
     this._hoverDropKey = null;
-    if (this._castZone) this._castZone.grp.visible = this._dropTgs.has('CAST');
+    if (this._matCastGlow) this._matCastGlow.visible = this._dropTgs.has('CAST');
+    const needOppView = [...this._dropTgs].some(k => k.startsWith('a-'));
+    if (needOppView) {
+      if (!this._dragCamSaved) this._dragCamSaved = this.camKey;
+      if (this.camKey !== 'overview') this.setCamera('overview');
+    } else if (this._dragCamSaved) {
+      const prev = this._dragCamSaved;
+      this._dragCamSaved = null;
+      setTimeout(() => {
+        if (!this._camTimer && !this._dropTgs.size && !this._boardCamSaved && this.camKey === 'overview' && prev !== 'overview') this.setCamera(prev);
+      }, 90);
+    }
   },
   hitDrop(cx, cy, tgs) {
     if (!this.ready || !tgs?.length) return null;
@@ -833,18 +870,11 @@ export const Arena3D = {
       const sh = this._raycaster.intersectObjects(validSlots, false);
       if (sh.length) return sh[0].object.userData.slotKey;
     }
-    if (tgs.includes('CAST')) {
-      // Strictly reject dropping global CAST cards directly on top of any Pokémon slot!
-      const allOccSlots = Object.values(this._slotObjs).filter(s => s.uid).map(s => s.hitPlane);
-      if (allOccSlots.length && this._raycaster.intersectObjects(allOccSlots, false).length) return null;
-      if (this._castZone && this._raycaster.intersectObject(this._castZone.hit, false).length) return 'CAST';
-      // Also accept open empty playmat area strictly away from any Pokémon slot
-      if (this._raycaster.intersectObject(this._matMesh, false).length) return 'CAST';
-    }
+    if (tgs.includes('CAST') && this._raycaster.intersectObject(this._matMesh, false).length) return 'CAST';
     return null;
   },
   drawDragArc(sx, sy, tx, ty, hitKey) { this._hoverDropKey = hitKey || null; },
-  clearDragArc() { this._hoverDropKey = null; if (this._castZone) this._castZone.grp.visible = false; },
+  clearDragArc() { this._hoverDropKey = null; if (this._matCastGlow) this._matCastGlow.visible = false; },
 
   /* ---------- Full 3D Choreography: Swap, Energy Rear-Tuck, Dissolve Cast, Deal Prizes, Center Reveal ---------- */
   _spawnParticles(x, y, z, col = '#facc15', n = 20, sp = 4.2, target = null) {
@@ -875,15 +905,24 @@ export const Arena3D = {
     const actO = this._slotObjs[newActKey], benO = this._slotObjs[newBenKey];
     if (!actO || !benO) return;
     SFX.play('slide');
-    // 1. Incoming Bench -> Active: high airborne arc + crisp flat slam onto Active pad!
-    const ax0 = benO.pos.x, az0 = benO.pos.z, ax1 = actO.pos.x, az1 = actO.pos.z;
+    // 1. Incoming Bench -> Active: drop straight from lifted cursor point if dragged, else high airborne arc + slam!
+    const rel = this._lastDropRelease && this._lastDropRelease.toKey === newActKey && (performance.now() - this._lastDropRelease.at < 600) ? this._lastDropRelease : null;
+    this._lastDropRelease = null;
+    const ax0 = rel ? rel.x : benO.pos.x, ay0 = rel ? rel.y : (MAT_Y + 0.03), az0 = rel ? rel.z : benO.pos.z;
+    const ax1 = actO.pos.x, az1 = actO.pos.z;
     this._anims.push({
-      t: 0, dur: 0.44,
+      t: 0, dur: rel ? 0.22 : 0.44,
       update: u => {
-        const e = u < 0.78 ? (1 - Math.pow(1 - u / 0.78, 2.2)) : 1;
-        const arc = u < 0.78 ? Math.sin((u / 0.78) * Math.PI) * 2.15 : (1 - (u - 0.78) / 0.22) * 0.28;
-        actO.unitGrp.position.set(ax0 + (ax1 - ax0) * e, MAT_Y + 0.03 + arc, az0 + (az1 - az0) * e);
-        actO.unitGrp.rotation.x = u < 0.78 ? Math.sin((u / 0.78) * Math.PI) * -0.22 : 0;
+        if (rel) {
+          const e = 1 - Math.pow(1 - u, 2.5);
+          actO.unitGrp.position.set(ax0 + (ax1 - ax0) * e, ay0 + (MAT_Y + 0.03 - ay0) * (u * u), az0 + (az1 - az0) * e);
+          actO.unitGrp.rotation.x = 0;
+        } else {
+          const e = u < 0.78 ? (1 - Math.pow(1 - u / 0.78, 2.2)) : 1;
+          const arc = u < 0.78 ? Math.sin((u / 0.78) * Math.PI) * 2.15 : (1 - (u - 0.78) / 0.22) * 0.28;
+          actO.unitGrp.position.set(ax0 + (ax1 - ax0) * e, MAT_Y + 0.03 + arc, az0 + (az1 - az0) * e);
+          actO.unitGrp.rotation.x = u < 0.78 ? Math.sin((u / 0.78) * Math.PI) * -0.22 : 0;
+        }
       },
       done: () => {
         actO.unitGrp.position.set(ax1, MAT_Y + 0.03, az1); actO.unitGrp.rotation.x = 0;
@@ -1130,10 +1169,18 @@ export const Arena3D = {
     }
 
     const pulse = 0.55 + Math.sin(this._clock * 5.2) * 0.35, bs = this.V?.boardSel;
-    if (this._castZone?.grp.visible) {
+    if (this._matCastGlow?.visible) {
       const hv = this._hoverDropKey === 'CAST';
-      this._castZone.edgeMat.color.set(hv ? '#ffffff' : '#fde047');
-      this._castZone.fillMat.opacity = hv ? 0.32 : 0.14 + Math.sin(this._clock * 5) * 0.05;
+      this._matCastGlowMat.color.set(hv ? '#ffffff' : '#fde047');
+      this._matCastGlowMat.opacity = hv ? 0.95 : pulse;
+    }
+    if (this._dragSlotObj && this._dragTarget) {
+      const grp = this._dragSlotObj.unitGrp, lrD = Math.min(1, dt * 18);
+      const dx = this._dragTarget.x - grp.position.x, dz = this._dragTarget.z - grp.position.z;
+      grp.position.x += dx * lrD; grp.position.y += (this._dragTarget.y - grp.position.y) * lrD; grp.position.z += dz * lrD;
+      grp.rotation.z += (Math.max(-0.26, Math.min(0.26, -dx * 0.22)) - grp.rotation.z) * lrD;
+      grp.rotation.x += (Math.max(-0.22, Math.min(0.22, dz * 0.18)) - grp.rotation.x) * lrD;
+      grp.scale.setScalar(grp.scale.x + (1.07 - grp.scale.x) * lrD);
     }
     Object.values(this._slotObjs).forEach(so => {
       if (this._hoverDropKey === so.key) { so.glowMat.color.set('#ffffff'); so.glowMat.opacity = 0.98; so.fillMat.opacity = 0.24; }
