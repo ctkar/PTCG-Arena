@@ -1,4 +1,4 @@
-import { $, esc, ORB_COL, stCls } from './data.js?v=28';
+import { $, esc, ORB_COL, stCls } from './data.js?v=29';
 
 let _artFn = () => '';
 export const bindArtRenderer = fn => { _artFn = fn; };
