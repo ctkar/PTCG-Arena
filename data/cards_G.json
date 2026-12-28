@@ -1092,35 +1092,6 @@
     "sub": "basic",
     "rule": "normal"
   },
-  "tcgdex_G_SV_P_001": {
-    "id": "tcgdex_G_SV_P_001",
-    "dex": 25,
-    "n": "皮卡丘",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "lightning",
-    "hp": 60,
-    "era": "G",
-    "weak": "fighting",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "一同冒險",
-        "c": [
-          "lightning",
-          "lightning",
-          "lightning"
-        ],
-        "d": 30,
-        "desc": "增加自己的備戰寶可夢的數量×10點傷害。"
-      }
-    ],
-    "artUrl": "",
-    "sub": "basic",
-    "rule": "normal"
-  },
   "tcgdex_G_SV1S_001": {
     "id": "tcgdex_G_SV1S_001",
     "dex": 331,
@@ -1661,43 +1632,6 @@
     ],
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1a/002/high.webp",
     "sub": "basic",
-    "rule": "normal"
-  },
-  "tcgdex_G_SV_P_002": {
-    "id": "tcgdex_G_SV_P_002",
-    "dex": 918,
-    "n": "操陷蛛",
-    "cat": "pokemon",
-    "st": 1,
-    "from": "",
-    "ex": 0,
-    "type": "grass",
-    "hp": 120,
-    "era": "G",
-    "weak": "fire",
-    "ret": 2,
-    "atks": [
-      {
-        "n": "小吸取",
-        "c": [
-          "grass"
-        ],
-        "d": 30,
-        "desc": "將這隻寶可夢恢復「10」HP。"
-      },
-      {
-        "n": "",
-        "c": [
-          "grass",
-          "colorless",
-          "colorless"
-        ],
-        "d": 100,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
-    "sub": "stage1",
     "rule": "normal"
   },
   "tcgdex_G_SV1S_002": {
@@ -3182,44 +3116,6 @@
       "desc": "若這隻寶可夢在戰鬥場上，則在自己的回合時可使用1次。將對手的戰鬥寶可夢與備戰寶可夢互換。[由對手選擇放置於戰鬥場的寶可夢。]"
     }
   },
-  "tcgdex_G_SV_P_005": {
-    "id": "tcgdex_G_SV_P_005",
-    "dex": 1008,
-    "n": "密勒頓",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "lightning",
-    "hp": 120,
-    "era": "G",
-    "weak": "fighting",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "千絲束縛",
-        "c": [
-          "colorless",
-          "colorless"
-        ],
-        "d": 30,
-        "desc": ""
-      },
-      {
-        "n": "噴射頭擊",
-        "c": [
-          "lightning",
-          "lightning",
-          "colorless"
-        ],
-        "d": 90,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
-    "sub": "basic",
-    "rule": "normal"
-  },
   "tcgdex_G_SV1S_005": {
     "id": "tcgdex_G_SV1S_005",
     "dex": 928,
@@ -3634,42 +3530,6 @@
     "sub": "basic",
     "rule": "normal"
   },
-  "tcgdex_G_SV_P_006": {
-    "id": "tcgdex_G_SV_P_006",
-    "dex": 956,
-    "n": "超能豔鴕",
-    "cat": "pokemon",
-    "st": 1,
-    "from": "",
-    "ex": 0,
-    "type": "psychic",
-    "hp": 110,
-    "era": "G",
-    "weak": "darkness",
-    "ret": 0,
-    "atks": [
-      {
-        "n": "咬碎",
-        "c": [
-          "colorless"
-        ],
-        "d": 30,
-        "desc": "擲1次硬幣若為正面，則選擇1個對手的戰鬥寶可夢身上附加的能量，將其丟棄。"
-      },
-      {
-        "n": "火之鬃",
-        "c": [
-          "psychic",
-          "colorless"
-        ],
-        "d": 60,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
-    "sub": "stage1",
-    "rule": "normal"
-  },
   "tcgdex_G_SV2a_006": {
     "id": "tcgdex_G_SV2a_006",
     "dex": 6,
@@ -4003,46 +3863,6 @@
       "n": "花束魔法",
       "desc": "在自己的回合，若從自己的手牌將1張「基本【草】能量」卡丟棄，則可使用1次。在對手的1隻備戰寶可夢身上放置3個傷害指示物。"
     }
-  },
-  "tcgdex_G_SV_P_007": {
-    "id": "tcgdex_G_SV_P_007",
-    "dex": 1007,
-    "n": "故勒頓",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "fighting",
-    "hp": 130,
-    "era": "G",
-    "weak": "psychic",
-    "ret": 2,
-    "atks": [
-      {
-        "n": "頭突",
-        "c": [
-          "colorless",
-          "colorless",
-          "colorless"
-        ],
-        "d": 70,
-        "desc": ""
-      },
-      {
-        "n": "必殺波",
-        "c": [
-          "fighting",
-          "fighting",
-          "fighting",
-          "colorless"
-        ],
-        "d": 190,
-        "desc": "擲2次硬幣，若全部為正面，則增加100點傷害。"
-      }
-    ],
-    "artUrl": "",
-    "sub": "basic",
-    "rule": "normal"
   },
   "tcgdex_G_SV1S_007": {
     "id": "tcgdex_G_SV1S_007",
@@ -4460,44 +4280,6 @@
       "desc": "只要這隻寶可夢在場上，對手的戰鬥寶可夢【撤退】所需的能量增加1個。"
     }
   },
-  "tcgdex_G_SV_P_008": {
-    "id": "tcgdex_G_SV_P_008",
-    "dex": 916,
-    "n": "飄香豚",
-    "cat": "pokemon",
-    "st": 1,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 120,
-    "era": "G",
-    "weak": "fighting",
-    "ret": 2,
-    "atks": [
-      {
-        "n": "銳利之牙",
-        "c": [
-          "colorless",
-          "colorless"
-        ],
-        "d": 50,
-        "desc": ""
-      },
-      {
-        "n": "雷電鐳射",
-        "c": [
-          "colorless",
-          "colorless",
-          "colorless"
-        ],
-        "d": 130,
-        "desc": "對手的1隻備戰寶可夢也受到30點傷害。[在備戰區不計算弱點・抵抗力。]"
-      }
-    ],
-    "artUrl": "",
-    "sub": "stage1",
-    "rule": "normal"
-  },
   "tcgdex_G_SV1S_008": {
     "id": "tcgdex_G_SV1S_008",
     "dex": 930,
@@ -4832,43 +4614,6 @@
     ],
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVC/009/high.webp",
     "sub": "stage2",
-    "rule": "normal"
-  },
-  "tcgdex_G_SV_P_009": {
-    "id": "tcgdex_G_SV_P_009",
-    "dex": 967,
-    "n": "摩托蜥",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 210,
-    "era": "G",
-    "weak": "fighting",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "極光增輝",
-        "c": [
-          "colorless"
-        ],
-        "d": 30,
-        "desc": "將這隻寶可夢恢復「30」HP。"
-      },
-      {
-        "n": "超念力",
-        "c": [
-          "colorless",
-          "colorless",
-          "colorless"
-        ],
-        "d": 180,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
-    "sub": "basic",
     "rule": "normal"
   },
   "tcgdex_G_SV1S_009": {
@@ -5219,24 +4964,6 @@
     "sub": "stage1",
     "rule": "normal"
   },
-  "tcgdex_G_SV_P_010": {
-    "id": "tcgdex_G_SV_P_010",
-    "dex": 0,
-    "n": "故勒頓",
-    "cat": "trainer",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal"
-  },
   "tcgdex_G_SV1S_010": {
     "id": "tcgdex_G_SV1S_010",
     "dex": 935,
@@ -5517,24 +5244,6 @@
     ],
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1a/011/high.webp",
     "sub": "basic",
-    "rule": "normal"
-  },
-  "tcgdex_G_SV_P_011": {
-    "id": "tcgdex_G_SV_P_011",
-    "dex": 0,
-    "n": "飄香豚",
-    "cat": "trainer",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
     "rule": "normal"
   },
   "tcgdex_G_SV2D_011": {
@@ -6014,41 +5723,6 @@
     ],
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1a/013/high.webp",
     "sub": "stage1",
-    "rule": "normal"
-  },
-  "tcgdex_G_SV_P_013": {
-    "id": "tcgdex_G_SV_P_013",
-    "dex": 479,
-    "n": "洛托姆",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "lightning",
-    "hp": 80,
-    "era": "G",
-    "weak": "fighting",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "",
-        "c": [
-          "colorless"
-        ],
-        "d": 0,
-        "desc": ""
-      },
-      {
-        "n": "",
-        "c": [
-          "lightning"
-        ],
-        "d": 20,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
-    "sub": "basic",
     "rule": "normal"
   },
   "tcgdex_G_SV1S_013": {
@@ -6628,25 +6302,6 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1a/015/high.webp",
     "sub": "stage1",
     "rule": "normal"
-  },
-  "tcgdex_G_SV_P_015": {
-    "id": "tcgdex_G_SV_P_015",
-    "dex": 0,
-    "n": "妮莫",
-    "cat": "trainer",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal",
-    "desc": "從自己的牌庫抽出3張卡。"
   },
   "tcgdex_G_SV1S_015": {
     "id": "tcgdex_G_SV1S_015",
@@ -8246,24 +7901,6 @@
       "desc": "在自己的回合時，可不限次數使用。選擇1個放置於自己的場上寶可夢身上的傷害指示物，改放於這隻寶可夢身上。"
     }
   },
-  "tcgdex_G_SV_P_020": {
-    "id": "tcgdex_G_SV_P_020",
-    "dex": 0,
-    "n": "墓揚犬",
-    "cat": "trainer",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "supporter",
-    "rule": "normal"
-  },
   "tcgdex_G_SV1S_020": {
     "id": "tcgdex_G_SV1S_020",
     "dex": 961,
@@ -8817,24 +8454,6 @@
     "sub": "stage1",
     "rule": "normal"
   },
-  "tcgdex_G_SV_P_022": {
-    "id": "tcgdex_G_SV_P_022",
-    "dex": 0,
-    "n": "噗隆隆",
-    "cat": "trainer",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "supporter",
-    "rule": "normal"
-  },
   "tcgdex_G_SV1S_022": {
     "id": "tcgdex_G_SV1S_022",
     "dex": 978,
@@ -9149,42 +8768,6 @@
     ],
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/023/high.webp",
     "sub": "stage1",
-    "rule": "normal"
-  },
-  "tcgdex_G_SV_P_023": {
-    "id": "tcgdex_G_SV_P_023",
-    "dex": 928,
-    "n": "迷你芙",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "grass",
-    "hp": 60,
-    "era": "G",
-    "weak": "fire",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "",
-        "c": [
-          "grass"
-        ],
-        "d": 0,
-        "desc": ""
-      },
-      {
-        "n": "",
-        "c": [
-          "grass",
-          "colorless"
-        ],
-        "d": 20,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
-    "sub": "basic",
     "rule": "normal"
   },
   "tcgdex_G_SV1S_023": {
@@ -11435,43 +11018,6 @@
     "sub": "stage1",
     "rule": "normal"
   },
-  "tcgdex_G_SV_P_032": {
-    "id": "tcgdex_G_SV_P_032",
-    "dex": 133,
-    "n": "伊布",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 60,
-    "era": "G",
-    "weak": "fighting",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "電磁波",
-        "c": [
-          "colorless"
-        ],
-        "d": 0,
-        "desc": "擲1次硬幣若為正面，則將對手的戰鬥寶可夢【麻痺】。"
-      },
-      {
-        "n": "雙峰伏特",
-        "c": [
-          "colorless",
-          "colorless",
-          "colorless"
-        ],
-        "d": 30,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
-    "sub": "basic",
-    "rule": "normal"
-  },
   "tcgdex_G_SV1S_032": {
     "id": "tcgdex_G_SV1S_032",
     "dex": 926,
@@ -11704,43 +11250,6 @@
     "sub": "basic",
     "rule": "normal"
   },
-  "tcgdex_G_SV_P_033": {
-    "id": "tcgdex_G_SV_P_033",
-    "dex": 133,
-    "n": "伊布",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 60,
-    "era": "G",
-    "weak": "fighting",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "冷茶",
-        "c": [
-          "colorless"
-        ],
-        "d": 0,
-        "desc": "擲1次硬幣若為正面，則將對手的戰鬥寶可夢【麻痺】。"
-      },
-      {
-        "n": "",
-        "c": [
-          "colorless",
-          "colorless",
-          "colorless"
-        ],
-        "d": 30,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
-    "sub": "basic",
-    "rule": "normal"
-  },
   "tcgdex_G_SV2a_033": {
     "id": "tcgdex_G_SV2a_033",
     "dex": 33,
@@ -11938,39 +11447,6 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/034/high.webp",
     "sub": "basic",
     "rule": "normal"
-  },
-  "tcgdex_G_SV_P_034": {
-    "id": "tcgdex_G_SV_P_034",
-    "dex": 701,
-    "n": "摔角鷹人",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "fighting",
-    "hp": 70,
-    "era": "G",
-    "weak": "psychic",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "躲藏",
-        "c": [
-          "fighting",
-          "colorless",
-          "colorless"
-        ],
-        "d": 70,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
-    "sub": "basic",
-    "rule": "normal",
-    "ab": {
-      "n": "",
-      "desc": ""
-    }
   },
   "tcgdex_G_SV1S_034": {
     "id": "tcgdex_G_SV1S_034",
@@ -12223,34 +11699,6 @@
       "n": "魔法輕彈",
       "desc": "在自己的回合，從手牌使出這張卡並完成進化時，可使用1次。選擇1個對手的戰鬥寶可夢身上附加的能量，改附於對手的備戰寶可夢身上。"
     }
-  },
-  "tcgdex_G_SV_P_035": {
-    "id": "tcgdex_G_SV_P_035",
-    "dex": 921,
-    "n": "布撥ex",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 1,
-    "type": "lightning",
-    "hp": 50,
-    "era": "G",
-    "weak": "fighting",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "膽怯",
-        "c": [
-          "lightning",
-          "colorless"
-        ],
-        "d": 20,
-        "desc": "在下個對手的回合，受到這個招式的寶可夢使用招式的傷害「-50」點。"
-      }
-    ],
-    "artUrl": "",
-    "sub": "basic",
-    "rule": "ex"
   },
   "tcgdex_G_SV2D_035": {
     "id": "tcgdex_G_SV2D_035",
@@ -12518,35 +11966,6 @@
       }
     ],
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/036/high.webp",
-    "sub": "basic",
-    "rule": "normal"
-  },
-  "tcgdex_G_SV_P_036": {
-    "id": "tcgdex_G_SV_P_036",
-    "dex": 935,
-    "n": "炭小侍",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "fire",
-    "hp": 70,
-    "era": "G",
-    "weak": "water",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "",
-        "c": [
-          "fire",
-          "fire",
-          "colorless"
-        ],
-        "d": 60,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
     "sub": "basic",
     "rule": "normal"
   },
@@ -15595,44 +15014,6 @@
       "desc": "只要這隻寶可夢在場上，自己的所有寶可夢受到對手的寶可夢招式的傷害「-10」點。"
     }
   },
-  "tcgdex_G_SV_P_048": {
-    "id": "tcgdex_G_SV_P_048",
-    "dex": 1008,
-    "n": "密勒頓",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "lightning",
-    "hp": 120,
-    "era": "G",
-    "weak": "fighting",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "虛張聲勢",
-        "c": [
-          "colorless",
-          "colorless"
-        ],
-        "d": 30,
-        "desc": ""
-      },
-      {
-        "n": "宏大衝撞",
-        "c": [
-          "lightning",
-          "lightning",
-          "colorless"
-        ],
-        "d": 90,
-        "desc": "若自己手牌的張數比對手手牌的張數多，則增加80點傷害。"
-      }
-    ],
-    "artUrl": "",
-    "sub": "basic",
-    "rule": "normal"
-  },
   "tcgdex_G_SV2a_048": {
     "id": "tcgdex_G_SV2a_048",
     "dex": 48,
@@ -15906,46 +15287,6 @@
       }
     ],
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/049/high.webp",
-    "sub": "basic",
-    "rule": "normal"
-  },
-  "tcgdex_G_SV_P_049": {
-    "id": "tcgdex_G_SV_P_049",
-    "dex": 1007,
-    "n": "故勒頓",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "fighting",
-    "hp": 130,
-    "era": "G",
-    "weak": "psychic",
-    "ret": 2,
-    "atks": [
-      {
-        "n": "",
-        "c": [
-          "colorless",
-          "colorless",
-          "colorless"
-        ],
-        "d": 70,
-        "desc": ""
-      },
-      {
-        "n": "",
-        "c": [
-          "fighting",
-          "fighting",
-          "fighting",
-          "colorless"
-        ],
-        "d": 190,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
     "sub": "basic",
     "rule": "normal"
   },
@@ -16300,34 +15641,6 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/050/high.webp",
     "sub": "stage1",
     "rule": "ex"
-  },
-  "tcgdex_G_SV_P_050": {
-    "id": "tcgdex_G_SV_P_050",
-    "dex": 204,
-    "n": "榛果球",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "grass",
-    "hp": 70,
-    "era": "G",
-    "weak": "fire",
-    "ret": 2,
-    "atks": [
-      {
-        "n": "徹底調查",
-        "c": [
-          "grass",
-          "grass"
-        ],
-        "d": 30,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
-    "sub": "basic",
-    "rule": "normal"
   },
   "tcgdex_G_SV1S_050": {
     "id": "tcgdex_G_SV1S_050",
@@ -17459,44 +16772,6 @@
     "sub": "basic",
     "rule": "normal"
   },
-  "tcgdex_G_SV_P_055": {
-    "id": "tcgdex_G_SV_P_055",
-    "dex": 943,
-    "n": "獒教父ex",
-    "cat": "pokemon",
-    "st": 1,
-    "from": "",
-    "ex": 1,
-    "type": "darkness",
-    "hp": 260,
-    "era": "G",
-    "weak": "grass",
-    "ret": 3,
-    "atks": [
-      {
-        "n": "閃電連彈",
-        "c": [
-          "colorless",
-          "colorless"
-        ],
-        "d": 30,
-        "desc": "對手的身上放置有傷害指示物的1隻備戰寶可夢也受到90點傷害。[在備戰區不計算弱點・抵抗力。]"
-      },
-      {
-        "n": "",
-        "c": [
-          "darkness",
-          "colorless",
-          "colorless"
-        ],
-        "d": 100,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
-    "sub": "stage1",
-    "rule": "ex"
-  },
   "tcgdex_G_SV1S_055": {
     "id": "tcgdex_G_SV1S_055",
     "dex": 0,
@@ -17995,24 +17270,6 @@
     ],
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/057/high.webp",
     "sub": "basic",
-    "rule": "normal"
-  },
-  "tcgdex_G_SV_P_057": {
-    "id": "tcgdex_G_SV_P_057",
-    "dex": 0,
-    "n": "臺北的皮卡丘",
-    "cat": "trainer",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "supporter",
     "rule": "normal"
   },
   "tcgdex_G_SV1S_057": {
@@ -19400,35 +18657,6 @@
     "sub": "stage1",
     "rule": "normal"
   },
-  "tcgdex_G_SV_P_063": {
-    "id": "tcgdex_G_SV_P_063",
-    "dex": 134,
-    "n": "水伊布ex",
-    "cat": "pokemon",
-    "st": 1,
-    "from": "",
-    "ex": 1,
-    "type": "water",
-    "hp": 120,
-    "era": "G",
-    "weak": "lightning",
-    "ret": 2,
-    "atks": [
-      {
-        "n": "障礙之錘",
-        "c": [
-          "water",
-          "water",
-          "colorless"
-        ],
-        "d": 90,
-        "desc": "在下個對手的回合，這隻寶可夢受到招式的傷害「-60」點。"
-      }
-    ],
-    "artUrl": "",
-    "sub": "stage1",
-    "rule": "ex"
-  },
   "tcgdex_G_SV1S_063": {
     "id": "tcgdex_G_SV1S_063",
     "dex": 396,
@@ -19742,35 +18970,6 @@
     "sub": "item",
     "rule": "normal",
     "desc": "查看自己的牌庫上方7張卡，從其中選擇1張寶可夢卡，在給對手看過後加入手牌。將剩餘卡放回牌庫並重洗。"
-  },
-  "tcgdex_G_SV_P_065": {
-    "id": "tcgdex_G_SV_P_065",
-    "dex": 136,
-    "n": "火伊布",
-    "cat": "pokemon",
-    "st": 1,
-    "from": "",
-    "ex": 0,
-    "type": "fire",
-    "hp": 120,
-    "era": "G",
-    "weak": "water",
-    "ret": 2,
-    "atks": [
-      {
-        "n": "",
-        "c": [
-          "fire",
-          "fire",
-          "colorless"
-        ],
-        "d": 120,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
-    "sub": "stage1",
-    "rule": "normal"
   },
   "tcgdex_G_SV1S_065": {
     "id": "tcgdex_G_SV1S_065",
@@ -21212,33 +20411,6 @@
     "sub": "basic",
     "rule": "normal"
   },
-  "tcgdex_G_SV_P_078": {
-    "id": "tcgdex_G_SV_P_078",
-    "dex": 808,
-    "n": "美錄坦ex",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 1,
-    "type": "metal",
-    "hp": 70,
-    "era": "G",
-    "weak": "fire",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "",
-        "c": [
-          "metal"
-        ],
-        "d": 20,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
-    "sub": "basic",
-    "rule": "ex"
-  },
   "tcgdex_G_SV2a_078": {
     "id": "tcgdex_G_SV2a_078",
     "dex": 78,
@@ -21693,42 +20865,6 @@
     "sub": "basic",
     "rule": "normal"
   },
-  "tcgdex_G_SV_P_087": {
-    "id": "tcgdex_G_SV_P_087",
-    "dex": 944,
-    "n": "滋汁鼴",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 50,
-    "era": "G",
-    "weak": "fighting",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "打水",
-        "c": [
-          "colorless"
-        ],
-        "d": 10,
-        "desc": ""
-      },
-      {
-        "n": "頭錘",
-        "c": [
-          "colorless",
-          "colorless"
-        ],
-        "d": 20,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
-    "sub": "basic",
-    "rule": "normal"
-  },
   "tcgdex_G_SV2a_087": {
     "id": "tcgdex_G_SV2a_087",
     "dex": 87,
@@ -21792,43 +20928,6 @@
     ],
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/088/high.webp",
     "sub": "basic",
-    "rule": "normal"
-  },
-  "tcgdex_G_SV_P_088": {
-    "id": "tcgdex_G_SV_P_088",
-    "dex": 945,
-    "n": "塗標客",
-    "cat": "pokemon",
-    "st": 1,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 250,
-    "era": "G",
-    "weak": "fighting",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "滾動",
-        "c": [
-          "colorless"
-        ],
-        "d": 30,
-        "desc": ""
-      },
-      {
-        "n": "濕透頭擊",
-        "c": [
-          "colorless",
-          "colorless",
-          "colorless"
-        ],
-        "d": 180,
-        "desc": "將自己的牌庫上方3張卡丟棄，造成其中能量卡的張數×80點傷害。"
-      }
-    ],
-    "artUrl": "",
-    "sub": "stage1",
     "rule": "normal"
   },
   "tcgdex_G_SV3_089": {
@@ -21969,33 +21068,6 @@
     ],
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/090/high.webp",
     "sub": "stage2",
-    "rule": "ex"
-  },
-  "tcgdex_G_SV_P_090": {
-    "id": "tcgdex_G_SV_P_090",
-    "dex": 318,
-    "n": "利牙魚ex",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 1,
-    "type": "water",
-    "hp": 50,
-    "era": "G",
-    "weak": "lightning",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "恰好喙",
-        "c": [
-          "water"
-        ],
-        "d": 20,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
-    "sub": "basic",
     "rule": "ex"
   },
   "tcgdex_G_SV2a_090": {
@@ -22188,42 +21260,6 @@
       }
     ],
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/093/high.webp",
-    "sub": "stage1",
-    "rule": "normal"
-  },
-  "tcgdex_G_SV_P_093": {
-    "id": "tcgdex_G_SV_P_093",
-    "dex": 247,
-    "n": "沙基拉斯",
-    "cat": "pokemon",
-    "st": 1,
-    "from": "",
-    "ex": 0,
-    "type": "fighting",
-    "hp": 80,
-    "era": "G",
-    "weak": "grass",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "",
-        "c": [
-          "fighting"
-        ],
-        "d": 20,
-        "desc": ""
-      },
-      {
-        "n": "",
-        "c": [
-          "fighting",
-          "fighting"
-        ],
-        "d": 60,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -22422,43 +21458,6 @@
       "n": "爆炸頭防守",
       "desc": "這隻寶可夢受到招式的傷害「-20」點。"
     }
-  },
-  "tcgdex_G_SV_P_098": {
-    "id": "tcgdex_G_SV_P_098",
-    "dex": 25,
-    "n": "皮卡丘",
-    "cat": "pokemon",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "lightning",
-    "hp": 90,
-    "era": "G",
-    "weak": "fighting",
-    "ret": 1,
-    "atks": [
-      {
-        "n": "0",
-        "c": [
-          "colorless"
-        ],
-        "d": 0,
-        "desc": "‌若這隻寶可夢身上附有【超】能量，則將這隻寶可夢【撤退】所需的能量全部消除。"
-      },
-      {
-        "n": "",
-        "c": [
-          "colorless",
-          "colorless",
-          "colorless"
-        ],
-        "d": 50,
-        "desc": ""
-      }
-    ],
-    "artUrl": "",
-    "sub": "basic",
-    "rule": "normal"
   },
   "tcgdex_G_SV2a_098": {
     "id": "tcgdex_G_SV2a_098",
@@ -24467,81 +23466,5 @@
     "artUrl": "",
     "sub": "item",
     "rule": "normal"
-  },
-  "tcgdex_G_SV_P_no0": {
-    "id": "tcgdex_G_SV_P_no0",
-    "dex": 0,
-    "n": "樂園度假地",
-    "cat": "trainer",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "stadium",
-    "rule": "normal",
-    "desc": "雙方的所有「可達鴨」【撤退】所需的能量，各減少1個。"
-  },
-  "tcgdex_G_SV_P_no1": {
-    "id": "tcgdex_G_SV_P_no1",
-    "dex": 0,
-    "n": "勝利之證(冠軍)",
-    "cat": "trainer",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal",
-    "desc": "擲1次硬幣若為正面，則從自己的牌庫選擇1張寶可夢卡，在給對手看過後加入手牌。並且重洗牌庫。"
-  },
-  "tcgdex_G_SV_P_no2": {
-    "id": "tcgdex_G_SV_P_no2",
-    "dex": 0,
-    "n": "勝利之證(亞軍)",
-    "cat": "trainer",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal",
-    "desc": "擲1次硬幣若為正面，則從自己的牌庫選擇1張寶可夢卡，在給對手看過後加入手牌。並且重洗牌庫。"
-  },
-  "tcgdex_G_SV_P_no3": {
-    "id": "tcgdex_G_SV_P_no3",
-    "dex": 0,
-    "n": "勝利之證(季軍)",
-    "cat": "trainer",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal",
-    "desc": "擲1次硬幣若為正面，則從自己的牌庫選擇1張寶可夢卡，在給對手看過後加入手牌。並且重洗牌庫。"
   }
 }
