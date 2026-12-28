@@ -27,8 +27,8 @@ for (let i = 0; i < dexList.length; i += CONC) {
       const r = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${id}`);
       if (!r.ok) return;
       const d = await r.json();
-      const zh = d.names?.find(x => x.language?.name === 'zh-Hant')
-        || d.names?.find(x => x.language?.name === 'zh-TW');
+      const zh = d.names?.find(x => x.language?.name?.toLowerCase() === 'zh-hant')
+        || d.names?.find(x => x.language?.name?.toLowerCase() === 'zh-tw');
       if (zh?.name) nameMap.set(id, zh.name);
     } catch {}
   }));

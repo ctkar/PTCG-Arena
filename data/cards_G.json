@@ -1666,7 +1666,7 @@
   "tcgdex_G_SV_P_002": {
     "id": "tcgdex_G_SV_P_002",
     "dex": 918,
-    "n": "新葉喵",
+    "n": "操陷蛛",
     "cat": "pokemon",
     "st": 1,
     "from": "",
@@ -3185,7 +3185,7 @@
   "tcgdex_G_SV_P_005": {
     "id": "tcgdex_G_SV_P_005",
     "dex": 1008,
-    "n": "操陷蛛",
+    "n": "密勒頓",
     "cat": "pokemon",
     "st": 0,
     "from": "",
@@ -3637,7 +3637,7 @@
   "tcgdex_G_SV_P_006": {
     "id": "tcgdex_G_SV_P_006",
     "dex": 956,
-    "n": "風速狗",
+    "n": "超能豔鴕",
     "cat": "pokemon",
     "st": 1,
     "from": "",
@@ -4007,7 +4007,7 @@
   "tcgdex_G_SV_P_007": {
     "id": "tcgdex_G_SV_P_007",
     "dex": 1007,
-    "n": "吃吼霸",
+    "n": "故勒頓",
     "cat": "pokemon",
     "st": 0,
     "from": "",
@@ -4463,7 +4463,7 @@
   "tcgdex_G_SV_P_008": {
     "id": "tcgdex_G_SV_P_008",
     "dex": 916,
-    "n": "密勒頓",
+    "n": "飄香豚",
     "cat": "pokemon",
     "st": 1,
     "from": "",
@@ -4837,7 +4837,7 @@
   "tcgdex_G_SV_P_009": {
     "id": "tcgdex_G_SV_P_009",
     "dex": 967,
-    "n": "超能豔鴕",
+    "n": "摩托蜥",
     "cat": "pokemon",
     "st": 0,
     "from": "",
@@ -6037,7 +6037,7 @@
   "tcgdex_G_SV_P_013": {
     "id": "tcgdex_G_SV_P_013",
     "dex": 479,
-    "n": "精靈球",
+    "n": "洛托姆",
     "cat": "pokemon",
     "st": 0,
     "from": "",
@@ -9190,7 +9190,7 @@
   "tcgdex_G_SV_P_023": {
     "id": "tcgdex_G_SV_P_023",
     "dex": 928,
-    "n": "寇沙",
+    "n": "迷你芙",
     "cat": "pokemon",
     "st": 0,
     "from": "",
@@ -11474,7 +11474,7 @@
   "tcgdex_G_SV_P_032": {
     "id": "tcgdex_G_SV_P_032",
     "dex": 133,
-    "n": "電肚蛙",
+    "n": "伊布",
     "cat": "pokemon",
     "st": 0,
     "from": "",
@@ -11743,7 +11743,7 @@
   "tcgdex_G_SV_P_033": {
     "id": "tcgdex_G_SV_P_033",
     "dex": 133,
-    "n": "來悲茶",
+    "n": "伊布",
     "cat": "pokemon",
     "st": 0,
     "from": "",
@@ -11978,7 +11978,7 @@
   "tcgdex_G_SV_P_034": {
     "id": "tcgdex_G_SV_P_034",
     "dex": 701,
-    "n": "泥泥鰍",
+    "n": "摔角鷹人",
     "cat": "pokemon",
     "st": 0,
     "from": "",
@@ -12263,7 +12263,7 @@
   "tcgdex_G_SV_P_035": {
     "id": "tcgdex_G_SV_P_035",
     "dex": 921,
-    "n": "獒教父ex",
+    "n": "布撥ex",
     "cat": "pokemon",
     "st": 0,
     "from": "",
@@ -12560,7 +12560,7 @@
   "tcgdex_G_SV_P_036": {
     "id": "tcgdex_G_SV_P_036",
     "dex": 935,
-    "n": "秋明",
+    "n": "炭小侍",
     "cat": "pokemon",
     "st": 0,
     "from": "",
@@ -15634,7 +15634,7 @@
   "tcgdex_G_SV_P_048": {
     "id": "tcgdex_G_SV_P_048",
     "dex": 1008,
-    "n": "普隆隆姆",
+    "n": "密勒頓",
     "cat": "pokemon",
     "st": 0,
     "from": "",
@@ -15948,7 +15948,7 @@
   "tcgdex_G_SV_P_049": {
     "id": "tcgdex_G_SV_P_049",
     "dex": 1007,
-    "n": "月光丘陵",
+    "n": "故勒頓",
     "cat": "pokemon",
     "st": 0,
     "from": "",
@@ -16340,7 +16340,7 @@
   "tcgdex_G_SV_P_050": {
     "id": "tcgdex_G_SV_P_050",
     "dex": 204,
-    "n": "名偵探皮卡丘",
+    "n": "榛果球",
     "cat": "pokemon",
     "st": 0,
     "from": "",
@@ -17498,7 +17498,7 @@
   "tcgdex_G_SV_P_055": {
     "id": "tcgdex_G_SV_P_055",
     "dex": 943,
-    "n": "閃電鳥ex",
+    "n": "獒教父ex",
     "cat": "pokemon",
     "st": 1,
     "from": "",
@@ -19439,7 +19439,7 @@
   "tcgdex_G_SV_P_063": {
     "id": "tcgdex_G_SV_P_063",
     "dex": 134,
-    "n": "鹽石巨靈ex",
+    "n": "水伊布ex",
     "cat": "pokemon",
     "st": 1,
     "from": "",
@@ -19782,7 +19782,7 @@
   "tcgdex_G_SV_P_065": {
     "id": "tcgdex_G_SV_P_065",
     "dex": 136,
-    "n": "蕾荷",
+    "n": "火伊布",
     "cat": "pokemon",
     "st": 1,
     "from": "",
@@ -21251,7 +21251,7 @@
   "tcgdex_G_SV_P_078": {
     "id": "tcgdex_G_SV_P_078",
     "dex": 808,
-    "n": "鐵頭殼ex",
+    "n": "美錄坦ex",
     "cat": "pokemon",
     "st": 0,
     "from": "",
@@ -21732,7 +21732,7 @@
   "tcgdex_G_SV_P_087": {
     "id": "tcgdex_G_SV_P_087",
     "dex": 944,
-    "n": "烏波",
+    "n": "滋汁鼴",
     "cat": "pokemon",
     "st": 0,
     "from": "",
@@ -21833,7 +21833,7 @@
   "tcgdex_G_SV_P_088": {
     "id": "tcgdex_G_SV_P_088",
     "dex": 945,
-    "n": "沼王",
+    "n": "塗標客",
     "cat": "pokemon",
     "st": 1,
     "from": "",
@@ -22010,7 +22010,7 @@
   "tcgdex_G_SV_P_090": {
     "id": "tcgdex_G_SV_P_090",
     "dex": 318,
-    "n": "纏紅鶴ex",
+    "n": "利牙魚ex",
     "cat": "pokemon",
     "st": 0,
     "from": "",
@@ -22230,7 +22230,7 @@
   "tcgdex_G_SV_P_093": {
     "id": "tcgdex_G_SV_P_093",
     "dex": 247,
-    "n": "泰姆",
+    "n": "沙基拉斯",
     "cat": "pokemon",
     "st": 1,
     "from": "",
@@ -22462,7 +22462,7 @@
   "tcgdex_G_SV_P_098": {
     "id": "tcgdex_G_SV_P_098",
     "dex": 25,
-    "n": "拉帝亞斯",
+    "n": "皮卡丘",
     "cat": "pokemon",
     "st": 0,
     "from": "",
