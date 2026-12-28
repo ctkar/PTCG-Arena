@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=41';
-import { Arena3D } from './arena3d.js?v=41';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=41';
-import { Clock, E, bindView } from './engine.js?v=41';
-import { Net } from './net.js?v=41';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=42';
+import { Arena3D } from './arena3d.js?v=42';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=42';
+import { Clock, E, bindView } from './engine.js?v=42';
+import { Net } from './net.js?v=42';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -799,6 +799,7 @@ export const V = {
         },
         slotTap: () => {
           if (!E.G) return;
+          if (E.G.ph === 'setup' && v.startsWith('a-')) return;
           if (this.boardSel) {
             const bs = this.boardSel;
             if (bs.kind === 'pick') {
@@ -969,6 +970,7 @@ export const V = {
       el.textContent = k === 'p-act' && isMyPromo ? '拖拉備戰怪至此上場' : lbl;
       return;
     }
+    if (g?.ph === 'setup' && k.startsWith('a-')) { el.className = 'fslot empty'; el.removeAttribute('data-u'); el.removeAttribute('data-cid'); el.textContent = '裡側覆蓋'; return; }
     const c = DB[m.id], mx = E.mHp(m), rem = Math.max(0, mx - m.dmg), pct = Math.max(0, Math.min(1, rem / mx));
     if (el.dataset.u !== m.u || el.dataset.cid !== m.id) {
       el.className = 'fslot'; el.dataset.u = m.u; el.dataset.cid = m.id;

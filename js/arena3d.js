@@ -10,7 +10,7 @@ const SLOT_POS = {
 const DECK_POS = { a:{x:4.65,z:-2.45}, p:{x:4.65,z:2.45} };
 const DIS_POS  = { a:{x:5.95,z:-2.45}, p:{x:5.95,z:2.45} };
 const STA_POS  = { x:-3.55, z:0.00 };
-const GX_POS   = { a:{x:3.52,z:-1.44}, p:{x:3.52,z:1.44} };
+const GX_POS   = { a:{x:3.42,z:-1.42}, p:{x:3.42,z:1.42} };
 const CAST_POS = { x:2.65,  z:0.00, w:2.35, h:1.85 };
 
 const CAMS = {
@@ -637,43 +637,128 @@ export const Arena3D = {
     }
     return '';
   },
-  _makeMarkerTex(kind, faceUp) {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 716;
-    const ctx = c.getContext('2d'), isV = kind === 'vstar', lbl = isV ? 'VSTAR' : 'GX';
-    ctx.clearRect(0, 0, c.width, c.height);
-    ctx.save(); rrect(ctx, 8, 8, 496, 700, 34); ctx.clip();
-    if (faceUp) {
-      const g = ctx.createLinearGradient(0, 0, 512, 716);
-      if (isV) { g.addColorStop(0, '#fef08a'); g.addColorStop(0.5, '#eab308'); g.addColorStop(1, '#1e3a8a'); }
-      else     { g.addColorStop(0, '#38bdf8'); g.addColorStop(0.5, '#1d4ed8'); g.addColorStop(1, '#0f172a'); }
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 716);
-      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 22; rrect(ctx, 18, 18, 476, 680, 26); ctx.stroke();
-      ctx.fillStyle = 'rgba(7,15,34,0.68)'; rrect(ctx, 56, 200, 400, 250, 30); ctx.fill();
-      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 8; rrect(ctx, 56, 200, 400, 250, 30); ctx.stroke();
-      ctx.fillStyle = '#fef08a'; ctx.font = isV ? '900 108px "Inter","Noto Sans TC",sans-serif' : '900 164px "Inter","Noto Sans TC",sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lbl, 256, 330);
-      ctx.fillStyle = '#34d399'; rrect(ctx, 126, 510, 260, 82, 41); ctx.fill();
-      ctx.fillStyle = '#052e16'; ctx.font = '900 44px "Noto Sans TC",sans-serif'; ctx.fillText('可使用', 256, 553);
-    } else {
-      ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, 512, 716);
-      ctx.strokeStyle = '#475569'; ctx.lineWidth = 18; ctx.setLineDash([28, 18]); rrect(ctx, 22, 22, 468, 672, 26); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = '#64748b'; ctx.font = isV ? '900 92px "Inter","Noto Sans TC",sans-serif' : '900 140px "Inter","Noto Sans TC",sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lbl, 256, 320);
-      ctx.fillStyle = '#334155'; rrect(ctx, 126, 480, 260, 82, 41); ctx.fill();
-      ctx.fillStyle = '#cbd5e1'; ctx.font = '900 42px "Noto Sans TC",sans-serif'; ctx.fillText('已使用', 256, 523);
+  _makeMarkerShape(kind) {
+    const s = new this.THREE.Shape();
+    if (kind === 'vstar') {
+      // Die-cut contoured VSTAR acrylic silhouette matching official token
+      const pts = [
+        [-0.72,  0.34], [-0.41,  0.34], [-0.28,  0.04], [-0.12,  0.34],
+        [ 0.16,  0.34], [ 0.21,  0.22], [ 0.12,  0.14], [ 0.72,  0.14],
+        [ 0.74, -0.02], [ 0.65, -0.34], [-0.14, -0.34], [-0.22, -0.24],
+        [-0.31, -0.38], [-0.49, -0.38]
+      ];
+      s.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+      s.closePath();
+      return { shape: s, w: 1.52, h: 0.80 };
     }
+    // Official horizontal chamfered octagonal GX metallic plaque
+    const hw = 0.64, hh = 0.40, ch = 0.11;
+    s.moveTo(-hw + ch, hh); s.lineTo(hw - ch, hh); s.lineTo(hw, hh - ch);
+    s.lineTo(hw, -hh + ch); s.lineTo(hw - ch, -hh); s.lineTo(-hw + ch, -hh);
+    s.lineTo(-hw, -hh + ch); s.lineTo(-hw, hh - ch); s.closePath();
+    return { shape: s, w: hw * 2, h: hh * 2 };
+  },
+  _makeMarkerTex(kind, faceUp) {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 640;
+    const ctx = c.getContext('2d'), W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+    if (kind === 'vstar') {
+      // Pearlescent white acrylic (face-up) vs deep matte obsidian black (face-down)
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      if (faceUp) { bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.55, '#f8fafc'); bg.addColorStop(1, '#e2e8f0'); }
+      else        { bg.addColorStop(0, '#1e293b'); bg.addColorStop(0.55, '#0f172a'); bg.addColorStop(1, '#020617'); }
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      // Giant stylized iridescent V on left
+      ctx.save();
+      ctx.translate(W * 0.28, H * 0.50); ctx.transform(1, 0, -0.22, 1, 0, 0);
+      ctx.font = '900 410px "Inter","Arial Black",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round'; ctx.lineWidth = 34;
+      ctx.strokeStyle = faceUp ? '#b45309' : '#334155'; ctx.strokeText('V', 0, 12);
+      const vg = ctx.createLinearGradient(-120, -180, 120, 180);
+      if (faceUp) { vg.addColorStop(0, '#fdf2f8'); vg.addColorStop(0.32, '#e0f2fe'); vg.addColorStop(0.62, '#ecfdf5'); vg.addColorStop(1, '#fef08a'); }
+      else        { vg.addColorStop(0, '#334155'); vg.addColorStop(1, '#1e293b'); }
+      ctx.fillStyle = vg; ctx.fillText('V', 0, 12);
+      ctx.lineWidth = 10; ctx.strokeStyle = faceUp ? '#fde047' : '#475569'; ctx.strokeText('V', 0, 12);
+      ctx.restore();
+      // Bold metallic-gold STAR on right
+      ctx.save();
+      ctx.translate(W * 0.69, H * 0.62); ctx.transform(1, 0, -0.22, 1, 0, 0);
+      ctx.font = '900 205px "Inter","Arial Black",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round'; ctx.lineWidth = 24;
+      ctx.strokeStyle = faceUp ? '#78350f' : '#1e293b'; ctx.strokeText('STAR', 0, 0);
+      const sg = ctx.createLinearGradient(0, -100, 0, 100);
+      if (faceUp) { sg.addColorStop(0, '#fef9c3'); sg.addColorStop(0.45, '#eab308'); sg.addColorStop(1, '#a16207'); }
+      else        { sg.addColorStop(0, '#475569'); sg.addColorStop(1, '#1e293b'); }
+      ctx.fillStyle = sg; ctx.fillText('STAR', 0, 0);
+      ctx.restore();
+      return this._makeCrispTex(c);
+    }
+    // Official GX octagonal metallic plaque with cracked stone backdrop & cobalt-rimmed black GX
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 40, W * 0.5, H * 0.5, W * 0.55);
+    if (faceUp) { bg.addColorStop(0, '#cbd5e1'); bg.addColorStop(0.55, '#64748b'); bg.addColorStop(1, '#1e293b'); }
+    else        { bg.addColorStop(0, '#1e293b'); bg.addColorStop(0.65, '#0f172a'); bg.addColorStop(1, '#020617'); }
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    // Double octagonal metallic frame inset
+    const oct = (pad, lw, col) => {
+      const ch = 82; ctx.beginPath();
+      ctx.moveTo(pad + ch, pad); ctx.lineTo(W - pad - ch, pad); ctx.lineTo(W - pad, pad + ch);
+      ctx.lineTo(W - pad, H - pad - ch); ctx.lineTo(W - pad - ch, H - pad); ctx.lineTo(pad + ch, H - pad);
+      ctx.lineTo(pad, H - pad - ch); ctx.lineTo(pad, pad + ch); ctx.closePath();
+      ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke();
+    };
+    oct(22, 18, faceUp ? '#e2e8f0' : '#334155');
+    oct(50, 10, faceUp ? '#0f172a' : '#1e293b');
+    // Cracked metallic fissure lines behind GX
+    ctx.strokeStyle = faceUp ? 'rgba(15,23,42,0.72)' : 'rgba(71,85,105,0.28)'; ctx.lineWidth = 6;
+    [[120,160,260,115,420,150,560,110,760,155,890,120],[105,490,280,535,470,485,680,525,880,475],[160,160,110,330,175,490],[840,150,900,320,825,495]]
+      .forEach(pts => { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.stroke(); });
+    // Massive bold angular GX breaking across the plaque
+    ctx.save();
+    ctx.translate(W * 0.50, H * 0.52); ctx.transform(1, 0, -0.22, 1, 0, 0);
+    ctx.font = '900 415px "Inter","Arial Black",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'miter';
+    ctx.lineWidth = 54; ctx.strokeStyle = faceUp ? '#090d16' : '#020617'; ctx.strokeText('GX', 0, 8);
+    ctx.lineWidth = 38; ctx.strokeStyle = faceUp ? '#e2e8f0' : '#334155'; ctx.strokeText('GX', 0, 8);
+    ctx.lineWidth = 18; ctx.strokeStyle = faceUp ? '#2563eb' : '#1e293b'; ctx.strokeText('GX', 0, 8);
+    ctx.fillStyle = faceUp ? '#020617' : '#0f172a'; ctx.fillText('GX', 0, 8);
     ctx.restore();
     return this._makeCrispTex(c);
   },
+  _mapShapeUV(geo, w, h, flipU = false) {
+    const pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i);
+      const u = (x + w / 2) / w;
+      uv[i * 2] = flipU ? (1 - u) : u;
+      uv[i * 2 + 1] = (y + h / 2) / h;
+    }
+    geo.setAttribute('uv', new this.THREE.BufferAttribute(uv, 2));
+    return geo;
+  },
   _buildMarkerMesh(kind) {
-    const THREE = this.THREE, g = new THREE.Group(), w = 0.72, h = 1.00, t = 0.036;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, t, h), new THREE.MeshStandardMaterial({ color:'#d4a33b', roughness:0.28, metalness:0.85 }));
-    body.castShadow = body.receiveShadow = true; g.add(body);
-    const topM = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.02, h - 0.02), new THREE.MeshStandardMaterial({ map:this._makeMarkerTex(kind, true), roughness:0.26, metalness:0.25 }));
-    topM.rotation.x = -Math.PI / 2; topM.position.y = t / 2 + 0.002; topM.material.userData = { ownMap:true }; g.add(topM);
-    const botM = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.02, h - 0.02), new THREE.MeshStandardMaterial({ map:this._makeMarkerTex(kind, false), roughness:0.75, metalness:0.1 }));
-    botM.rotation.set(-Math.PI / 2, Math.PI, 0); botM.position.y = -t / 2 - 0.002; botM.material.userData = { ownMap:true }; g.add(botM);
+    const THREE = this.THREE, g = new THREE.Group(), isV = kind === 'vstar';
+    const { shape, w, h } = this._makeMarkerShape(kind);
+    const depth = 0.044, bv = 0.014, halfT = depth / 2 + bv;
+    const extGeo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 2 });
+    extGeo.translate(0, 0, -depth / 2);
+    const rimMat = new THREE.MeshStandardMaterial({ color: isV ? '#eab308' : '#cbd5e1', roughness: 0.24, metalness: 0.88 });
+    const body = new THREE.Mesh(extGeo, rimMat);
+    body.rotation.x = -Math.PI / 2; body.castShadow = body.receiveShadow = true; g.add(body);
+
+    const topGeo = this._mapShapeUV(new THREE.ShapeGeometry(shape), w, h, false);
+    const topMat = new THREE.MeshStandardMaterial({ map: this._makeMarkerTex(kind, true), roughness: isV ? 0.22 : 0.30, metalness: isV ? 0.18 : 0.55 });
+    topMat.userData = { ownMap: true };
+    const topM = new THREE.Mesh(topGeo, topMat);
+    topM.rotation.x = -Math.PI / 2; topM.position.y = halfT + 0.003; g.add(topM);
+
+    // Back face shares EXACT silhouette coordinates with BackSide + flipped U -> 100% upright & zero mirror when flipped around Z!
+    const botGeo = this._mapShapeUV(new THREE.ShapeGeometry(shape), w, h, true);
+    const botMat = new THREE.MeshStandardMaterial({ map: this._makeMarkerTex(kind, false), roughness: 0.72, metalness: 0.2, side: THREE.BackSide });
+    botMat.userData = { ownMap: true };
+    const botM = new THREE.Mesh(botGeo, botMat);
+    botM.rotation.x = -Math.PI / 2; botM.position.y = -halfT - 0.003; g.add(botM);
+    g.position.y = halfT;
     return g;
   },
   _flipMarker(mk, toUsed) {
@@ -842,6 +927,27 @@ export const Arena3D = {
     else if (!bsOpp && this._boardCamSaved) { const pv = this._boardCamSaved; this._boardCamSaved = null; if (!this._camTimer && this.camKey === 'overview' && pv !== 'overview') this.setCamera(pv); }
   },
 
+  _flipRevealSlot(so) {
+    if (!so?.topGrp || so.flipping) return;
+    so.flipping = true;
+    const baseY = so.topGrp.position.y;
+    SFX.play('slap');
+    this._anims.push({
+      t: 0, dur: 0.46,
+      update: u => {
+        const e = 1 - Math.pow(1 - u, 2.2);
+        so.topGrp.position.y = baseY + Math.sin(u * Math.PI) * 0.92;
+        so.topGrp.rotation.z = Math.PI * (1 - e);
+      },
+      done: () => {
+        so.topGrp.position.y = baseY;
+        so.topGrp.rotation.z = 0;
+        so.flipping = false;
+        if (so.hudSprite) so.hudSprite.visible = true;
+        this._spawnRing(so.pos.x, MAT_Y + 0.08, so.pos.z, '#fde047', 1.8);
+      }
+    });
+  },
   _syncSlot(so, m, g, V, E, DB) {
     const THREE = this.THREE;
     if (!m) {
@@ -857,7 +963,7 @@ export const Arena3D = {
       so.hudSprite.position.set(0, 0.28, so.h / 2 + 0.14);
       so.unitGrp.add(so.hudSprite);
       so.condGrp = new THREE.Group(); so.unitGrp.add(so.condGrp);
-      so.enSig = so.toolId = ''; so.cond = null;
+      so.enSig = so.toolId = ''; so.cond = null; so.abUsed = false; so.faceDown = false; so.flipping = false;
     }
 
     /* Unified Energy + Tool Stack: 1-3 Vertical, 4+ ALL Horizontal Left-Aligned Staircase */
@@ -912,6 +1018,19 @@ export const Arena3D = {
       if (so.spreadSubSprite) so.spreadSubSprite.visible = false;
     }
     so.abUsed = Boolean(m.abUsed);
+    const hideOpp = Boolean(g.ph === 'setup' && so.key.startsWith('a-'));
+    if (hideOpp) {
+      so.faceDown = true;
+      if (so.topGrp) { so.topGrp.rotation.z = Math.PI; so.topGrp.rotation.y = 0; }
+      if (so.hudSprite) so.hudSprite.visible = false;
+    } else if (so.faceDown) {
+      so.faceDown = false;
+      if (so.hudSprite) so.hudSprite.visible = false;
+      this._flipRevealSlot(so);
+    } else if (!so.flipping) {
+      if (so.topGrp) so.topGrp.rotation.z = 0;
+      if (so.hudSprite) so.hudSprite.visible = true;
+    }
   },
 
   /* ---------- Raycasting, Double-Click Ability, Strict Drop Rules ---------- */
@@ -971,7 +1090,7 @@ export const Arena3D = {
         }
       }
       const ud = this._raycastAll(ev.clientX, ev.clientY)[0]?.object?.userData;
-      this._hoverKey = ud?.slotKey || null;
+      this._hoverKey = (this.E?.G?.ph === 'setup' && ud?.slotKey?.startsWith('a-')) ? null : (ud?.slotKey || null);
       cv.style.cursor = (this._hoverKey || ['stadium','discard'].includes(ud?.role)) ? 'pointer' : 'default';
     });
     const end = ev => {
@@ -1016,6 +1135,7 @@ export const Arena3D = {
       else if (ud.role === 'discard') document.querySelector(`[data-a="disView"][data-v="${ud.side}"]`)?.click();
       else if (ud.role === 'deck') this.V?.toast?.(`${ud.side === 'p' ? '我方' : '對手'}牌庫剩餘 ${this.E?.G?.[ud.side]?.dk?.length ?? 0} 張`);
       else if (ud.slotKey) {
+        if (this.E?.G?.ph === 'setup' && ud.slotKey.startsWith('a-')) return;
         const k = ud.slotKey, now = Date.now();
         if (!this.V?.boardSel && this._last3dTap.k === k && (now - this._last3dTap.at) < 460 && this.E?.canUseAbility(k)) {
           this._last3dTap = { k: '', at: 0 };
@@ -1377,7 +1497,7 @@ export const Arena3D = {
       else if ((bs?.kind === 'pick' && bs.keys?.has?.(so.key)) || (bs?.kind === 'spread' && so.key.startsWith('a-ben-') && this.E?.byKey(so.key))) { so.glowMat.color.set('#38bdf8'); so.glowMat.opacity = pulse; so.fillMat.opacity = 0.12; }
       else if (!this._dropTgs.size && !bs && this._hoverKey === so.key && so.uid) { so.glowMat.color.set('#fde047'); so.glowMat.opacity = 0.55; so.fillMat.opacity = 0; }
       else { so.glowMat.opacity = 0; so.fillMat.opacity = 0; }
-      if (so.topGrp) so.topGrp.rotation.y += ((so.abUsed ? -0.45 : 0) - so.topGrp.rotation.y) * Math.min(1, dt * 8);
+      if (so.topGrp && !so.faceDown && !so.flipping) so.topGrp.rotation.y += ((so.abUsed ? -0.45 : 0) - so.topGrp.rotation.y) * Math.min(1, dt * 8);
       if (so.cond === 'poisoned' && so.condGrp) so.condGrp.children.forEach(b => { const p = (this._clock * 0.9 + b.userData.phase) % 1; b.position.set(b.userData.rx, 0.14 + p * 0.92, b.userData.rz); b.scale.setScalar(0.5 + Math.sin(p * Math.PI) * 0.7); });
     });
 

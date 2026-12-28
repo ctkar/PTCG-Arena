@@ -1,7 +1,7 @@
-import { $, DB, S, getTag } from './data.js?v=41';
-import { Arena3D } from './arena3d.js?v=41';
-import { FX } from './fx.js?v=41';
-import { Net } from './net.js?v=41';
+import { $, DB, S, getTag } from './data.js?v=42';
+import { Arena3D } from './arena3d.js?v=42';
+import { FX } from './fx.js?v=42';
+import { Net } from './net.js?v=42';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -66,6 +66,14 @@ export const E = {
   },
   mon: (o, t) => ({ u: o.u, id: o.id, stack: [o], en: [], tool: null, dmg: 0, cond: null, t }),
   enTypes: m => m.en.map(e => DB[e.id]?.type || 'colorless'),
+  prizeVal(c) {
+    if (!c) return 1;
+    if (typeof c.prize === 'number' && c.prize > 0) return c.prize;
+    const n = String(c.n || '');
+    if (c.tagTeam || c.vmax || c.vunion || c.megaEx || /TAG\s*TEAM|VMAX|V-UNION|超級.*ex|Mega.*ex/i.test(n)) return 3;
+    if (c.ex || c.gx || c.vstar || /\b(ex|EX|GX|V|VSTAR)\b/.test(n)) return 2;
+    return 1;
+  },
   mHp: m => {
     const base = DB[m.id]?.hp || 0;
     const tool = m.tool ? DB[m.tool.id] : null;
@@ -999,7 +1007,7 @@ export const E = {
     p.dk = this.shuf(p.dk);
   },
   doEvo(s, m, o, k) {
-    m.stack.push(o); m.id = o.id; m.cond = null; m.t = this.G.t;
+    m.stack.push(o); m.id = o.id; m.cond = null; m.abUsed = false; m.t = this.G.t;
     V.render(); FX.evoFlash(V.slotEl(k));
     this.log(`${s === 'p' ? '你' : 'AI'}進化「${DB[o.id].n}」`, s);
     if (DB[o.id]?.onEvo === 'infernal') {
@@ -1106,7 +1114,7 @@ export const E = {
       const ko = (m, k) => {
         const el = V.slotEl(k);
         if (el) { const r = el.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, '#f43f5e', 12); }
-        const c = DB[m.id], pr = c.ex ? 2 : 1;
+        const c = DB[m.id], pr = this.prizeVal(c);
         me.dis.push(...m.stack, ...m.en, ...(m.tool ? [m.tool] : []));
         this.log(`「${c.n}」氣絕！抽 ${pr} 獎賞`, 'k');
         for (let i = 0; i < pr; i++) if (op.prz.length) {
