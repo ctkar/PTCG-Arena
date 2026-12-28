@@ -5772,24 +5772,6 @@
     "sub": "basic",
     "rule": "normal"
   },
-  "tcgdex_G_SV_P_012": {
-    "id": "tcgdex_G_SV_P_012",
-    "dex": 0,
-    "n": "摩托蜥ex",
-    "cat": "trainer",
-    "st": 0,
-    "from": "",
-    "ex": 1,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "supporter",
-    "rule": "ex"
-  },
   "tcgdex_G_SV1S_012": {
     "id": "tcgdex_G_SV1S_012",
     "dex": 936,
@@ -8407,7 +8389,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/021/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -8425,7 +8407,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVHM/021/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "選擇1隻自己的場上寶可夢，放回手牌。（寶可夢以外的卡全部丟棄。）"
@@ -8463,7 +8445,7 @@
         "desc": "選擇2個這隻寶可夢身上附加的能量，將其丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/021/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -8481,7 +8463,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVAL/021/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "將自己的手牌全部丟棄，從牌庫抽出7張卡。"
@@ -8509,7 +8491,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/021/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -8564,28 +8546,10 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVC/021/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "將自己的手牌全部丟棄，從牌庫抽出7張卡。"
-  },
-  "tcgdex_G_SV_P_021": {
-    "id": "tcgdex_G_SV_P_021",
-    "dex": 0,
-    "n": "毛崖蟹ex",
-    "cat": "trainer",
-    "st": 0,
-    "from": "",
-    "ex": 1,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "supporter",
-    "rule": "ex"
   },
   "tcgdex_G_SV2D_021": {
     "id": "tcgdex_G_SV2D_021",
@@ -8612,7 +8576,7 @@
         "desc": "這隻寶可夢也受到20點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/021/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -8643,7 +8607,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/021/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -8685,7 +8649,7 @@
         "desc": "若這隻寶可夢身上附有特殊能量卡，則增加140點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/022/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -8721,7 +8685,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/022/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -8746,7 +8710,7 @@
         "desc": "對手的1隻寶可夢受到30點傷害。[在備戰區不計算弱點・抵抗力。]"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/022/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -8784,7 +8748,7 @@
         "desc": "選擇1個這隻寶可夢身上附加的能量，將其丟棄。然後，將這隻寶可夢與備戰寶可夢互換。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/022/high.webp",
     "sub": "stage1",
     "rule": "ex"
   },
@@ -8811,7 +8775,7 @@
         "desc": "擲1次硬幣若為正面，則將對手的戰鬥寶可夢【中毒】。因這個【中毒】而放置的傷害指示物的數量改為2個。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/022/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -8849,7 +8813,7 @@
         "desc": "在下個自己的回合，這隻寶可夢無法使用招式。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/022/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -8902,7 +8866,7 @@
         "desc": "將這隻寶可夢與附加的卡，全部放回手牌。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/022/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -8937,7 +8901,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/022/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -8975,7 +8939,7 @@
         "desc": "若自己1張手牌都沒有，則這個招式只需要1個【水】能量即可使用。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/023/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -9002,7 +8966,7 @@
         "desc": "擲1次硬幣若為正面，則選擇1個對手的戰鬥寶可夢身上附加的能量，將其丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/023/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -9039,7 +9003,7 @@
         "desc": "這隻寶可夢也受到20點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/023/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -9075,7 +9039,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/023/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -9102,7 +9066,7 @@
         "desc": "增加雙方的戰鬥寶可夢身上附加的能量的數量×30點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4A/023/high.webp",
     "sub": "stage1",
     "rule": "ex",
     "ab": {
@@ -9143,7 +9107,7 @@
         "desc": "擲1次硬幣若為正面，則將對手的戰鬥寶可夢【中毒】。因這個【中毒】而放置的傷害指示物的數量改為2個。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/023/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -9183,7 +9147,7 @@
         "desc": "這隻寶可夢也受到50點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/023/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -9255,7 +9219,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/023/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -9282,7 +9246,7 @@
         "desc": "擲1次硬幣若為正面，則將對手的戰鬥寶可夢【麻痺】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/023/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -9310,7 +9274,7 @@
         "desc": "擲1次硬幣若為正面，則選擇1個對手的戰鬥寶可夢身上附加的能量，將其丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/023/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -9338,7 +9302,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/024/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -9366,7 +9330,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/024/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -9403,7 +9367,7 @@
         "desc": "這隻寶可夢也受到50點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/024/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -9441,7 +9405,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/024/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -9479,7 +9443,7 @@
         "desc": "對手選擇對手自己的2張手牌，將其丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/024/high.webp",
     "sub": "stage1",
     "rule": "ex"
   },
@@ -9507,7 +9471,7 @@
         "desc": "在下個自己的回合，這隻寶可夢「回聲」的傷害「+100」點。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/025/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -9549,7 +9513,7 @@
         "desc": "在下個自己的回合，這隻寶可夢無法使用招式。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/025/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -9587,7 +9551,7 @@
         "desc": "選擇1個這隻寶可夢身上附加的【雷】能量，將其丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/025/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -9625,7 +9589,7 @@
         "desc": "若希望，將2個這隻寶可夢身上附加的【雷】能量丟棄，將對手的戰鬥寶可夢【麻痺】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/025/high.webp",
     "sub": "stage1",
     "rule": "ex"
   },
@@ -9663,7 +9627,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/026/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -9699,7 +9663,7 @@
         "desc": "擲1次硬幣若為正面，則增加20點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/026/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -9727,7 +9691,7 @@
         "desc": "擲1次硬幣若為反面，則這個招式失敗。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/026/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -9764,7 +9728,7 @@
         "desc": "將最多4張自己的場上寶可夢身上附加的能量卡丟棄，造成其張數×60點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/026/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -9792,7 +9756,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/026/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -9828,7 +9792,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/026/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -9857,7 +9821,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/027/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -9898,7 +9862,7 @@
         "desc": "擲1次硬幣若為反面，則將這隻寶可夢身上附加的能量全部丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/027/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -9938,7 +9902,7 @@
         "desc": "若對手的寶可夢因這個招式的傷害而【昏厥】了，則多獲得1張獎賞卡。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/027/high.webp",
     "sub": "basic",
     "rule": "ex"
   },
@@ -9965,7 +9929,7 @@
         "desc": "擲1次硬幣若為反面，則這個招式失敗。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/027/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -10002,7 +9966,7 @@
         "desc": "選擇3個這隻寶可夢身上附加的能量，將其丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/027/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -10029,7 +9993,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/027/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -10065,7 +10029,7 @@
         "desc": "這隻寶可夢也受到90點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/027/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -10103,7 +10067,7 @@
         "desc": "增加對手的戰鬥寶可夢身上附加的能量的數量×20點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/027/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -10132,7 +10096,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/027/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -10164,7 +10128,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/027/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -10196,7 +10160,7 @@
         "desc": "將自己的場上寶可夢身上附加的任意數量的【水】能量卡丟棄，造成其張數×60點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/028/high.webp",
     "sub": "basic",
     "rule": "ex",
     "ab": {
@@ -10227,7 +10191,7 @@
         "desc": "若在後攻玩家的最初回合，則將對手的戰鬥寶可夢【麻痺】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/028/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -10265,7 +10229,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/028/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -10293,7 +10257,7 @@
         "desc": "若希望，將這隻寶可夢與備戰寶可夢互換。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/028/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -10320,7 +10284,7 @@
         "desc": "這隻寶可夢也受到10點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/028/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -10347,7 +10311,7 @@
         "desc": "選擇1個這隻寶可夢身上附加的能量，將其丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/028/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -10383,7 +10347,7 @@
         "desc": "這隻寶可夢也受到30點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/028/high.webp",
     "sub": "stage2",
     "rule": "ex"
   },
@@ -10412,7 +10376,7 @@
         "desc": "將這隻寶可夢的特殊狀態全部恢復。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/028/high.webp",
     "sub": "stage2",
     "rule": "ex",
     "ab": {
@@ -10443,7 +10407,7 @@
         "desc": "將這隻寶可夢與附加的卡，全部放回手牌。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/028/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -10484,7 +10448,7 @@
         "desc": "若對手的戰鬥寶可夢身上放置有傷害指示物，則增加100點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/028/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -10519,7 +10483,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/029/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -10555,7 +10519,7 @@
         "desc": "這隻寶可夢也受到20點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/029/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -10591,7 +10555,7 @@
         "desc": "若對手的戰鬥寶可夢身上放置有傷害指示物，則增加120點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/029/high.webp",
     "sub": "stage2",
     "rule": "ex"
   },
@@ -10618,7 +10582,7 @@
         "desc": "將對手的戰鬥寶可夢【混亂】。因這個【混亂】而放置的傷害指示物的數量改為6個。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/029/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -10656,7 +10620,7 @@
         "desc": "在下個自己的回合，這隻寶可夢無法使用「狂徒拳」。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/029/high.webp",
     "sub": "basic",
     "rule": "ex"
   },
@@ -10684,7 +10648,7 @@
         "desc": "增加自己的備戰區的【雷】寶可夢的數量×20點傷害。這個招式的傷害不計算弱點。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/029/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -10725,7 +10689,7 @@
         "desc": "造成這隻寶可夢身上放置的傷害指示物的數量×30點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/029/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -10763,7 +10727,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/029/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -10791,7 +10755,7 @@
         "desc": "將對手的戰鬥寶可夢【中毒】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/029/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -10827,7 +10791,7 @@
         "desc": "若希望，從自己的牌庫任意選擇最多2張卡加入手牌。並且重洗牌庫。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/030/high.webp",
     "sub": "stage1",
     "rule": "ex"
   },
@@ -10856,7 +10820,7 @@
         "desc": "在下個對手的回合，受到這個招式的寶可夢無法撤退。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/030/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -10888,7 +10852,7 @@
         "desc": "在對手的1隻寶可夢身上放置3個傷害指示物。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/030/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -10915,7 +10879,7 @@
         "desc": "造成對手的戰鬥寶可夢【撤退】所需的能量的數量×20點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/030/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -10992,7 +10956,7 @@
         "desc": "選擇2個這隻寶可夢身上附加的能量，放回手牌。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/030/high.webp",
     "sub": "stage2",
     "rule": "ex"
   },
@@ -11030,7 +10994,7 @@
         "desc": "將8個傷害指示物以任意方式放置於對手的寶可夢身上。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/030/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -11068,7 +11032,7 @@
         "desc": "若場上有自己的競技場卡，則增加80點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/030/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -11104,7 +11068,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/030/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -11140,7 +11104,7 @@
         "desc": "將對手的戰鬥寶可夢【混亂】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/031/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -11176,7 +11140,7 @@
         "desc": "在這個回合，若沒有從備戰區將這隻寶可夢放置於戰鬥場，則這個招式失敗。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/031/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -11204,7 +11168,7 @@
         "desc": "將5個傷害指示物以任意方式放置於對手的備戰寶可夢身上。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/031/high.webp",
     "sub": "stage1",
     "rule": "ex",
     "ab": {
@@ -11245,7 +11209,7 @@
         "desc": "將這隻寶可夢【灼傷】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/031/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -11283,7 +11247,7 @@
         "desc": "若對手的戰鬥寶可夢為「寶可夢【ex】・【V】」，則增加100點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/031/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -11321,7 +11285,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/031/high.webp",
     "sub": "stage2",
     "rule": "normal"
   },
@@ -11357,7 +11321,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/032/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -11393,7 +11357,7 @@
         "desc": "若自己的備戰寶可夢身上放置有傷害指示物，則增加100點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/032/high.webp",
     "sub": "stage2",
     "rule": "ex"
   },
@@ -11429,7 +11393,7 @@
         "desc": "對手的1隻寶可夢受到這隻寶可夢身上放置的傷害指示物的數量×20點傷害。[在備戰區不計算弱點・抵抗力。]"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/032/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -11467,7 +11431,7 @@
         "desc": "這隻寶可夢也受到20點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/032/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -11532,7 +11496,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/032/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -11569,7 +11533,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/032/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -11596,7 +11560,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/032/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -11624,7 +11588,7 @@
         "desc": "在不看正面的情況下，選擇1張對手的手牌，將其丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/033/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -11664,7 +11628,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/033/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -11700,7 +11664,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/033/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -11736,7 +11700,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/033/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -11810,7 +11774,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/033/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -11838,7 +11802,7 @@
         "desc": "在對手的戰鬥寶可夢身上放置7個傷害指示物。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/034/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -11879,7 +11843,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/034/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -11915,7 +11879,7 @@
         "desc": "在這個回合，若從手牌將「寶可夢道具」卡附於這隻寶可夢身上，則增加70點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/034/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -11943,7 +11907,7 @@
         "desc": "將對手的戰鬥寶可夢【睡眠】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/034/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -11971,7 +11935,7 @@
         "desc": "將對手的戰鬥寶可夢【睡眠】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/034/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -12033,7 +11997,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/034/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -12075,7 +12039,7 @@
         "desc": "這個招式的傷害不計算對手的戰鬥寶可夢身上的附加效果。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/034/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -12105,7 +12069,7 @@
         "desc": "將對手的戰鬥寶可夢【中毒】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/034/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -12127,7 +12091,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVF/035/high.webp",
     "sub": "stadium",
     "rule": "normal",
     "desc": "雙方的所有【基礎】寶可夢【撤退】所需的能量，各減少1個。"
@@ -12165,7 +12129,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/035/high.webp",
     "sub": "stage2",
     "rule": "normal"
   },
@@ -12192,7 +12156,7 @@
         "desc": "這個招式的傷害不計算抵抗力。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/035/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -12220,7 +12184,7 @@
         "desc": "將對手的戰鬥寶可夢【睡眠】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/035/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -12252,7 +12216,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/035/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -12322,7 +12286,7 @@
         "desc": "這個招式的傷害不計算對手的戰鬥寶可夢身上的附加效果。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/035/high.webp",
     "sub": "stage2",
     "rule": "ex"
   },
@@ -12358,7 +12322,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/035/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -12376,7 +12340,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVF/036/high.webp",
     "sub": "stadium",
     "rule": "normal",
     "desc": "雙方玩家在每個自己的回合時，可使用1次，可從自己的牌庫選擇1張【基礎】寶可夢卡（「擁有規則的寶可夢」除外），放置於備戰區。並且重洗牌庫。"
@@ -12412,7 +12376,7 @@
         "desc": "在對手的戰鬥寶可夢身上放置5個傷害指示物。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/036/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -12440,7 +12404,7 @@
         "desc": "這隻寶可夢也受到90點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/036/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -12481,7 +12445,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/036/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -12517,7 +12481,7 @@
         "desc": "若這隻寶可夢身上附有「寶可夢道具」卡，則增加60點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/036/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -12553,7 +12517,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/036/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -12609,7 +12573,7 @@
         "desc": "擲2次硬幣，造成正面出現的次數×10點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/036/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -12646,7 +12610,7 @@
         "desc": "若對手的寶可夢因這個招式的傷害而【昏厥】了，則多獲得1張獎賞卡。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/036/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -12682,7 +12646,7 @@
         "desc": "將對手的戰鬥寶可夢【混亂】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/037/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -12717,7 +12681,7 @@
         "desc": "若這隻寶可夢身上附有【鋼】能量卡，則增加120點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/037/high.webp",
     "sub": "stage2",
     "rule": "normal"
   },
@@ -12753,7 +12717,7 @@
         "desc": "擲1次硬幣若為正面，則增加20點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/037/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -12790,7 +12754,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/037/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -12819,7 +12783,7 @@
         "desc": "在下個自己的回合，這隻寶可夢無法使用招式。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/037/high.webp",
     "sub": "basic",
     "rule": "ex",
     "ab": {
@@ -12860,7 +12824,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/037/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -12888,7 +12852,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/037/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -12924,7 +12888,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/038/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -12953,7 +12917,7 @@
         "desc": "在下個自己的回合，這隻寶可夢無法使用招式。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/038/high.webp",
     "sub": "basic",
     "rule": "ex",
     "ab": {
@@ -12994,7 +12958,7 @@
         "desc": "這隻寶可夢也受到30點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/038/high.webp",
     "sub": "stage2",
     "rule": "normal"
   },
@@ -13022,7 +12986,7 @@
         "desc": "這個招式的傷害不計算弱點・抵抗力與對手的戰鬥寶可夢身上的附加效果。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4A/038/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -13059,7 +13023,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/038/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -13096,7 +13060,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/038/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -13134,7 +13098,7 @@
         "desc": "選擇1個這隻寶可夢身上附加的能量，將其丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/038/high.webp",
     "sub": "basic",
     "rule": "ex"
   },
@@ -13161,7 +13125,7 @@
         "desc": "這個招式的傷害不計算抵抗力。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/038/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -13197,7 +13161,7 @@
         "desc": "若自己的手牌與對手的手牌張數相同，則增加140點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/038/high.webp",
     "sub": "stage1",
     "rule": "ex"
   },
@@ -13233,7 +13197,7 @@
         "desc": "擲1次硬幣若為正面，則增加60點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/039/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -13270,7 +13234,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/039/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -13298,7 +13262,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4A/039/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -13330,7 +13294,7 @@
         "desc": "這隻寶可夢也受到30點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/039/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -13368,7 +13332,7 @@
         "desc": "選擇1個這隻寶可夢身上附加的能量，將其丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/039/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -13405,7 +13369,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/039/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -13443,7 +13407,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/039/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -13478,7 +13442,7 @@
         "desc": "擲1次硬幣若為反面，則這個招式失敗。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/039/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -13516,7 +13480,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/039/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -13552,7 +13516,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/040/high.webp",
     "sub": "stage2",
     "rule": "ex"
   },
@@ -13590,7 +13554,7 @@
         "desc": "選擇3個自己的場上寶可夢身上附加的【雷】能量，將其丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/040/high.webp",
     "sub": "stage1",
     "rule": "ex"
   },
@@ -13619,7 +13583,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/040/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -13650,7 +13614,7 @@
         "desc": "擲1次硬幣若為反面，則這個招式失敗。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/040/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -13677,7 +13641,7 @@
         "desc": "擲1次硬幣若為正面，則在下個對手的回合，對手無法從手牌使出物品卡。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/040/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -13704,7 +13668,7 @@
         "desc": "將對手的戰鬥寶可夢【中毒】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/040/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -13733,7 +13697,7 @@
         "desc": "在這個回合，若從手牌使出了支援者卡，則增加90點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/040/high.webp",
     "sub": "stage1",
     "rule": "ex",
     "ab": {
@@ -13774,7 +13738,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/041/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -13813,7 +13777,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/041/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -13849,7 +13813,7 @@
         "desc": "這隻寶可夢也受到90點傷害。將對手的戰鬥寶可夢【灼傷】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/041/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -13877,7 +13841,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/041/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -13917,7 +13881,7 @@
         "desc": "查看對手的手牌，造成其中訓練家卡的張數×60點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/041/high.webp",
     "sub": "stage1",
     "rule": "ex"
   },
@@ -13954,7 +13918,7 @@
         "desc": "在下個自己的回合，這隻寶可夢無法使用「加速突刺」。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/041/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -13990,7 +13954,7 @@
         "desc": "將對手的戰鬥寶可夢【中毒】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/041/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -14017,7 +13981,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/041/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -14048,7 +14012,7 @@
         "desc": "從自己的牌庫選擇1張從這隻寶可夢進化而來的卡，放置於這隻寶可夢身上完成進化。並且重洗牌庫。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/042/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -14073,7 +14037,7 @@
         "desc": "從牌庫抽卡直到自己的手牌滿7張為止。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/042/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -14111,7 +14075,7 @@
         "desc": "在下個對手的回合，這隻寶可夢受到招式的傷害「-20」點。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/042/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -14140,7 +14104,7 @@
         "desc": "在下個自己的回合，這隻寶可夢無法使用招式。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/042/high.webp",
     "sub": "basic",
     "rule": "ex",
     "ab": {
@@ -14171,7 +14135,7 @@
         "desc": "從自己的牌庫選擇最多2張基本能量卡，在給對手看過後加入手牌。並且重洗牌庫。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/042/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -14202,7 +14166,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/042/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -14238,7 +14202,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/042/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -14276,7 +14240,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/042/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -14303,7 +14267,7 @@
         "desc": "對手的1隻寶可夢受到40點傷害。[在備戰區不計算弱點・抵抗力。]"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/042/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -14339,7 +14303,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/043/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -14366,7 +14330,7 @@
         "desc": "這隻寶可夢也受到10點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/043/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -14403,7 +14367,7 @@
         "desc": "若這隻寶可夢身上放置有4個以上的傷害指示物，則這個招式失敗。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/043/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -14431,7 +14395,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/043/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -14459,7 +14423,7 @@
         "desc": "擲1次硬幣若為正面，則增加30點傷害，並將這隻寶可夢恢復「30」HP。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/043/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -14495,7 +14459,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/043/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -14533,7 +14497,7 @@
         "desc": "在下個自己的回合，這隻寶可夢無法使用招式。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/043/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -14560,7 +14524,7 @@
         "desc": "將對手的戰鬥寶可夢【中毒】。因這個【中毒】而放置的傷害指示物的數量改為6個。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/044/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -14600,7 +14564,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/044/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -14636,7 +14600,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/044/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -14664,7 +14628,7 @@
         "desc": "在下個自己的回合，這隻寶可夢「旋轉尖刺」的傷害「+100」點。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/044/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -14697,7 +14661,7 @@
         "desc": "在下個對手的回合，受到這個招式的寶可夢使用招式的傷害「-30」點。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/044/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -14728,7 +14692,7 @@
         "desc": "將自己的牌庫上方1張卡丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/044/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -14764,7 +14728,7 @@
         "desc": "自己的所有備戰寶可夢也各受到30點傷害。 [在備戰區不計算弱點・抵抗力。]"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/044/high.webp",
     "sub": "stage2",
     "rule": "normal"
   },
@@ -14792,7 +14756,7 @@
         "desc": "選擇1個這隻寶可夢身上附加的能量，改附於備戰寶可夢身上。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/044/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -14827,7 +14791,7 @@
         "desc": "造成自己的棄牌區的，持有「團結之翼」招式的寶可夢卡的張數×20點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/045/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -14855,7 +14819,7 @@
         "desc": "選擇1個這隻寶可夢身上附加的能量，改附於備戰寶可夢身上。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/045/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -14895,7 +14859,7 @@
         "desc": "這隻寶可夢也受到30點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/045/high.webp",
     "sub": "stage2",
     "rule": "ex"
   },
@@ -14922,7 +14886,7 @@
         "desc": "在造成傷害前，將對手的戰鬥寶可夢身上附加的「寶可夢道具」卡丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/045/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -14953,7 +14917,7 @@
         "desc": "擲1次硬幣若為正面，則在下個對手的回合，這隻寶可夢不會受到招式的傷害與效果的影響。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/045/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -14982,7 +14946,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/045/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -15023,7 +14987,7 @@
         "desc": "將自己的1張手牌丟棄。若無法丟棄，則這個招式失敗。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/046/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -15059,7 +15023,7 @@
         "desc": "擲1次硬幣若為正面，則將對手的戰鬥寶可夢【麻痺】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/046/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -15087,7 +15051,7 @@
         "desc": "在下個對手的回合，這隻寶可夢不會受到對手的寶可夢使用招式的效果的影響。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/046/high.webp",
     "sub": "stage1",
     "rule": "ex",
     "ab": {
@@ -15129,7 +15093,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/046/high.webp",
     "sub": "stage2",
     "rule": "normal"
   },
@@ -15157,7 +15121,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/046/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -15193,7 +15157,7 @@
         "desc": "將對手的戰鬥寶可夢【睡眠】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/046/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -15220,7 +15184,7 @@
         "desc": "擲1次硬幣若為正面，則增加20點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/047/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -15249,7 +15213,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/047/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -15289,7 +15253,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/047/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -15317,7 +15281,7 @@
         "desc": "這個招式的傷害不計算對手的戰鬥寶可夢身上的附加效果。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/047/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -15349,7 +15313,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/047/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -15389,7 +15353,7 @@
         "desc": "選擇2個這隻寶可夢身上附加的能量，將其丟棄。然後，將對手的戰鬥寶可夢與附加的卡，全部放回對手的牌庫並重洗。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/047/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -15425,7 +15389,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/047/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -15461,7 +15425,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/048/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -15488,7 +15452,7 @@
         "desc": "擲1次硬幣若為正面，則選擇1個對手的戰鬥寶可夢身上附加的能量，改附於對手的備戰寶可夢身上。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/048/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -15517,7 +15481,7 @@
         "desc": "選擇自己的場上寶可夢身上附加的任意數量的【超】能量，以任意方式改附於自己的寶可夢身上。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/048/high.webp",
     "sub": "stage1",
     "rule": "ex",
     "ab": {
@@ -15557,7 +15521,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/048/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -15594,7 +15558,7 @@
         "desc": "在下個自己的回合，這隻寶可夢無法使用招式。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/048/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -15623,7 +15587,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/048/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -15702,7 +15666,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/048/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -15740,7 +15704,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/049/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -15767,7 +15731,7 @@
         "desc": "將這隻寶可夢與備戰寶可夢互換。然後，對手將對手自己的戰鬥寶可夢與備戰寶可夢互換。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/049/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -15794,7 +15758,7 @@
         "desc": "選擇1個這隻寶可夢身上附加的能量，將其丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/049/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -15830,7 +15794,7 @@
         "desc": "這隻寶可夢也受到10點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/049/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -15867,7 +15831,7 @@
         "desc": "將對手的戰鬥寶可夢【中毒】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/049/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -15904,7 +15868,7 @@
         "desc": "若自己的牌庫的剩餘張數為3張以下，則增加150點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/049/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -15941,7 +15905,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/049/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -16018,7 +15982,7 @@
         "desc": "這隻寶可夢也受到50點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/049/high.webp",
     "sub": "basic",
     "rule": "ex"
   },
@@ -16047,7 +16011,7 @@
         "desc": "在對手的1隻備戰寶可夢身上放置2個傷害指示物。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/049/high.webp",
     "sub": "basic",
     "rule": "ex",
     "ab": {
@@ -16088,7 +16052,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/049/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -16124,7 +16088,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/050/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -16159,7 +16123,7 @@
         "desc": "將對手的戰鬥寶可夢【混亂】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/050/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -16186,7 +16150,7 @@
         "desc": "造成這隻寶可夢身上附加的能量的數量×40點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/050/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -16228,7 +16192,7 @@
         "desc": "這隻寶可夢也受到30點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/050/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -16265,7 +16229,7 @@
         "desc": "將對手的戰鬥寶可夢【中毒】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/050/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -16292,7 +16256,7 @@
         "desc": "從自己的手牌將任意數量的基本能量卡丟棄，造成其張數×50點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/050/high.webp",
     "sub": "stage1",
     "rule": "ex",
     "ab": {
@@ -16333,7 +16297,7 @@
         "desc": "在下個對手的回合，這隻寶可夢受到招式的傷害時，在使用招式的寶可夢身上放置10個傷害指示物。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/050/high.webp",
     "sub": "stage1",
     "rule": "ex"
   },
@@ -16390,7 +16354,7 @@
         "desc": "在下個自己的回合，這隻寶可夢無法使用招式。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/050/high.webp",
     "sub": "basic",
     "rule": "ex",
     "ab": {
@@ -16421,7 +16385,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/050/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -16457,7 +16421,7 @@
         "desc": "若自己的手牌與對手的手牌張數相同，則增加90點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/051/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -16494,7 +16458,7 @@
         "desc": "在對手的身上放置有傷害指示物的所有備戰寶可夢身上，各放置3個傷害指示物。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/051/high.webp",
     "sub": "stage1",
     "rule": "ex"
   },
@@ -16530,7 +16494,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/051/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -16557,7 +16521,7 @@
         "desc": "造成這隻寶可夢身上附加的【超】能量的數量×30點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/051/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -16585,7 +16549,7 @@
         "desc": "選擇2個這隻寶可夢身上附加的【惡】能量，改附於1隻備戰寶可夢身上。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/051/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -16626,7 +16590,7 @@
         "desc": "若希望，將這隻寶可夢與附加的卡，全部放回手牌。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/051/high.webp",
     "sub": "basic",
     "rule": "ex"
   },
@@ -16662,7 +16626,7 @@
         "desc": "這隻寶可夢也受到50點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/051/high.webp",
     "sub": "stage2",
     "rule": "normal"
   },
@@ -16736,7 +16700,7 @@
         "desc": "若自己的備戰區有「列陣兵」，則增加90點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/051/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -16765,7 +16729,7 @@
         "desc": "將對手的戰鬥寶可夢【中毒】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/051/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -16793,7 +16757,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/051/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -16834,7 +16798,7 @@
         "desc": "選擇2個這隻寶可夢身上附加的能量，將其丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/052/high.webp",
     "sub": "stage2",
     "rule": "normal"
   },
@@ -16871,7 +16835,7 @@
         "desc": "造成自己的手牌的張數×20點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/052/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -16907,7 +16871,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/052/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -16937,7 +16901,7 @@
         "desc": "將對手的戰鬥寶可夢【中毒】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/052/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -16977,7 +16941,7 @@
         "desc": "將自己的牌庫上方4張卡丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/052/high.webp",
     "sub": "stage2",
     "rule": "normal"
   },
@@ -17013,7 +16977,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/052/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -17041,7 +17005,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/053/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -17069,7 +17033,7 @@
         "desc": "在這個回合，若這隻寶可夢恢復了HP，則增加90點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/053/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -17098,7 +17062,7 @@
         "desc": "在下個自己的回合，這隻寶可夢無法使用招式。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/053/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -17139,7 +17103,7 @@
         "desc": "若對手的戰鬥寶可夢【中毒】，則增加120點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/053/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -17174,7 +17138,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/053/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -17203,7 +17167,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/053/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -17236,7 +17200,7 @@
         "desc": "自己的所有備戰寶可夢也各受到30點傷害。[在備戰區不計算弱點・抵抗力。]"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/054/high.webp",
     "sub": "stage1",
     "rule": "ex",
     "ab": {
@@ -17276,7 +17240,7 @@
         "desc": "將自己的1隻寶可夢恢復「30」HP。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/054/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -17315,7 +17279,7 @@
         "desc": "若希望，將場上的競技場卡丟棄。這個情況下，增加120點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/054/high.webp",
     "sub": "basic",
     "rule": "ex"
   },
@@ -17344,7 +17308,7 @@
         "desc": "擲1次硬幣若為反面，則在下個自己的回合，這隻寶可夢無法使用招式。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/054/high.webp",
     "sub": "stage1",
     "rule": "ex",
     "ab": {
@@ -17383,7 +17347,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/054/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -17410,7 +17374,7 @@
         "desc": "擲硬幣直到出現反面，造成正面出現的次數×10點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/055/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -17437,7 +17401,7 @@
         "desc": "將對手的戰鬥寶可夢與備戰寶可夢互換。[由對手選擇放置於戰鬥場的寶可夢。]"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/055/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -17455,7 +17419,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/055/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "附有這張卡的寶可夢（「擁有規則的寶可夢」除外）的最大HP「+100」，那隻寶可夢受到對手的寶可夢招式的傷害而【昏厥】時，被獲得的獎賞卡的張數增加1張。"
@@ -17491,7 +17455,7 @@
         "desc": "若對手的戰鬥寶可夢處於特殊狀態，則增加70點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/055/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -17566,7 +17530,7 @@
         "desc": "將對手的戰鬥寶可夢【中毒】。因這個【中毒】而放置的傷害指示物的數量改為6個。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/055/high.webp",
     "sub": "stage1",
     "rule": "ex"
   },
@@ -17601,7 +17565,7 @@
         "desc": "從自己的手牌將任意數量的基本能量卡丟棄，造成丟棄的基本能量卡的屬性種類的數量×40點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/055/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -17638,7 +17602,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/055/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -17675,7 +17639,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/056/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -17711,7 +17675,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/056/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -17729,7 +17693,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/056/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "附有這張卡的寶可夢，可使用這張卡上寫的招式。[需要有足夠使用招式的能量。]將附於寶可夢身上的這張卡，在自己的回合結束時丟棄。"
@@ -17766,7 +17730,7 @@
         "desc": "在下個對手的回合，受到這個招式的寶可夢無法撤退。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/056/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -17802,7 +17766,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/056/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -17840,7 +17804,7 @@
         "desc": "將對手的戰鬥寶可夢【麻痺】。將這隻寶可夢與附加的卡，全部放回自己的牌庫並重洗。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/057/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -17876,7 +17840,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/057/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -17904,7 +17868,7 @@
         "desc": "從自己的牌庫抽出2張卡。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/057/high.webp",
     "sub": "stage1",
     "rule": "ex",
     "ab": {
@@ -17945,7 +17909,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/057/high.webp",
     "sub": "stage2",
     "rule": "normal"
   },
@@ -17963,7 +17927,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/057/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "附有這張卡的寶可夢，可使用這張卡上寫的招式。[需要有足夠使用招式的能量。]將附於寶可夢身上的這張卡，在自己的回合結束時丟棄。"
@@ -18001,7 +17965,7 @@
         "desc": "在下個對手的回合，這隻寶可夢受到招式的傷害「-50」點。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/057/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -18029,7 +17993,7 @@
         "desc": "擲1次硬幣若為正面，則增加20點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/057/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -18083,7 +18047,7 @@
         "desc": "這隻寶可夢也受到30點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/057/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -18111,7 +18075,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/057/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -18139,7 +18103,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/058/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -18164,7 +18128,7 @@
         "desc": "將對手的戰鬥寶可夢【混亂】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/058/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -18205,7 +18169,7 @@
         "desc": "若這隻寶可夢身上附有「驅勁能量 未來」，則這個招式只需要3個【無】能量即可使用。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/058/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -18234,7 +18198,7 @@
         "desc": "將這隻寶可夢【混亂】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/058/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -18256,7 +18220,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/058/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "擲1次硬幣。若為正面則從自己的牌庫選擇最多2張寶可夢卡，若為反面則選擇1張【基礎】寶可夢卡，在給對手看過後加入手牌。並且重洗牌庫。"
@@ -18297,7 +18261,7 @@
         "desc": "將這隻寶可夢與備戰寶可夢互換。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/058/high.webp",
     "sub": "basic",
     "rule": "ex"
   },
@@ -18334,7 +18298,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/058/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -18363,7 +18327,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/058/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -18404,7 +18368,7 @@
         "desc": "在下個對手的回合，對手無法從手牌附上特殊能量卡，也無法使出競技場卡。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/058/high.webp",
     "sub": "stage1",
     "rule": "ex"
   },
@@ -18433,7 +18397,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/059/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -18464,7 +18428,7 @@
         "desc": "在下個對手的回合，受到這個招式的寶可夢無法撤退。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/059/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -18486,7 +18450,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/059/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "這張卡只有在自己剩餘獎賞卡的張數比對手剩餘獎賞卡的張數多時才可使用。選擇1隻對手的備戰寶可夢，與戰鬥寶可夢互換。"
@@ -18505,7 +18469,7 @@
     "weak": "",
     "ret": 1,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/059/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -18523,7 +18487,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/059/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "擲1次硬幣若為正面，則選擇1隻對手的備戰寶可夢，與戰鬥寶可夢互換。若為反面，則將自己的戰鬥寶可夢與備戰寶可夢互換。"
@@ -18562,7 +18526,7 @@
         "desc": "擲硬幣直到出現反面，造成正面出現的次數×60點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/059/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -18591,7 +18555,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/059/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -18633,7 +18597,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/059/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -18661,7 +18625,7 @@
         "desc": "將對手的戰鬥寶可夢【睡眠】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/060/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -18699,7 +18663,7 @@
         "desc": "將對手的牌庫上方1張卡丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/060/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -18717,7 +18681,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/060/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "查看自己的牌庫上方4張卡，從其中選擇2張卡加入手牌。將剩餘卡全部翻回反面並重洗，放回牌庫下方。"
@@ -18747,7 +18711,7 @@
         "desc": "將這隻寶可夢身上附加的能量卡，全部改附於1隻備戰寶可夢身上。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/060/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -18787,7 +18751,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/060/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -18824,7 +18788,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/060/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -18851,7 +18815,7 @@
         "desc": "擲1次硬幣若為正面，則將對手的戰鬥寶可夢【麻痺】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/060/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -18889,7 +18853,7 @@
         "desc": "擲1次硬幣若為正面，則增加60點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/061/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -18907,7 +18871,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/061/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "附有這張卡的寶可夢受到對手的寶可夢招式的傷害而【昏厥】時，在不看正面的情況下，從對手的手牌選擇1張，將其丟棄。"
@@ -18935,7 +18899,7 @@
         "desc": "擲1次硬幣若為正面，則增加10點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/061/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -18953,7 +18917,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/061/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "將自己的手牌全部放回牌庫並重洗。然後，從牌庫抽出4張卡。若在後攻玩家的最初回合使用，則改爲抽出8張卡。"
@@ -18982,7 +18946,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/061/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -19022,7 +18986,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/061/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -19049,7 +19013,7 @@
         "desc": "這隻寶可夢也受到10點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/061/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -19085,7 +19049,7 @@
         "desc": "擲1次硬幣若為正面，則增加60點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/061/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -19114,7 +19078,7 @@
         "desc": "將這隻寶可夢【睡眠】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/062/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -19155,7 +19119,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/062/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -19173,7 +19137,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/062/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "若自己剩餘獎賞卡的張數，比對手剩餘獎賞卡的張數多，則附有這張卡的寶可夢，受到對手的寶可夢招式的傷害「-40」點。"
@@ -19192,7 +19156,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/062/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "只要這張卡附於寶可夢身上，視為提供1個【無】能量。 從手牌將這張卡附於寶可夢身上時，將那隻寶可夢恢復「30」HP。"
@@ -19231,7 +19195,7 @@
         "desc": "若這隻寶可夢附有「寶可夢道具」卡，則增加80點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/062/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -19258,7 +19222,7 @@
         "desc": "擲1次硬幣若為正面，則增加10點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/062/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -19295,7 +19259,7 @@
         "desc": "擲1次硬幣若為正面，則增加150點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/062/high.webp",
     "sub": "stage2",
     "rule": "normal"
   },
@@ -19322,7 +19286,7 @@
         "desc": "將對手的戰鬥寶可夢與備戰寶可夢互換。[由對手選擇放置於戰鬥場的寶可夢。]"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/063/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -19340,7 +19304,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/063/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "附有這張卡的寶可夢，可使用這張卡上寫的招式。[需要有足夠使用招式的能量。]將附於寶可夢身上的這張卡，在自己的回合結束時丟棄。"
@@ -19359,7 +19323,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/063/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "附有這張卡的寶可夢，可使用這張卡上寫的招式。[需要有足夠使用招式的能量。]將附於寶可夢身上的這張卡，在自己的回合結束時丟棄。"
@@ -19396,7 +19360,7 @@
         "desc": "將對手的戰鬥寶可夢【睡眠】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/063/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -19432,7 +19396,7 @@
         "desc": "選擇1個對手的戰鬥寶可夢身上附加的能量，將其丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/063/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -19488,7 +19452,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/063/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -19515,7 +19479,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/063/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -19552,7 +19516,7 @@
         "desc": "在下個對手的回合，受到這個招式的寶可夢無法撤退。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/064/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -19570,7 +19534,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/064/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "從自己的牌庫抽出2張卡。從自己的棄牌區選擇1張基本能量卡，在給對手看過後加入手牌。"
@@ -19609,7 +19573,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/064/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -19647,7 +19611,7 @@
         "desc": "在對手的所有寶可夢身上，各放置與自己的場上「一家鼠」的數量相同數量的傷害指示物。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/064/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -19674,7 +19638,7 @@
         "desc": "將這隻寶可夢與備戰寶可夢互換。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/064/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -19701,7 +19665,7 @@
         "desc": "從自己的棄牌區選擇最多2張基本能量卡，附於1隻備戰寶可夢身上。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/065/high.webp",
     "sub": "basic",
     "rule": "ex",
     "ab": {
@@ -19733,7 +19697,7 @@
         "desc": "將對手的戰鬥寶可夢【中毒】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/065/high.webp",
     "sub": "stage1",
     "rule": "ex",
     "ab": {
@@ -19755,7 +19719,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/065/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "從自己的牌庫抽出2張卡。若對手的戰鬥寶可夢為「寶可夢【ex】」，則再抽出2張卡。"
@@ -19774,7 +19738,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/065/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "查看自己的牌庫上方7張卡，從其中選擇1張寶可夢卡，在給對手看過後加入手牌。將剩餘卡放回牌庫並重洗。"
@@ -19842,7 +19806,7 @@
         "desc": "選擇1個這隻寶可夢身上附加的能量，將其丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/065/high.webp",
     "sub": "stage2",
     "rule": "normal"
   },
@@ -19879,7 +19843,7 @@
         "desc": "就算這隻寶可夢在備戰區，這個招式也可使用。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/065/high.webp",
     "sub": "stage2",
     "rule": "ex"
   },
@@ -19897,7 +19861,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/066/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "從自己的棄牌區選擇【超】寶可夢卡與「基本【超】能量」卡合計最多4張，在給對手看過後加入手牌。"
@@ -19916,7 +19880,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4K/066/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "這張卡必須在上個對手的回合自己的寶可夢【昏厥】了才可使用。 從自己的棄牌區選擇1張「基本【火】能量」卡，附於自己的寶可夢身上。然後，從牌庫抽卡直到自己的手牌滿6張為止。"
@@ -19935,7 +19899,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/066/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "選擇1張自己的手牌，放回牌庫下方。然後，從牌庫抽卡直到自己的手牌滿5張為止。（若自己的手牌只有這1張，則無法使用這張卡。）"
@@ -19954,7 +19918,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/066/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "擲2次硬幣，若全部為正面，則從自己的牌庫任意選擇1張卡加入手牌。並且重洗牌庫。"
@@ -19991,7 +19955,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/066/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -20009,7 +19973,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/067/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "這張卡只有在自己剩餘獎賞卡的張數比對手剩餘獎賞卡的張數多時才可使用。 將自己的1隻寶可夢恢復「60」HP。"
@@ -20046,7 +20010,7 @@
         "desc": "擲1次硬幣若為反面，則這個招式失敗。若為正面，則在下個對手的回合，這隻寶可夢不會受到招式的傷害與效果的影響。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/067/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -20064,7 +20028,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/067/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "從自己的牌庫選擇最多3張HP為「120」以下的【基礎】寶可夢卡，在給對手看過後加入手牌。並且重洗牌庫。"
@@ -20093,7 +20057,7 @@
         "desc": "將對手的牌庫上方1張卡丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/067/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -20111,7 +20075,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/068/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "從牌庫抽卡直到自己的手牌滿5張為止。若自己的場上寶可夢身上1張能量卡都沒有附加，則抽卡直到滿7張為止。"
@@ -20130,7 +20094,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/068/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "從自己的牌庫抽出2張卡。若場上有自己的競技場卡，則再抽出2張卡。"
@@ -20168,7 +20132,7 @@
         "desc": "擲1次硬幣若為反面，則在下個自己的回合，這隻寶可夢無法使用招式。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/068/high.webp",
     "sub": "stage1",
     "rule": "ex"
   },
@@ -20186,7 +20150,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/068/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "選擇最多2隻自己的寶可夢，各恢復「50」HP。"
@@ -20215,7 +20179,7 @@
         "desc": "將對手的牌庫上方2張卡丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/068/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -20237,7 +20201,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/069/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "選擇對手的所有寶可夢身上各自附加的特殊能量各1個，將其丟棄。"
@@ -20275,7 +20239,7 @@
         "desc": "若對手的戰鬥寶可夢【中毒】，則增加120點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/069/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -20293,7 +20257,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/069/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "從自己的棄牌區選擇最多2張支援者卡，在給對手看過後放回牌庫並重洗。"
@@ -20330,7 +20294,7 @@
         "desc": "在下個對手的回合，受到這個招式的寶可夢無法撤退。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/069/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -20348,7 +20312,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/070/high.webp",
     "sub": "stadium",
     "rule": "normal",
     "desc": "雙方玩家每次從自己的手牌將能量卡附於【基礎】寶可夢（【水】寶可夢除外）身上時，在那隻寶可夢身上放置2個傷害指示物。"
@@ -20386,7 +20350,7 @@
         "desc": "在下個自己的回合，這隻寶可夢無法使用招式。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/070/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -20404,7 +20368,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/070/high.webp",
     "sub": "stadium",
     "rule": "normal",
     "desc": "雙方的所有【基礎】寶可夢（【鬥】寶可夢除外）【撤退】所需的能量各增加1個。"
@@ -20441,7 +20405,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/070/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -20459,7 +20423,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2P/071/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "只要這張卡附於寶可夢身上，視為提供1個【無】能量。 附於進化寶可夢（「擁有規則的寶可夢」除外）身上時，若自己剩餘獎賞卡的張數，比對手剩餘獎賞卡的張數多，則視為提供3個所有屬性的能量。"
@@ -20478,7 +20442,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/071/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "將雙方的所有寶可夢各恢復「30」HP。"
@@ -20497,7 +20461,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/071/high.webp",
     "sub": "stadium",
     "rule": "normal",
     "desc": "雙方的【1階進化】寶可夢使用的招式，對對手的戰鬥寶可夢造成的傷害「+10」點。"
@@ -20516,7 +20480,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/071/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "附有這張卡的【鬥】寶可夢，受到對手的寶可夢招式的傷害「-30」點。"
@@ -20535,7 +20499,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2D/071/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "只要這張卡附於寶可夢身上，視為提供1個【無】能量。 附有這張卡的寶可夢不會【睡眠】・【麻痺】・【混亂】，受到的【睡眠】・【麻痺】・【混亂】全部恢復。"
@@ -20572,7 +20536,7 @@
         "desc": "在下個對手的回合結束時，在受到這個招式的寶可夢身上放置12個傷害指示物。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/071/high.webp",
     "sub": "stage2",
     "rule": "normal"
   },
@@ -20610,7 +20574,7 @@
         "desc": "這隻寶可夢也受到30點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/072/high.webp",
     "sub": "stage1",
     "rule": "ex"
   },
@@ -20628,7 +20592,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/072/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "只要這張卡附於寶可夢身上，視為提供1個【無】能量。 從手牌將這張卡附於備戰寶可夢身上時，將附有這張卡的寶可夢與戰鬥寶可夢互換。"
@@ -20647,7 +20611,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/072/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "每次當自己的戰鬥寶可夢受到對手的寶可夢招式的傷害而【昏厥】時，可選擇1張那隻寶可夢身上附加的基本能量卡，改附於附有這張卡的寶可夢身上。"
@@ -20684,7 +20648,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/072/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -20721,7 +20685,7 @@
         "desc": "若對手的手牌為3張以下，則增加120點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/073/high.webp",
     "sub": "basic",
     "rule": "ex"
   },
@@ -20739,7 +20703,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/073/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "當附有這張卡的寶可夢在戰鬥場受到對手的寶可夢招式的傷害時，在使用招式的寶可夢身上放置2個傷害指示物。"
@@ -20758,7 +20722,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/073/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "只要這張卡附於寶可夢身上，視為提供1個所有屬性的能量。 若附有這張卡的寶可夢身上附有這張卡以外的特殊能量卡，則視為提供1個【無】能量。"
@@ -20777,7 +20741,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/073/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "若自己剩餘獎賞卡的張數比對手剩餘獎賞卡的張數多，則附有這張卡的寶可夢使用的招式，對對手的戰鬥寶可夢造成的傷害「+30」點。"
@@ -20816,7 +20780,7 @@
         "desc": "擲硬幣直到出現反面，造成正面出現的次數×90點傷害。若最初的硬幣為反面，則將對手的戰鬥寶可夢【混亂】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/073/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -20853,7 +20817,7 @@
         "desc": "將這隻寶可夢身上附加的所有能量卡，以任意方式改附於備戰寶可夢身上。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/074/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -20871,7 +20835,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/074/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "若使用了這張卡，則自己的回合結束。將自己的手牌全部放回牌庫並重洗。然後，從牌庫抽出8張卡。"
@@ -20908,7 +20872,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/074/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -20936,7 +20900,7 @@
         "desc": "在下個對手的回合，受到這個招式的寶可夢無法撤退。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/075/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -20954,7 +20918,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/075/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "選擇1個對手的戰鬥寶可夢身上附加的能量，放回對手的牌庫上方。"
@@ -20992,7 +20956,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/075/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -21021,7 +20985,7 @@
         "desc": "將對手的戰鬥寶可夢【睡眠】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/076/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -21054,7 +21018,7 @@
         "desc": "選擇1個對手的戰鬥寶可夢持有的招式，作為這個招式使用。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4A/076/high.webp",
     "sub": "basic",
     "rule": "ex",
     "ab": {
@@ -21076,7 +21040,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/076/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "從自己的牌庫選擇「物品」卡與「寶可夢道具」卡各1張，在給對手看過後加入手牌。並且重洗牌庫。"
@@ -21095,7 +21059,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/076/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "將自己的手牌全部丟棄，從牌庫抽出7張卡。"
@@ -21133,7 +21097,7 @@
         "desc": "這個招式的傷害不計算抵抗力。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/076/high.webp",
     "sub": "stage2",
     "rule": "ex"
   },
@@ -21169,7 +21133,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/077/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -21187,7 +21151,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/077/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "從自己的棄牌區選擇最多5張寶可夢卡，在給對手看過後放回牌庫並重洗。然後，從牌庫抽出3張卡。"
@@ -21206,7 +21170,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/077/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "選擇1隻自己的場上的【基礎】寶可夢，將那隻寶可夢與附加的卡，全部放回手牌。"
@@ -21244,7 +21208,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/077/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -21308,7 +21272,7 @@
         "desc": "將這隻寶可夢與備戰寶可夢互換。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/078/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -21346,7 +21310,7 @@
         "desc": "在下個自己的回合，這隻寶可夢無法使用招式。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/079/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -21383,7 +21347,7 @@
         "desc": "在下個自己的回合，這隻寶可夢無法使用「鋼鐵揮砍」。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/081/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -21410,7 +21374,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/082/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -21446,7 +21410,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/083/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -21481,7 +21445,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/083/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -21508,7 +21472,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/084/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -21535,7 +21499,7 @@
         "desc": "這隻寶可夢也受到10點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/084/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -21564,7 +21528,7 @@
         "desc": "在下個對手的回合，這隻寶可夢受到招式的傷害「-30」點。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/085/high.webp",
     "sub": "stage1",
     "rule": "ex",
     "ab": {
@@ -21606,7 +21570,7 @@
         "desc": "增加這隻寶可夢身上附加的【鋼】能量的數量×30點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/085/high.webp",
     "sub": "stage1",
     "rule": "ex"
   },
@@ -21631,7 +21595,7 @@
         "desc": "對手選擇對手自己的場上寶可夢持有的1個招式。被選擇的招式作為這個招式使用。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4A/085/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -21658,7 +21622,7 @@
         "desc": "增加這隻寶可夢身上放置的傷害指示物的數量×30點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/085/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -21698,7 +21662,7 @@
         "desc": "將對手的戰鬥寶可夢【睡眠】。因這個【睡眠】的擲硬幣次數改為2次，若沒有全部為正面則無法恢復。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/086/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -21725,7 +21689,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/086/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -21799,7 +21763,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/087/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -21826,7 +21790,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/088/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -21891,7 +21855,7 @@
         "desc": "若希望，將場上的競技場卡丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/089/high.webp",
     "sub": "stage2",
     "rule": "ex",
     "ab": {
@@ -21931,7 +21895,7 @@
         "desc": "擲2次硬幣，造成正面出現的次數×70點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/089/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -21967,7 +21931,7 @@
         "desc": "從自己的牌庫抽出2張卡。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/090/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -22003,7 +21967,7 @@
         "desc": "擲1次硬幣若為正面，則增加140點傷害。若為反面，則在下個自己的回合，這隻寶可夢無法使用招式。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/090/high.webp",
     "sub": "stage2",
     "rule": "ex"
   },
@@ -22058,7 +22022,7 @@
         "desc": "在下個對手的回合，這隻寶可夢受到招式的傷害「-30」點。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/090/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -22094,7 +22058,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/091/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -22122,7 +22086,7 @@
         "desc": "增加這隻寶可夢身上放置的傷害指示物的數量×10點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/091/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -22150,7 +22114,7 @@
         "desc": "在下個對手的回合，這隻寶可夢受到招式的傷害「-80」點。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/091/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -22186,7 +22150,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/092/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -22223,7 +22187,7 @@
         "desc": "這隻寶可夢也受到30點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/093/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -22286,7 +22250,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/094/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -22313,7 +22277,7 @@
         "desc": "擲2次硬幣，造成正面出現的次數×10點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/095/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -22349,7 +22313,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/095/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -22386,7 +22350,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/096/high.webp",
     "sub": "stage2",
     "rule": "normal"
   },
@@ -22423,7 +22387,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/097/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -22451,7 +22415,7 @@
         "desc": "擲硬幣直到出現反面，增加正面出現的次數×30點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/098/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -22529,7 +22493,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/098/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -22569,7 +22533,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/099/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -22587,7 +22551,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/100/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "這張卡必須在上個對手的回合自己的寶可夢【昏厥】了才可使用。 從自己的牌庫選擇最多3張基本能量卡，在給對手看過後加入手牌。並且重洗牌庫。"
@@ -22625,7 +22589,7 @@
         "desc": "在下個自己的回合，這隻寶可夢無法使用「滑落回轉」。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/100/high.webp",
     "sub": "stage1",
     "rule": "ex"
   },
@@ -22643,7 +22607,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/101/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "只要附有這張卡的寶可夢在戰鬥場上，自己的牌庫不會受到對手的招式・特性・物品卡・寶可夢道具卡・支援者卡的卡牌效果影響而丟棄牌庫。"
@@ -22662,7 +22626,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/102/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "附有這張卡的寶可夢受到對手的寶可夢招式的傷害而【昏厥】時，在使用招式的寶可夢身上放置4個傷害指示物。"
@@ -22681,7 +22645,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/103/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "在使用了這張卡的回合結束前，自己的所有寶可夢無法使用招式。（包含新上場的寶可夢。） 從自己的牌庫選擇最多2張基本能量卡，附於自己的1隻寶可夢身上。並且重洗牌庫。"
@@ -22700,7 +22664,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/104/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "查看對手的手牌，從其中任意選擇1張卡，放回對手的牌庫下方。然後，對手若希望，從牌庫抽出1張卡。"
@@ -22728,7 +22692,7 @@
         "desc": "擲2次硬幣，造成正面出現的次數×10點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/104/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -22750,7 +22714,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/105/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "選擇最多2個自己的場上的1隻寶可夢身上附加的能量，改附於自己的另1隻寶可夢身上。"
@@ -22787,7 +22751,7 @@
         "desc": "在下個自己的回合，這隻寶可夢無法使用招式。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/105/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -22805,7 +22769,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/106/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "從自己的牌庫抽出3張卡。將對手的戰鬥寶可夢與備戰寶可夢互換。[由對手選擇放置於戰鬥場的寶可夢。]"
@@ -22843,7 +22807,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/106/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -22861,7 +22825,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/107/high.webp",
     "sub": "stadium",
     "rule": "normal",
     "desc": "雙方玩家在每個自己的回合時，可使用1次，可從自己的牌庫選擇1張「寶可夢道具」卡，在給對手看過後加入手牌。並且重洗牌庫。"
@@ -22890,7 +22854,7 @@
         "desc": "在下個自己的回合，這隻寶可夢「激動拳」的傷害「+60」點。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/107/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -22912,7 +22876,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/108/high.webp",
     "sub": "stadium",
     "rule": "normal",
     "desc": "雙方場上【基礎】寶可夢使用招式所需的能量，各增加1個【無】能量。"
@@ -22942,7 +22906,7 @@
         "desc": "在下個對手的回合，受到這個招式的寶可夢無法使用招式。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/108/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -22970,7 +22934,7 @@
         "desc": "將對手的戰鬥寶可夢【混亂】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/109/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -22998,7 +22962,7 @@
         "desc": "對手的所有備戰寶可夢也各受到10點傷害。 [在備戰區不計算弱點・抵抗力。]"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/110/high.webp",
     "sub": "stage1",
     "rule": "normal",
     "ab": {
@@ -23040,7 +23004,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/111/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -23078,7 +23042,7 @@
         "desc": "在這個回合，若從手牌使出了「坂木的領導力」，則增加140點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/112/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -23105,7 +23069,7 @@
         "desc": "在這個回合，若從手牌使出了「莉佳的招待」，則增加60點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/114/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -23142,7 +23106,7 @@
         "desc": "擲4次硬幣，造成正面出現的次數×100點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/115/high.webp",
     "sub": "basic",
     "rule": "ex"
   },
@@ -23169,7 +23133,7 @@
         "desc": "從自己的牌庫抽出1張卡。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/117/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -23205,7 +23169,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/118/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -23242,7 +23206,7 @@
         "desc": "增加這隻寶可夢身上附加的【水】能量的數量×30點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/119/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -23269,7 +23233,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/120/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -23296,7 +23260,7 @@
         "desc": "將3個傷害指示物以任意方式放置於對手的寶可夢身上。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/122/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -23339,7 +23303,7 @@
         "desc": "將對手的戰鬥寶可夢【睡眠】。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/124/high.webp",
     "sub": "basic",
     "rule": "ex"
   },
@@ -23375,7 +23339,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/125/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -23413,7 +23377,7 @@
         "desc": "若自己剩餘獎賞卡的張數，比對手剩餘獎賞卡的張數多，則增加90點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/127/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -23449,7 +23413,7 @@
         "desc": "增加這隻寶可夢身上放置的傷害指示物的數量×10點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/128/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -23476,7 +23440,7 @@
         "desc": ""
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/132/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -23498,7 +23462,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/133/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "從自己的牌庫抽出3張卡。"
@@ -23517,7 +23481,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/134/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "從自己的牌庫抽出3張卡。"
@@ -23536,7 +23500,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/138/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "選擇1隻對手的備戰寶可夢，與戰鬥寶可夢互換。"
@@ -23565,7 +23529,7 @@
         "desc": "選擇1個對手的戰鬥寶可夢身上附加的能量，放回對手的手牌。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/138/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -23593,7 +23557,7 @@
         "desc": "對手的2隻備戰寶可夢也各受到30點傷害。[在備戰區不計算弱點・抵抗力。]"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/139/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -23625,7 +23589,7 @@
         "desc": "擲2次硬幣，造成正面出現的次數×70點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/140/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -23654,7 +23618,7 @@
         "desc": "將這隻寶可夢恢復「30」HP。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/141/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -23694,7 +23658,7 @@
         "desc": "從對手的進化的戰鬥寶可夢身上，移除1張「進化卡」使其退化。將移除的卡放回對手的手牌。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/142/high.webp",
     "sub": "stage1",
     "rule": "normal"
   },
@@ -23723,7 +23687,7 @@
         "desc": "這隻寶可夢也受到30點傷害。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/143/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -23756,7 +23720,7 @@
         "desc": "對手的所有備戰寶可夢也各受到10點傷害。 [在備戰區不計算弱點・抵抗力。]"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/144/high.webp",
     "sub": "basic",
     "rule": "normal",
     "ab": {
@@ -23788,7 +23752,7 @@
         "desc": "將自己的牌庫上方2張卡丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/149/high.webp",
     "sub": "stage2",
     "rule": "normal",
     "ab": {
@@ -23830,7 +23794,7 @@
         "desc": "選擇2個這隻寶可夢身上附加的能量，將其丟棄。"
       }
     ],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/150/high.webp",
     "sub": "basic",
     "rule": "normal"
   },
@@ -23848,7 +23812,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/152/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "擲1次硬幣若為正面，則從自己的棄牌區選擇1張基本能量卡，附於備戰寶可夢身上。"
@@ -23867,7 +23831,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/153/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "查看對手的手牌，從其中選擇1張寶可夢卡，放回對手的牌庫下方。"
@@ -23886,7 +23850,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/154/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "這張卡可作為HP60的【無】屬性的【基礎】寶可夢放置於場上。這張卡不會陷入特殊狀態，無法撤退。若在自己的回合中，則可將場上的這張卡丟棄。 [特性]貝殼潮漩 只要這隻寶可夢在戰鬥場上，對手無法從手牌使出競技場卡。"
@@ -23905,7 +23869,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/155/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "這張卡可作為HP60的【無】屬性的【基礎】寶可夢放置於場上。這張卡不會陷入特殊狀態，無法撤退。若在自己的回合中，則可將場上的這張卡丟棄。 [特性]甲殼鎧甲 這隻寶可夢受到招式的傷害「-30」點。"
@@ -23924,7 +23888,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/156/high.webp",
     "sub": "item",
     "rule": "normal",
     "desc": "這張卡可作為HP60的【無】屬性的【基礎】寶可夢放置於場上。這張卡不會陷入特殊狀態，無法撤退。若在自己的回合中，則可將場上的這張卡丟棄。 [特性]琥珀守護 這隻寶可夢不會受到對手的寶可夢特性效果的影響。"
@@ -23943,7 +23907,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/157/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "附有這張卡的【基礎】寶可夢的弱點全部消除。"
@@ -23962,7 +23926,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/158/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "附有這張卡的【2階進化】寶可夢【撤退】所需的能量全部消除。"
@@ -23981,7 +23945,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/159/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "附有這張卡的【1階進化】寶可夢，受到對手的寶可夢招式的傷害「-30」點。"
@@ -24000,7 +23964,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/160/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "在自己的回合結束時，將附有這張卡的戰鬥寶可夢恢復「20」HP。"
@@ -24038,7 +24002,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/161/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "查看對手的手牌，從其中選擇1張【基礎】寶可夢卡，放置於對手的備戰區。然後，將那隻寶可夢與戰鬥寶可夢互換。"
@@ -24057,7 +24021,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/162/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "選擇1個對手的戰鬥寶可夢身上附加的能量，放回對手的手牌。然後，從自己的手牌選擇1張能量卡，附於戰鬥寶可夢身上。"
@@ -24076,7 +24040,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/163/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "從自己的牌庫抽出2張卡。在看過所有反面朝上的自己的獎賞卡的正面後，回復原樣。"
@@ -24095,7 +24059,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/164/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "查看自己的牌庫上方8張卡，從其中選擇任意數量的寶可夢卡，在給對手看過後加入手牌。將剩餘卡放回牌庫並重洗。"
@@ -24114,7 +24078,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/165/high.webp",
     "sub": "stadium",
     "rule": "normal",
     "desc": "雙方玩家在每個自己的回合時，可使用1次，若從自己的手牌將1張基本能量卡丟棄，則可從自己的牌庫抽出1張卡。"
@@ -24133,7 +24097,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4A/170/high.webp",
     "sub": "tool",
     "rule": "normal",
     "desc": "附有這張卡的寶可夢，可使用這張卡上寫的招式。[需要有足夠使用招式的能量。]將附於寶可夢身上的這張卡，在自己的回合結束時丟棄。"
@@ -24152,7 +24116,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4A/175/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "查看對手的手牌，從自己的牌庫抽出與其中支援者卡的張數×2張相同數量的卡。"
@@ -24171,7 +24135,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4A/178/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "從自己的牌庫選擇1張寶可夢卡（「擁有規則的寶可夢」除外），在給對手看過後加入手牌。並且重洗牌庫。可加入手牌的寶可夢卡的張數增加與自己的棄牌區的「帕底亞的學生」（這張卡除外）的張數相同數量。"
@@ -24190,7 +24154,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/196/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "查看對手的手牌，從其中選擇1張【基礎】寶可夢卡，放置於對手的備戰區。然後，將那隻寶可夢與戰鬥寶可夢互換。"
@@ -24209,7 +24173,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/197/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "選擇1個對手的戰鬥寶可夢身上附加的能量，放回對手的手牌。然後，從自己的手牌選擇1張能量卡，附於戰鬥寶可夢身上。"
@@ -24228,7 +24192,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/198/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "從自己的牌庫抽出2張卡。在看過所有反面朝上的自己的獎賞卡的正面後，回復原樣。"
@@ -24247,7 +24211,7 @@
     "weak": "",
     "ret": 0,
     "atks": [],
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV2A/199/high.webp",
     "sub": "supporter",
     "rule": "normal",
     "desc": "查看自己的牌庫上方8張卡，從其中選擇任意數量的寶可夢卡，在給對手看過後加入手牌。將剩餘卡放回牌庫並重洗。"
