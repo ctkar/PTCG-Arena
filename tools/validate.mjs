@@ -21,7 +21,7 @@ for (const file of mf.shards || []) {
     totalCards++;
     if (seenIds.has(id)) errs.push('Duplicate card id across shards: ' + id);
     seenIds.add(id);
-    if (c.hp !== undefined && (typeof c.hp !== 'number' || c.hp <= 0)) errs.push('Invalid hp on ' + id);
+    if (c.cat === 'pokemon' && (c.hp !== undefined && (typeof c.hp !== 'number' || c.hp <= 0))) errs.push('Invalid hp on ' + id);
     if (c.artUrl && !/^https?:\/\//i.test(c.artUrl)) {
       const cleanRel = c.artUrl.replace(/^\.\//, '').split('?')[0];
       if (!fs.existsSync(path.join(repo, cleanRel))) errs.push('Missing local art for ' + id + ': ' + cleanRel);
