@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=59';
-import { Arena3D } from './arena3d.js?v=59';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=59';
-import { Clock, E, bindView } from './engine.js?v=59';
-import { Net } from './net.js?v=59';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=60';
+import { Arena3D } from './arena3d.js?v=60';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=60';
+import { Clock, E, bindView } from './engine.js?v=60';
+import { Net } from './net.js?v=60';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -340,7 +340,8 @@ export const V = {
       else if (this.swapMode?.kind === 'switch') actBtn += `<button class="btn btn-p" style="width:100%" data-a="popSwap" data-v="${bi}">與戰鬥寶可夢交替</button>`;
       else if (this.swapMode?.kind === 'retreat' || E.canRetreatNow()) actBtn += `<button class="btn" style="width:100%" data-a="popSwap" data-v="${bi}">撤退換上此寶可夢</button>`;
     }
-    p.innerHTML = `<div class="stripe ${stCls(DB[id])}" style="border-radius:6px 6px 0 0;margin:-4px 0 2px"></div><div class="row" style="justify-content:flex-end;margin:-2px 0 -4px"><button class="btn" style="min-height:20px;padding:0 6px;font-size:10px" data-a="closePop">✕</button></div>${this.cardDetail(id, 1, slotKey)}${actBtn}`;
+    if (document.body.classList.contains('ar3d-on') && !document.body.classList.contains('mode-mobile') && !actBtn) { this.closePop(); return; }
+    p.innerHTML = `<div class="stripe ${stCls(DB[id])}" style="border-radius:6px 6px 0 0;margin:-4px 0 2px"></div><div class="row" style="justify-content:flex-end;margin:-2px 0 -4px"><button class="btn" style="min-height:20px;padding:0 6px;font-size:10px" data-a="closePop">✕</button></div>${this.cardDetail(id, 0, slotKey)}${actBtn}`;
     p.classList.add('open');
   },
   closePop() {
@@ -680,7 +681,7 @@ export const V = {
           if (S.d.actDk === v) S.d.actDk = S.d.decks[0].id;
           Net.syncProfile(); this.renLobby();
         },
-        insp: () => this.modal(`${this.cardDetail(v, 1)}<button class="btn" data-a="closeM">關閉</button>`),
+        insp: () => this.modal(`${this.cardDetail(v, 0)}<button class="btn" data-a="closeM">關閉</button>`),
         art: () => {
           const u = safeUrl($('art-u')?.value), cr = !!$('art-c')?.checked;
           S.d.art[v] = { url: u, crop: cr }; Net.syncProfile();
