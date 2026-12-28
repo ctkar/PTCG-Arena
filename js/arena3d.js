@@ -212,12 +212,12 @@ export const Arena3D = {
     mk('a3d-drawer-mask', 'div', el => { el.onclick = () => document.body.classList.remove('ar3d-drawer-open'); root.append(el); });
     mk('a3d-lens', 'div', el => root.append(el));
     mk('a3d-hud', 'div', hud => {
-      hud.innerHTML = `<div class="a3d-top-l"><span class="a3d-pill cyan mono" id="a3d-turn">T0</span><span class="a3d-pill gold mono"><span id="a3d-tm">60s</span><span class="a3d-tm-bar"><i id="a3d-tmb"></i></span></span><span class="a3d-pill mono" id="a3d-dk">庫 60</span><button type="button" class="a3d-btn ico" id="a3d-dis-btn">棄牌 0</button></div><div class="a3d-top-r"><div class="a3d-seg"><button type="button" class="a3d-btn on" data-a3d-cam="battle">對戰</button><button type="button" class="a3d-btn" data-a3d-cam="overview">全景</button><button type="button" class="a3d-btn" data-a3d-cam="closeup">特寫</button></div><button type="button" class="a3d-btn ico" id="a3d-sfx">${SFX.muted ? '靜音' : '音效'}</button><button type="button" class="a3d-btn ico" data-a="fs">全屏</button><button type="button" class="a3d-btn ico" id="a3d-drawer-btn">戰術</button></div><div class="a3d-primary-wrap"><button type="button" class="a3d-end-btn" id="a3d-primary-btn">結束回合</button></div>`;
+      hud.innerHTML = `<div class="a3d-top-l"><span class="a3d-pill cyan mono" id="a3d-turn">T0</span><span class="a3d-pill gold mono"><span id="a3d-tm">60s</span><span class="a3d-tm-bar"><i id="a3d-tmb"></i></span></span></div><div class="a3d-top-r"><div class="a3d-seg"><button type="button" class="a3d-btn on" data-a3d-cam="battle">對戰</button><button type="button" class="a3d-btn" data-a3d-cam="overview">全景</button><button type="button" class="a3d-btn" data-a3d-cam="closeup">特寫</button></div><button type="button" class="a3d-btn ico" id="a3d-sfx">${SFX.muted ? '靜音' : '音效'}</button><button type="button" class="a3d-btn ico" data-a="fs">全屏</button><button type="button" class="a3d-btn ico" id="a3d-drawer-btn">戰術</button></div><div class="a3d-primary-wrap"><button type="button" class="a3d-end-btn" id="a3d-primary-btn">結束回合</button></div>`;
       root.append(hud);
       hud.querySelectorAll('[data-a3d-cam]').forEach(b => b.onclick = () => this.setCamera(b.dataset.a3dCam));
       document.getElementById('a3d-sfx').onclick = e => { e.currentTarget.textContent = SFX.toggle() ? '靜音' : '音效'; };
       document.getElementById('a3d-drawer-btn').onclick = () => { document.body.classList.toggle('ar3d-drawer-open'); SFX.play('tap'); };
-      document.getElementById('a3d-dis-btn').onclick = () => document.querySelector('[data-a="disView"][data-v="p"]')?.click();
+      document.getElementById('a3d-dis-btn')?.addEventListener?.('click', () => document.querySelector('[data-a="disView"][data-v="p"]')?.click());
       document.getElementById('a3d-primary-btn').onclick = () => { const g = this.E?.G; if (!g) return; SFX.unlock(); if (g.ph === 'setup') this.E.confirmSetup(); else if (g.ph === 'main' && !g.pendingPromote) document.getElementById('btn-end')?.click(); };
     });
     const hand = document.getElementById('p-hand');
@@ -253,11 +253,11 @@ export const Arena3D = {
     tEl.textContent = `第${g.t}回 · ${lbl}`;
     tEl.className = 'a3d-pill mono ' + ((isOpp || isOppPromo) && !isMyPromo ? 'red' : g.ph === 'setup' ? 'ok' : 'cyan');
     const tm = document.getElementById('a3d-tm'), tmb = document.getElementById('a3d-tmb');
-    if (tm) tm.textContent = (g.tm ?? 60) + 's';
+    if (tm) tm.textContent = Math.min(60, Math.max(0, g.tm ?? 60)) + 's';
     if (tmb) { tmb.style.transform = `scaleX(${Math.max(0, Math.min(1, (g.tm ?? 60) / 60))})`; tmb.classList.toggle('low', (g.tm ?? 60) <= 12); }
     const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
     const _pre = Boolean(g.mode === 'pvp' && g.ph === 'setup' && !g.firstChosen);
-    setT('a3d-dk', `庫 ${_pre ? (g.p.dk.length + g.p.hand.length) : g.p.dk.length}`); setT('a3d-dis-btn', `棄牌 ${g.p.dis.length}`);
+    
     const pb = document.getElementById('a3d-primary-btn');
     if (pb) {
       if (g.ph === 'setup') {

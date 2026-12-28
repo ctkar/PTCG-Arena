@@ -1,8 +1,8 @@
-import { $, DB, S, getTag } from './data.js?v=48';
-import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=48';
-import { Arena3D } from './arena3d.js?v=48';
-import { FX } from './fx.js?v=48';
-import { Net } from './net.js?v=48';
+import { $, DB, S, getTag } from './data.js?v=49';
+import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=49';
+import { Arena3D } from './arena3d.js?v=49';
+import { FX } from './fx.js?v=49';
+import { Net } from './net.js?v=49';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -230,9 +230,7 @@ export const E = {
     return m && g.a.act && g.ph === 'main' && !(g.t === 1 && g.f === 'p') && m.cond !== 'paralyzed' && m.cond !== 'asleep' &&
       (DB[m.id]?.atks || []).some(a => (!a.gx || !g.p.gxUsed) && this.canPay(m.en, a.c));
   },
-  bonus() {
-    if (!this.G || this.G.ph !== 'main') return;
-    this.G.tm = Math.min(90, this.G.tm + 5);
+  bonus() { if (!this.G || this.G.ph !== 'main') return; this.G.tm = Math.min(60, (this.G.tm ?? 60) + 5);
     V.syncTimer(1);
   },
   log(m, c = '') {
