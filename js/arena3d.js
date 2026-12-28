@@ -1369,9 +1369,6 @@ export const Arena3D = {
 
   /* Orthonormal Front-Center Reveal (Deck Draw / Prize Take -> Hold Side-by-Side -> Swoop to Hand) */
   fxRevealToHand(cardObjs = [], fromType = 'deck', prizeIdxs = [], onCardLand = null) {
-    /* v52-force-top */ const _v52Top = o => { if (!o) return; o.renderOrder = 999; if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.depthTest = false; m.depthWrite = false; m.needsUpdate = true; }); } o.children?.forEach(_v52Top); };
-    /* v51-reveal-top */
-    // v47: elevate reveal group above all 3D HP bars & badges
     if (!this.ready || !cardObjs.length) { cardObjs.forEach(o => onCardLand?.(o.u)); return; }
     this._shake = 0;
     const THREE = this.THREE, n = Math.min(cardObjs.length, 7);
@@ -1399,7 +1396,7 @@ export const Arena3D = {
         const slab = this._makeCardSlab(this.DB?.[o.id], 0.92 * cardSc, 1.29 * cardSc);
         slab.position.copy(srcP);
         const startQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0));
-        slab.traverse(o => { o.renderOrder = 999; if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { m.depthTest = false; }); } }); slab.traverse?.(o => { o.renderOrder = 999; if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.depthTest = false; m.depthWrite = false; }); } }); this.this.scene?.children?.forEach(c => { if (c.userData?.isReveal) _v52Top(c); }); scene.add(slab); _v52Top(slab);
+        this._ensureOverlayScene(); this.overlayScene.add(slab);
         this._anims.push({
           t: 0, dur: n > 3 ? 1.48 : 1.30,
           update: u => {
@@ -1415,7 +1412,7 @@ export const Arena3D = {
               slab.scale.setScalar(1 - e * 0.35);
             }
           },
-          done: () => { this.scene.remove(slab); onCardLand?.(o.u); }
+          done: () => { this.overlayScene?.remove(slab); this.scene?.remove(slab); onCardLand?.(o.u); }
         });
       }, i * 80);
     });
@@ -1531,7 +1528,16 @@ export const Arena3D = {
     this.camera.position.set(this._camCur.pos[0] + sx, this._camCur.pos[1] + sy, this._camCur.pos[2]);
     this.camera.lookAt(this._camCur.tgt[0], this._camCur.tgt[1], this._camCur.tgt[2]);
     if (Math.abs(this.camera.fov - this._camCur.fov) > 0.05) { this.camera.fov = this._camCur.fov; this.camera.updateProjectionMatrix(); }
-    this.renderer.render(this.scene, this.camera);
+    if (this.overlayScene && this.overlayScene.children.length > 2) {
+      this.renderer.autoClear = false;
+      this.renderer.clear();
+      this.renderer.render(this.scene, this.camera);
+      this.renderer.clearDepth();
+      this.renderer.render(this.overlayScene, this.camera);
+      this.renderer.autoClear = true;
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
     this._raf = requestAnimationFrame(() => this._loop());
   }
 };
