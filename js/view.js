@@ -96,7 +96,7 @@ export const V = {
     const tlB = m ? E.dmgBonus(m) + E.elecBonus(isOppSlot ? 'a' : 'p', m) : 0;
     const oppPrz = E.G ? (isOppSlot ? E.G.p.prz.length : E.G.a.prz.length) : 6;
     const toolBar = m?.tool && DB[m.tool.id] ? `<div style="background:rgba(109,40,217,.3);border:1px solid #c084fc;padding:4px 7px;border-radius:6px;font-size:10px;color:#f3e8ff"><strong>裝備：${esc(DB[m.tool.id].n)}</strong> · ${esc(DB[m.tool.id].desc || '')}</div>` : '';
-    return `<div class="btw"><div class="row" style="gap:4px;min-width:0">${c.cat === 'pokemon' ? this.stgBadge(c) : ''}${this.fName(c)}${mu}</div><div class="row" style="gap:4px;flex-shrink:0">${c.hp ? `<span class="mono" style="color:var(--gold);font-weight:900">HP ${c.hp}</span>` : ''}<span class="badge mono">${c.era}代</span></div></div>${this.art(c, 1, 'detail')}${toolBar}${c.ab ? `<div style="color:var(--gold);font-size:10.5px;font-weight:700">${esc(c.ab)}</div>` : ''}${(c.atks || []).map(a => {
+    return `<div class="btw"><div class="row" style="gap:4px;min-width:0">${c.cat === 'pokemon' ? this.stgBadge(c) : ''}${this.fName(c)}${mu}</div><div class="row" style="gap:4px;flex-shrink:0">${c.hp ? `<span class="mono" style="color:var(--gold);font-weight:900">HP ${c.hp}</span>` : ''}<span class="badge mono">${c.era}代</span></div></div>${this.art(c, 1, 'detail')}${toolBar}${c.ab ? `<div style="color:var(--gold);font-size:10.5px;font-weight:700">${esc(typeof c.ab === 'object' && c.ab ? ((c.ab.n || c.ab.name || '') + (c.ab.desc ? '：' + c.ab.desc : '')) : c.ab)}</div>` : ''}${(c.atks || []).map(a => {
       const psB = a.ps ? (6 - oppPrz) * a.ps : 0;
       const base = a.d + psB + tlB;
       const live = base * wk;
