@@ -1,6 +1,6 @@
-import { $, DB, S, getTag } from './data.js?v=20';
-import { FX } from './fx.js?v=20';
-import { Net } from './net.js?v=20';
+import { $, DB, S, getTag } from './data.js?v=21';
+import { FX } from './fx.js?v=21';
+import { Net } from './net.js?v=21';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -125,12 +125,12 @@ export const E = {
         }
       } else if (c.abAct === 'embrace') {
         const tgs = this.mons('p').filter(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20);
-        const res = await V.pick({ title: '精神擁抱：選 1 隻超屬性寶可夢填超能並受 20 傷', items: tgs.map(x => ({ o: x.m, sub: `HP ${this.mHp(x.m) - x.m.dmg}`, val: x.k })), need: 1, cancel: 1, tag: 'ab' });
-        if (res?.length) {
-          const ei = g.p.dis.findIndex(x => x.id === 'e_psy'), tm = this.byKey(res[0]);
+        const tk = tgs.length === 1 ? tgs[0].k : await V.boardPick({ title: '精神擁抱：直接點擊我方超屬性寶可夢填超能 (-20 HP)', keys: tgs.map(x => x.k) });
+        if (tk) {
+          const ei = g.p.dis.findIndex(x => x.id === 'e_psy'), tm = this.byKey(tk);
           if (ei >= 0 && tm) {
             tm.en.push(g.p.dis.splice(ei, 1)[0]); tm.dmg += 20; this.bonus();
-            FX.pop(V.slotEl(res[0]), '-20', 'weak');
+            FX.slap(V.slotEl(tk), '#c084fc'); FX.pop(V.slotEl(tk), '-20', 'weak');
             this.log(`精神擁抱：填附超能至「${DB[tm.id].n}」(-20)`, 'p');
             V.render(); this.syncPvpState();
           }
@@ -274,7 +274,7 @@ export const E = {
       firstTurn: g.firstTurn, turn: turnRole || g.firstTurn || 'host',
       t: g.t, ph: g.ph === 'setup' || g.ph === 'over' ? g.ph : 'playing',
       pendingPromote: g.pendingPromote || null, pendingNextTurn: g.pendingNextTurn || null,
-      winner: g.winner || null, endReason: g.endReason || null,
+      winner: g.winner || null, endReason: g.endReason || null, coinEvt: g.coinEvt || null,
       sta: g.sta || null, q: { ...g.q }, tm: g.tm, dmg: g.dmg, log: g.log.slice(0, 30),
       host: isHost ? g.p : g.a, guest: isHost ? g.a : g.p
     };
@@ -311,6 +311,7 @@ export const E = {
     this.G = null;
     this.setBusy(false);
     V.swapMode = null;
+    V.cancelBoardSel?.();
     V.cleanDrag();
     V.closeM();
     Net.leaveRoom(isPvp ? role : null);
@@ -385,7 +386,7 @@ export const E = {
       firstTurn: st.firstTurn, turnRole: st.turn, rev: st.rev || 0,
       t: st.t || 0, f: st.firstTurn === this._pvpRole ? 'p' : 'a', cur: myTurn ? 'p' : 'a', ph,
       pendingPromote: st.pendingPromote || null, pendingNextTurn: st.pendingNextTurn || null,
-      candy: null, winner: st.winner || null, endReason: st.endReason || null,
+      candy: null, winner: st.winner || null, endReason: st.endReason || null, coinEvt: st.coinEvt || null,
       sta: st.sta || null, q: st.q || { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 },
       tm: typeof st.tm === 'number' ? st.tm : 60, dmg: st.dmg || 0,
       log: Array.isArray(st.log) ? st.log : [],
@@ -394,6 +395,13 @@ export const E = {
     this.setBusy(ph === 'opp' && st.pendingPromote !== this._pvpRole);
     if (!V.slotEl('p-act')) V.mountArena();
     V.render();
+    if (st.coinEvt?.id && st.coinEvt.id !== this._lastCoinEvtId) {
+      const skipInit = !this._lastCoinEvtId && this._justEnteredPvp;
+      this._lastCoinEvtId = st.coinEvt.id;
+      if (!skipInit && st.coinEvt.by && st.coinEvt.by !== this._pvpRole && st.ph === 'playing') {
+        V.watchCoin?.(st.coinEvt.title || '對手擲幣', Boolean(st.coinEvt.heads));
+      }
+    }
     if (st.ph === 'setup') {
       if (!firstChosen) {
         const delay = this._justEnteredPvp ? 850 : 60;
@@ -465,6 +473,7 @@ export const E = {
     this.clearLeaveTimer();
     this._pvpRole = Net.isHost() ? 'host' : 'guest';
     this._justEnteredPvp = true;
+    this._lastCoinEvtId = data?.state?.coinEvt?.id || null;
     this._promptedCallSeed = this._flippedSeed = this._announcedFirstSeed = null;
     Net.setRoomSnapshotHandler(d => this.applyRoomSnapshot(d));
     Net.setRematchResetHandler(async d => {
@@ -472,13 +481,13 @@ export const E = {
       const nextState = this.buildPvpInitState(d.hostDeck || this.G?.pd, d.guestDeck || this.G?.ad, seed, firstTurn);
       await Net.resetRoom(nextState, firstTurn);
     });
-    Clock.clear(); V.cleanDrag(); V.swapMode = null; V.closeM();
+    Clock.clear(); V.cleanDrag(); V.swapMode = null; V.cancelBoardSel?.(); V.closeM();
     V.mountArena();
     this.applyRoomSnapshot(data);
     const oppName = this._pvpRole === 'host' ? (data.guestName || '對手') : (data.hostName || '房主');
     FX.vsRibbon(`${S.d.user || '訓練家'}   VS   ${oppName}`);
   },
-  moveSetupSlot(fromKey, toKey) {
+  moveSetupSlot(fromKey, toKey, dropRect = null) {
     const g = this.G;
     if (!g || g.ph !== 'setup' || fromKey === toKey) return;
     if (g.mode === 'pvp' && g.p.prz.length > 0) return;
@@ -490,7 +499,7 @@ export const E = {
     const mTo = get(toKey);
     set(toKey, mFrom); set(fromKey, mTo || null);
     V.render();
-    FX.crossSlide(V.slotEl(toKey), mTo ? V.slotEl(fromKey) : null, rB, rA);
+    FX.crossSlide(V.slotEl(toKey), mTo ? V.slotEl(fromKey) : null, rB, dropRect || rA, dropRect ? 130 : 270);
     this.syncPvpState();
   },
   returnSetupToHand(fromKey) {
@@ -505,14 +514,14 @@ export const E = {
     V.render();
     this.syncPvpState();
   },
-  promoteFromBench(slotKey) {
+  promoteFromBench(slotKey, dropRect = null) {
     const g = this.G;
     if (!g || !slotKey.startsWith('p-ben-')) return;
     const bi = +slotKey.split('-')[2];
     if (!g.p.ben[bi] || g.p.act) return;
     if (g.mode === 'pvp' && g.pendingPromote !== this._pvpRole) return;
     if (g.mode !== 'pvp' && g.pendingPromote !== 'p') return;
-    const rB = V.slotEl(slotKey)?.getBoundingClientRect();
+    const rB = dropRect || V.slotEl(slotKey)?.getBoundingClientRect(), dur = dropRect ? 130 : 270;
     g.p.act = g.p.ben[bi];
     g.p.ben[bi] = null;
     this.log(`派出「${DB[g.p.act.id]?.n || ''}」上場補位`, 'p');
@@ -520,7 +529,7 @@ export const E = {
       g.pendingPromote = null;
       this.setBusy(false);
       V.render();
-      FX.crossSlide(V.slotEl('p-act'), null, null, rB);
+      FX.crossSlide(V.slotEl('p-act'), null, null, rB, dur);
       if (this._promoWait) { const fn = this._promoWait; this._promoWait = null; fn(); }
       return;
     }
@@ -529,13 +538,13 @@ export const E = {
       g.pendingPromote = oppRole;
       this.setBusy(true);
       V.render();
-      FX.crossSlide(V.slotEl('p-act'), null, null, rB);
+      FX.crossSlide(V.slotEl('p-act'), null, null, rB, dur);
       this.syncPvpState();
       return;
     }
     g.pendingPromote = null;
     V.render();
-    FX.crossSlide(V.slotEl('p-act'), null, null, rB);
+    FX.crossSlide(V.slotEl('p-act'), null, null, rB, dur);
     if (g.pendingNextTurn) {
       const nt = g.pendingNextTurn;
       g.pendingNextTurn = null;
@@ -545,29 +554,29 @@ export const E = {
       this.syncPvpState();
     }
   },
-  async swapBenchToActive(bi) {
+  async swapBenchToActive(bi, dropRect = null) {
     const g = this.G;
     if (!g || !g.p?.ben?.[bi]) return;
     const isMyPromo = (g.mode === 'pvp' && g.pendingPromote === this._pvpRole) || (g.mode !== 'pvp' && g.pendingPromote === 'p');
     if (isMyPromo) {
-      this.promoteFromBench(`p-ben-${bi}`);
+      this.promoteFromBench(`p-ben-${bi}`, dropRect);
       return;
     }
     if (g.ph === 'setup') {
-      this.moveSetupSlot(`p-ben-${bi}`, 'p-act');
+      this.moveSetupSlot(`p-ben-${bi}`, 'p-act', dropRect);
       return;
     }
     if (g.ph !== 'main' || this.busy) return;
     if (V.swapMode?.kind === 'switch') {
       const hi = g.p.hand.findIndex(x => x.u === V.swapMode.u);
       V.swapMode = null;
-      if (hi >= 0) await this.execDrop(hi, `p-ben-${bi}`, { x: innerWidth / 2, y: innerHeight / 2 });
+      if (hi >= 0) await this.execDrop(hi, `p-ben-${bi}`, { x: innerWidth / 2, y: innerHeight / 2 }, false, dropRect);
       else V.render();
       return;
     }
     if (V.swapMode?.kind === 'retreat' || this.canRetreatNow()) {
       V.swapMode = null;
-      await this.retreat(false, bi);
+      await this.retreat(false, bi, dropRect);
     }
   },
 
@@ -627,6 +636,7 @@ export const E = {
     Clock.clear(); this.G.t++; this.G.cur = s;
     this.G.candy = null; if (V) V.swapMode = null;
     ['p', 'a'].forEach(sd => this.mons(sd).forEach(x => { x.m.abUsed = false; }));
+    this.G.coinEvt = null;
     this.G.q = { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 };
     if (!this.G[s].dk.length) return this.finish(s === 'p' ? 'a' : 'p', '牌庫已抽乾');
     if (this.G.mode === 'pvp') {
@@ -662,8 +672,14 @@ export const E = {
     if (!remote && (this.busy || !this.G || this.G.ph !== 'main' || !this.G.sta || this.G.q.staU)) return;
     if (!this.G.p.dk.length) return V.toast('牌庫已空');
     this.setBusy(true); this.G.candy = null; V.swapMode = null; this.G.q.staU = 1; this.bonus();
+    const heads = Math.random() < 0.5;
+    if (this.G.mode === 'pvp') {
+      this.G.coinEvt = { id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, by: this._pvpRole, title: `${S.d.user || '對手'} 發動「${this.G.sta}」`, heads };
+      V.render();
+      this.syncPvpState();
+    } else V.render();
     try {
-      if (await V.coin(`發動競技場「${this.G.sta}」`)) {
+      if (await V.coin(`發動競技場「${this.G.sta}」`, heads)) {
         const okFn = o => DB[o.id]?.cat === 'pokemon';
         const res = await V.deckPick({ title: '桌台市正面：選擇 1 隻寶可夢加入手牌', deck: this.G.p.dk, filterFn: okFn, maxPick: 1, minPick: 0, tag: 'sta' });
         const got = this.takeDeck(this.G.p.dk, res, okFn);
@@ -676,7 +692,7 @@ export const E = {
       } else this.log('桌台市：反面', 'p');
     } finally { this.setBusy(false); V.render(); this.syncPvpState(); }
   },
-  async execDrop(idx, tk, pt, remote = false) {
+  async execDrop(idx, tk, pt, remote = false, dropRect = null) {
     if (this.busy && !remote) return;
     const g = this.G, p = g?.p, o = p?.hand?.[idx], c = o && DB[o.id];
     if (!c) return;
@@ -709,37 +725,38 @@ export const E = {
         this.log(`填附 ${c.n} 至「${DB[m.id].n}」`, 'p');
         V.render(); await FX.bezierEnergy(pt, V.slotEl(tk), c.type); V.render();
       } else if (c.cat === 'pokemon' && c.st > 0) {
-        const m = this.byKey(tk);
-        const mc = m && DB[m.id];
+        const m = this.byKey(tk), mc = m && DB[m.id], tEl = V.slotEl(tk);
         if (c.st === 2 && mc?.st === 0 && mc?.chain === c.chain) {
           const ci = g.candy ? p.hand.findIndex(x => x.u === g.candy.u) : p.hand.findIndex(x => x.id === 'rare_candy' || getTag(DB[x.id], 'rare_candy'));
           if (ci >= 0) {
             const candyObj = p.hand[ci];
             p.hand = p.hand.filter(x => x.u !== o.u && x.u !== candyObj.u);
-            p.dis.push(candyObj);
-            g.candy = null;
-            this.bonus();
-            V.render();
-            await FX.candySandwich(DB[candyObj.id], c, V.slotEl(tk), pt);
+            p.dis.push(candyObj); g.candy = null; this.bonus();
+            document.querySelector(`#p-hand [data-u="${o.u}"]`)?.remove();
+            document.querySelector(`#p-hand [data-u="${candyObj.u}"]`)?.remove();
+            await FX.evoDrop(c, tEl, pt, DB[candyObj.id]);
             this.doEvo('p', m, o, tk);
           }
         } else {
           p.hand.splice(idx, 1); this.bonus();
+          document.querySelector(`#p-hand [data-u="${o.u}"]`)?.remove();
+          await FX.evoDrop(c, tEl, pt);
           this.doEvo('p', m, o, tk);
         }
       } else if (c.id === 'rare_candy' || getTag(c, 'rare_candy')) {
-        const m = this.byKey(tk), bc = m && DB[m.id];
+        const m = this.byKey(tk), bc = m && DB[m.id], tEl = V.slotEl(tk);
         const s2Matches = p.hand.filter(h => DB[h.id]?.st === 2 && DB[h.id]?.chain === bc?.chain);
-        if (s2Matches.length === 1) {
+        if (s2Matches.length >= 1 && new Set(s2Matches.map(h => h.id)).size === 1) {
           const s2 = s2Matches[0];
           p.hand = p.hand.filter(x => x.u !== o.u && x.u !== s2.u);
           p.dis.push(o); g.candy = null; this.bonus();
-          V.render();
-          await FX.candySandwich(c, DB[s2.id], V.slotEl(tk), pt);
+          document.querySelector(`#p-hand [data-u="${o.u}"]`)?.remove();
+          document.querySelector(`#p-hand [data-u="${s2.u}"]`)?.remove();
+          await FX.evoDrop(DB[s2.id], tEl, pt, c);
           this.doEvo('p', m, s2, tk);
         } else if (s2Matches.length > 1) {
           g.candy = { u: o.u, tk, mu: m.u, chain: bc.chain };
-          V.toast('神奇糖果已就緒，請將手牌 2 階進化卡拖上目標寶可夢');
+          V.toast('神奇糖果已就緒，請將手牌要進化的 2 階寶可夢拖上目標');
         }
       } else if (c.id === 'potion' || healTag > 0) {
         const amt = healTag || 30;
@@ -772,8 +789,8 @@ export const E = {
         const rA = elA?.getBoundingClientRect(), rB = elB?.getBoundingClientRect();
         p.hand.splice(idx, 1); p.dis.push(o); if (isBoss) g.q.sup = 1;
         const nw = t.ben[bi]; t.act.cond = null; t.ben[bi] = t.act; t.act = nw;
-        this.bonus(); FX.cast(c, pt); V.render();
-        FX.crossSlide(V.slotEl(ts + '-act'), V.slotEl(`${ts}-ben-${bi}`), rA, rB);
+        this.bonus(); if (!dropRect) FX.cast(c, pt); V.render();
+        FX.crossSlide(V.slotEl(ts + '-act'), V.slotEl(`${ts}-ben-${bi}`), rA, dropRect || rB, dropRect ? 130 : 270);
         this.log(`「${c.n}」換上「${DB[nw.id].n}」`, 'p');
       } else if (c.id === 'ultra_ball' || getTag(c, 'discard') === '2') {
         await this.ultraBall(idx, pt);
@@ -978,7 +995,9 @@ export const E = {
 
     if (!this.G.a.act && aOcc.length) {
       aOcc.sort((x, y) => y.m.en.length - x.m.en.length);
-      this.G.a.act = aOcc[0].m; this.G.a.ben[aOcc[0].i] = null;
+      const aiBi = aOcc[0].i, rAiB = V.slotEl(`a-ben-${aiBi}`)?.getBoundingClientRect();
+      this.G.a.act = aOcc[0].m; this.G.a.ben[aiBi] = null;
+      V.render(); FX.crossSlide(V.slotEl('a-act'), null, null, rAiB);
     }
     if (!this.G.p.act && pOcc.length) {
       this.G.pendingPromote = 'p';
@@ -1000,7 +1019,7 @@ export const E = {
     if (m && m.cond === 'paralyzed') m.cond = null;
     await this.checkKO(s === 'p' ? 'a' : 'p');
   },
-  async retreat(remote = false, targetBi = null) {
+  async retreat(remote = false, targetBi = null, dropRect = null) {
     if (this.busy && !remote) return;
     const p = this.G?.p, pOcc = p ? this.benOcc('p') : [];
     if (!p || this.G.q.ret || !p.act || p.act.cond === 'paralyzed' || !pOcc.length) return;
@@ -1018,9 +1037,9 @@ export const E = {
       }
       let bi = (targetBi !== null && p.ben[targetBi]) ? targetBi : pOcc[0].i;
       if (targetBi === null && pOcc.length > 1) {
-        const res = await V.pick({ title: '撤退：選擇上場寶可夢', items: pOcc.map(({ m, i }) => ({ o: m, sub: `HP ${this.mHp(m) - m.dmg}/${this.mHp(m)}`, val: i })), need: 1, cancel: 1 });
-        if (!res) return;
-        bi = res[0];
+        const tk = await V.boardPick({ title: '撤退：直接點擊備戰區要換上場的寶可夢', keys: pOcc.map(x => `p-ben-${x.i}`) });
+        if (!tk) return;
+        bi = +tk.split('-')[2];
       }
       if (!remote) this.emit('retreat', { dis, bi });
       const rA = V.slotEl('p-act')?.getBoundingClientRect(), rB = V.slotEl(`p-ben-${bi}`)?.getBoundingClientRect();
@@ -1028,7 +1047,7 @@ export const E = {
       p.act.cond = null; const nw = p.ben[bi]; p.ben[bi] = p.act; p.act = nw;
       this.G.q.ret = 1; this.bonus();
       V.render();
-      FX.crossSlide(V.slotEl('p-act'), V.slotEl(`p-ben-${bi}`), rA, rB);
+      FX.crossSlide(V.slotEl('p-act'), V.slotEl(`p-ben-${bi}`), rA, dropRect || rB, dropRect ? 130 : 270);
       this.log(`撤退換上「${DB[nw.id].n}」`, 'p');
       this.syncPvpState();
     } finally {
@@ -1079,12 +1098,29 @@ export const E = {
         V.render(); FX.slap(V.slotEl(`a-ben-${sl}`)); await this.wait(200);
       }
     }
+    /* 1.5 Stadium Coin Flip (AI visible to player) */
+    if (g.sta && !g.q.staU && a.dk.length > 0) {
+      g.q.staU = 1; V.render();
+      const heads = Math.random() < 0.5;
+      await V.coin(`電腦發動競技場「${g.sta}」`, heads);
+      if (heads) {
+        const pi = a.dk.findIndex(o => DB[o.id]?.cat === 'pokemon');
+        if (pi >= 0) { const got = a.dk.splice(pi, 1)[0]; a.hand.push(got); this.log(`[電腦] 桌台市正面：檢索了「${DB[got.id].n}」`, 'a'); }
+        a.dk = this.shuf(a.dk);
+      } else this.log('[電腦] 桌台市：反面', 'a');
+      V.render(); await this.wait(200);
+    }
     /* 2. Evolution (Standard & Master) */
     if (lv !== 'easy' && g.t > 2) {
       for (const x of this.mons('a')) {
         if (!this.canEvo(x.m)) continue;
         const ei = a.hand.findIndex(h => DB[h.id]?.from === DB[x.m.id].n);
-        if (ei >= 0) { this.doEvo('a', x.m, a.hand.splice(ei, 1)[0], x.k); await this.wait(260); }
+        if (ei >= 0) {
+          const evoObj = a.hand.splice(ei, 1)[0];
+          await FX.evoDrop(DB[evoObj.id], V.slotEl(x.k), { x: innerWidth / 2, y: 20 });
+          this.doEvo('a', x.m, evoObj, x.k);
+          await this.wait(200);
+        }
       }
     }
     /* 3. Master: Potion on damaged active */
