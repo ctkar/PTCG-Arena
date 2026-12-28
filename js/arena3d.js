@@ -318,6 +318,31 @@ export const Arena3D = {
     this._matBump    = this._makeBumpTexture();
     this._matMat = new THREE.MeshStandardMaterial({ map:this._matTexBlue, bumpMap:this._matBump, bumpScale:0.016, roughness:0.78, metalness:0.12 });
     this._matMesh = new THREE.Mesh(new THREE.PlaneGeometry(MAT_W, MAT_D), this._matMat);
+    /* v63-mat-ball-aspect */
+    try {
+      const matTex = this._matMat?.map;
+      if (matTex && matTex.image) {
+        const img = matTex.image;
+        const c = document.createElement('canvas');
+        c.width = img.width || 1024; c.height = img.height || 1024;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        const ratio = (typeof MAT_D === 'number' && MAT_W) ? (MAT_D / MAT_W) : 0.72;
+        const cx = c.width * 0.5, cy = c.height * 0.5, r = Math.min(c.width, c.height) * 0.085;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(ratio, 1);
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(15,23,42,0.55)'; ctx.fill();
+        ctx.lineWidth = Math.max(3, r * 0.14); ctx.strokeStyle = 'rgba(250,204,21,0.75)'; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+        ctx.fillStyle = '#f8fafc'; ctx.fill(); ctx.stroke();
+        ctx.restore();
+        matTex.image = c; matTex.needsUpdate = true;
+      }
+    } catch (_) {}
+    
     this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this._matMesh.receiveShadow = true; this._matMesh.userData = { role:'mat' };
     scene.add(this._matMesh);
 
