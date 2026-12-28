@@ -80,69 +80,74 @@ export const FX = {
     ], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' });
     this.burst(r.left + r.width / 2, r.top + r.height / 2, col, 8);
   },
-  /* 4-Line FLIP Cross-Slide Swap (replaces giant 180° flip) */
-  crossSlide(elA, elB, rA, rB) {
-    const glide = (el, from, to) => {
-      if (!el || !from || !to) return;
-      const d = rotDelta(from.left - to.left, from.top - to.top);
+  localBox(r) {
+    return isRot()
+      ? { left: r.top, top: innerWidth - r.right, width: r.height, height: r.width }
+      : { left: r.left, top: r.top, width: r.width, height: r.height };
+  },
+  /* 4-Line FLIP Cross-Slide Swap (Full Unit Stack: Pokemon + Energy + Tool) */
+  crossSlide(elA, elB, rA, rB, durA = 270) {
+    const glide = (el, from, to, dur) => {
+      if (!el || !from || !to || !from.width || !to.width) return;
+      const d = rotDelta(
+        (from.left + from.width / 2) - (to.left + to.width / 2),
+        (from.top + from.height / 2) - (to.top + to.height / 2)
+      );
+      if (Math.hypot(d.x, d.y) < 3) return;
       el.animate([
-        { transform: `translate(${d.x}px,${d.y}px) scale(1.06)`, zIndex: 30 },
+        { transform: `translate(${d.x}px,${d.y}px) scale(1.04)`, zIndex: 30 },
         { transform: 'none', zIndex: 2 }
-      ], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' });
+      ], { duration: dur, easing: 'cubic-bezier(.22,1,.36,1)' });
     };
     if (elA && elB) {
-      const nA = elA.getBoundingClientRect(), nB = elB.getBoundingClientRect();
-      glide(elA, rB, nA);
-      glide(elB, rA, nB);
+      glide(elA, rB, elA.getBoundingClientRect(), durA);
+      glide(elB, rA, elB.getBoundingClientRect(), 270);
     } else if (elA && rB) {
-      glide(elA, rB, elA.getBoundingClientRect());
+      glide(elA, rB, elA.getBoundingClientRect(), durA);
     }
   },
   evoFlash(el) {
     if (!el) return;
-    const r = el.getBoundingClientRect();
+    const b = this.localBox(el.getBoundingClientRect());
     el.animate([
       { transform: 'scale(1)' },
-      { transform: 'scale(1.12)', filter: 'brightness(2.4)', offset: 0.45 },
+      { transform: 'scale(1.07)', filter: 'brightness(2)', offset: 0.4 },
       { transform: 'none', filter: 'none' }
-    ], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
-    this.burst(r.left + r.width / 2, r.top + r.height / 2, '#facc15', 12);
+    ], { duration: 280, easing: 'cubic-bezier(.22,1,.36,1)' });
+    this.burst(b.left + b.width / 2, b.top + b.height / 2, '#facc15', 12);
+  },
+  evoDrop(evoCard, targetEl, pt, candyCard = null) {
+    const r = targetEl?.getBoundingClientRect();
+    if (!r?.width || !evoCard) return Promise.resolve();
+    const b = this.localBox(r), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+    const dx = pt ? Math.max(-85, Math.min(85, (pt.x - cx) * 0.3)) : 0;
+    const dy = pt ? Math.max(-85, Math.min(-16, (pt.y - cy) * 0.3)) : -24;
+    const mkSlotCard = (c, border, z) => this.node('', {
+      position: 'fixed', left: b.left + 'px', top: b.top + 'px',
+      width: b.width + 'px', height: b.height + 'px',
+      borderRadius: '9px', zIndex: z, pointerEvents: 'none'
+    }, `<div class="fslot-in" style="border:2px solid ${border};box-shadow:0 12px 26px rgba(0,0,0,.74),0 0 18px ${border}"><div class="btw" style="font-size:10px;gap:2px;min-width:0"><strong style="color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.n)}</strong><span class="mono" style="font-weight:900;font-size:10px;flex-shrink:0">${c.hp || ''}</span></div><div class="f-art">${_artFn(c, 1)}</div><div class="btrack"><div class="bfill"></div></div><div style="min-height:14px"></div></div>`);
+    const jobs = [];
+    let cEl = null;
+    if (candyCard) {
+      cEl = mkSlotCard(candyCard, '#c084fc', 492);
+      this.burst(cx, cy, '#c084fc', 8);
+      jobs.push(cEl.animate([
+        { transform: `translate(${dx * 0.45}px,${Math.max(16, -dy)}px) scale(.88) rotate(-5deg)`, opacity: 0.5 },
+        { transform: 'scale(1.03) rotate(0deg)', opacity: 1, filter: 'brightness(1.45)', offset: 0.55 },
+        { transform: 'scale(.94)', opacity: 0, filter: 'brightness(2.4)' }
+      ], { duration: 190, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).finished);
+    }
+    const sEl = mkSlotCard(evoCard, '#facc15', 494);
+    jobs.push(sEl.animate([
+      { transform: `translate(${dx}px,${dy - (candyCard ? 14 : 0)}px) scale(1.1)`, opacity: candyCard ? 0 : 0.95 },
+      { transform: `translate(${dx * 0.3}px,${dy * 0.3}px) scale(1.04)`, opacity: 1, offset: 0.28 },
+      { transform: 'none', opacity: 1, filter: 'brightness(1.3)' }
+    ], { duration: candyCard ? 230 : 185, delay: candyCard ? 25 : 0, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).finished);
+    return Promise.all(jobs).then(() => { if (cEl) cEl.remove(); sEl.remove(); }).catch(() => { if (cEl) cEl.remove(); sEl.remove(); });
   },
   candySandwich(candyCard, stage2Card, targetEl, pt) {
-    if (!targetEl || !candyCard || !stage2Card) return Promise.resolve();
-    const r = targetEl.getBoundingClientRect();
-    const tx = r.left + r.width / 2, ty = r.top + r.height / 2;
-    const sx = pt ? pt.x : innerWidth / 2, sy = pt ? pt.y : innerHeight * 0.8;
-    const mkMini = (c, border, z) => this.node('', {
-      position: 'fixed', left: tx + 'px', top: ty + 'px', width: '92px', aspectRatio: '5/7',
-      borderRadius: '9px', background: 'var(--s2)', border: `2px solid ${border}`,
-      overflow: 'hidden', display: 'flex', flexDirection: 'column', zIndex: z,
-      boxShadow: `0 12px 28px rgba(0,0,0,.7), 0 0 18px ${border}`
-    }, `<div class="stripe ${stCls(c)}"></div><div style="padding:3px;font-weight:900;font-size:9.5px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.n)}</div><div style="padding:0 4px 4px;flex:1;min-height:0;display:flex">${_artFn(c, 1)}</div>`);
-
-    const cEl = mkMini(candyCard, '#c084fc', 492);
-    const s2El = mkMini(stage2Card, '#facc15', 494);
-    this.burst(tx, ty - 16, '#c084fc', 10);
-
-    const a1 = cEl.animate([
-      { transform: `translate(calc(-50% + ${(sx - tx) * 0.45}px), calc(-50% + ${Math.max(70, sy - ty)}px)) scale(.75) rotate(-12deg)`, opacity: 0.2 },
-      { transform: 'translate(-50%, -68%) scale(1.08) rotate(4deg)', opacity: 1, filter: 'brightness(1.3)', offset: 0.42 },
-      { transform: 'translate(-50%, -56%) scale(1.12) rotate(0deg)', opacity: 1, filter: 'brightness(1.8)', offset: 0.68 },
-      { transform: 'translate(-50%, -50%) scale(.65)', opacity: 0, filter: 'brightness(3)' }
-    ], { duration: 640, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
-
-    const a2 = s2El.animate([
-      { transform: `translate(calc(-50% + ${(sx - tx) * 0.35}px), calc(-50% - 92px)) scale(1.06)`, opacity: 0.85 },
-      { transform: 'translate(-50%, -106%) scale(1.18)', opacity: 1, offset: 0.48 },
-      { transform: 'translate(-50%, -50%) scale(.96)', opacity: 1, filter: 'brightness(1.7)', offset: 0.82 },
-      { transform: 'translate(-50%, -50%) scale(1.08)', opacity: 0, filter: 'brightness(2.6)' }
-    ], { duration: 640, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
-
-    return Promise.all([a1.finished, a2.finished]).then(() => {
-      cEl.remove(); s2El.remove();
-      this.burst(tx, ty, '#c084fc', 12);
-      this.burst(tx, ty, '#facc15', 10);
-    }).catch(() => { cEl.remove(); s2El.remove(); });
+    return this.evoDrop(stage2Card, targetEl, pt, candyCard);
   },
   pop(el, txt, cls = '') {
     if (!el) return;
