@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=60';
-import { Arena3D } from './arena3d.js?v=60';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=60';
-import { Clock, E, bindView } from './engine.js?v=60';
-import { Net } from './net.js?v=60';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=61';
+import { Arena3D } from './arena3d.js?v=61';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=61';
+import { Clock, E, bindView } from './engine.js?v=61';
+import { Net } from './net.js?v=61';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1162,7 +1162,8 @@ export const V = {
         burned: `<div class="badge b-err" style="justify-content:center;font-size:10px">🔥 灼傷中：回合間扣 20 傷害</div>`
       })[act.cond] || '';
       const abBtn = ac.abAct ? `<button class="btn ${canActAb ? 'btn-p' : 'is-off'}" style="min-height:24px;padding:1px 8px;font-size:10px;width:100%;margin-top:3px" data-a="useAb" data-v="p-act">${act.abUsed ? '本回合已發動特性' : '發動特性'}</button>` : '';
-      const abHtml = ac.ab ? `<div class="ab-strip">${esc(ac.ab)}${abBtn}</div>` : '';
+      const _abN = typeof ac.ab === 'string' ? ac.ab.trim() : String(ac.ab?.n || ac.ab?.name || '').trim();
+      const abHtml = _abN ? `<div class="ab-strip">特性：${esc(_abN)}${abBtn}</div>` : '';
       const atksHtml = (ac.atks || []).map((a, i) => {
         const psB = a.ps ? (6 - g.a.prz.length) * a.ps : 0;
         const enB = a.perE ? act.en.length * a.perE : 0;

@@ -1,5 +1,5 @@
-/* ptcg-v60 — Single-Source Version Controller */
-const APP_VER = '60';
+/* ptcg-v61 — Single-Source Version Controller */
+const APP_VER = '61';
 const CACHE = 'ptcg-arena-v' + APP_VER;
 const VQ = '?v=' + APP_VER;
 const CORE = [
