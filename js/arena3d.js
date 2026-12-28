@@ -1369,7 +1369,7 @@ export const Arena3D = {
 
   /* Orthonormal Front-Center Reveal (Deck Draw / Prize Take -> Hold Side-by-Side -> Swoop to Hand) */
   fxRevealToHand(cardObjs = [], fromType = 'deck', prizeIdxs = [], onCardLand = null) {
-    /* v50-hide-bars */ const _hBars = Object.values(this._slotObjs || {}).map(s => s.hudSprite).filter(Boolean); _hBars.forEach(s => { s.visible = false; }); setTimeout(() => { _hBars.forEach(s => { if (s) s.visible = true; }); }, 1650);
+    /* v51-reveal-top */
     // v47: elevate reveal group above all 3D HP bars & badges
     if (!this.ready || !cardObjs.length) { cardObjs.forEach(o => onCardLand?.(o.u)); return; }
     this._shake = 0;
@@ -1398,7 +1398,7 @@ export const Arena3D = {
         const slab = this._makeCardSlab(this.DB?.[o.id], 0.92 * cardSc, 1.29 * cardSc);
         slab.position.copy(srcP);
         const startQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0));
-        slab.traverse(o => { o.renderOrder = 999; if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { m.depthTest = false; }); } }); this.scene.add(slab);
+        slab.traverse(o => { o.renderOrder = 999; if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { m.depthTest = false; }); } }); slab.traverse?.(o => { o.renderOrder = 999; if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.depthTest = false; m.depthWrite = false; }); } }); this.scene.add(slab);
         this._anims.push({
           t: 0, dur: n > 3 ? 1.48 : 1.30,
           update: u => {

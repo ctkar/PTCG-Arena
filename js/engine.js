@@ -1,8 +1,8 @@
-import { $, DB, S, getTag } from './data.js?v=50';
-import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=50';
-import { Arena3D } from './arena3d.js?v=50';
-import { FX } from './fx.js?v=50';
-import { Net } from './net.js?v=50';
+import { $, DB, S, getTag } from './data.js?v=51';
+import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=51';
+import { Arena3D } from './arena3d.js?v=51';
+import { FX } from './fx.js?v=51';
+import { Net } from './net.js?v=51';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -454,6 +454,7 @@ export const E = {
       p: st[this._pvpRole], a: st[oppRole]
     };
     this.setBusy(ph === 'opp' && st.pendingPromote !== this._pvpRole);
+    /* v51-snap-clock */ if (ph === 'main' && !Clock.t) { Clock.turn(() => { if (!this.G || this.G.ph !== 'main') return; this.G.tm = Math.max(0, Math.min(60, (this.G.tm ?? 60) - 1)); V?.syncTimer?.(); if (this.G.tm <= 0) this.endCheck('p'); }); } else if (ph !== 'main') { Clock.clear(); }
     if (!V.slotEl('p-act')) V.mountArena();
     V.render();
     if (st.ph === 'setup' && firstChosen && this._dealtSeed !== st.seed && this.G.p.hand.length) {
@@ -758,6 +759,7 @@ export const E = {
       const oppRole = this._pvpRole === 'host' ? 'guest' : 'host';
       this.G.turnRole = s === 'p' ? this._pvpRole : oppRole;
       this.G.ph = s === 'p' ? 'main' : 'opp';
+      /* v51-pvp-clock */ if (s === 'p') { Clock.turn(() => { if (!this.G || this.G.ph !== 'main') return; this.G.tm = Math.max(0, Math.min(60, (this.G.tm ?? 60) - 1)); V?.syncTimer?.(); if (this.G.tm <= 0) this.endCheck('p'); }); }
       this.setBusy(s !== 'p');
       this.G.tm = 60;
       this.draw(s, 1, s === 'p' ? 1 : 0);
