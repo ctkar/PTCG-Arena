@@ -189,7 +189,8 @@
       }
     ],
     "onEvo": "infernal",
-    "ab": "特性【煉獄支配】：進化時從牌庫填附最多 2 張基本火能量並洗牌"
+    "ab": "特性【煉獄支配】：進化時從牌庫填附最多 2 張基本火能量並洗牌",
+    "artUrl": "assets/arts/charizard.jpg"
   },
   "moltres": {
     "id": "moltres",
@@ -228,7 +229,8 @@
         "rec": 30,
         "disE": 2
       }
-    ]
+    ],
+    "artUrl": "assets/arts/moltres.jpg"
   },
   "miraidon": {
     "id": "miraidon",
@@ -257,7 +259,8 @@
       }
     ],
     "ab": "特性【聯合隊伍】：每回合 1 次，從牌庫搜尋最多 2 隻基礎雷屬性寶可夢放置到備戰區並洗牌",
-    "abAct": "tandem"
+    "abAct": "tandem",
+    "artUrl": "assets/arts/miraidon.jpg"
   },
   "pikachu": {
     "id": "pikachu",
@@ -294,7 +297,8 @@
         "disE": 2
       }
     ],
-    "ab": "特性【堅定之心】：滿 HP 時若因對手招式傷害氣絕，改為保留 10 HP 不氣絕"
+    "ab": "特性【堅定之心】：滿 HP 時若因對手招式傷害氣絕，改為保留 10 HP 不氣絕",
+    "artUrl": "assets/arts/pikachu.jpg"
   },
   "zapdos": {
     "id": "zapdos",
@@ -428,7 +432,8 @@
         "desc": "選擇棄置 1 張能量",
         "disE": 1
       }
-    ]
+    ],
+    "artUrl": "assets/arts/mewtwo_gx.jpg"
   },
   "research": {
     "id": "research",
