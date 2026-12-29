@@ -38,8 +38,8 @@ export const orbs = (a, s = 14) => {
   return `<span class="e-stk">${Object.entries(m).map(([k, v]) => `${orb(k, s)}${v > 1 ? `<span class="e-cnt">×${v}</span>` : ''}`).join('')}</span>`;
 };
 export const stCls = c => c.cat === 'trainer' ? `st-${c.sub}` : `st-${c.type || 'colorless'}`;
-export { CAT_TAGS, SUB_TAGS, STANDARD_ERAS, REPRINT_LEGAL, RULE_TAGS, TRAIT_TAGS, TYPE_NAMES, getCardRule, isRot, getCardSub, stampCardTags, validateDeck } from './tags.js?v=103';
-import { isRot, validateDeck } from './tags.js?v=103';
+export { CAT_TAGS, SUB_TAGS, STANDARD_ERAS, REPRINT_LEGAL, RULE_TAGS, TRAIT_TAGS, TYPE_NAMES, getCardRule, isRot, getCardSub, stampCardTags, validateDeck } from './tags.js?v=104';
+import { isRot, validateDeck } from './tags.js?v=104';
 
 export const DB = {};
 [
@@ -163,7 +163,7 @@ export async function loadExternalCards() {
   try {
     let shards = ['cards_G.json'];
     try {
-      const mRes = await fetch('./data/shards.json?v=103', { cache: 'no-store' });
+      const mRes = await fetch('./data/shards.json?v=104', { cache: 'no-store' });
       if (mRes.ok) {
         const mf = await mRes.json();
         if (Array.isArray(mf?.shards) && mf.shards.length) shards = mf.shards;
@@ -171,7 +171,7 @@ export async function loadExternalCards() {
     } catch {}
     const results = await Promise.all(shards.map(async f => {
       try {
-        const r = await fetch('./data/' + f + '?v=103', { cache: 'no-store' });
+        const r = await fetch('./data/' + f + '?v=104', { cache: 'no-store' });
         return r.ok ? await r.json() : null;
       } catch { return null; }
     }));
@@ -194,11 +194,33 @@ export const S = {
         this.d = JSON.parse(r); migrateSave(this.d);
         this.d.art ||= {};
         this.d.hist ||= [];
-        if (Array.isArray(this.d.decks)) PRESETS.forEach(pr => { if (!this.d.decks.some(d => d.id === pr.id)) this.d.decks.unshift(structuredClone(pr)); });
+        this.syncPresets(this.d);
         return;
       }
     } catch (_) {}
     this.d = { user: null, thm: 'vibrant', mode: null, w: 0, l: 0, actDk: 'd_gh', art: {}, hist: [], decks: structuredClone(PRESETS) };
+  },
+  syncPresets(d = this.d) {
+    if (!d || !Array.isArray(d.decks)) return false;
+    let dirty = false;
+    const seen = new Set();
+    d.decks = d.decks.filter(x => x && x.id && !seen.has(x.id) && seen.add(x.id));
+    PRESETS.forEach(pr => {
+      const ex = d.decks.find(x => x.id === pr.id);
+      if (!ex) {
+        d.decks.unshift(structuredClone(pr));
+        dirty = true;
+      } else {
+        const curTot = Object.values(ex.c || {}).reduce((a, b) => a + b, 0);
+        const prTot = Object.values(pr.c || {}).reduce((a, b) => a + b, 0);
+        if (curTot !== 60 && prTot === 60) {
+          ex.n = pr.n;
+          ex.c = structuredClone(pr.c);
+          dirty = true;
+        }
+      }
+    });
+    return dirty;
   },
   save() {
     try { localStorage.setItem(this.K, JSON.stringify(this.d)); } catch (_) {}

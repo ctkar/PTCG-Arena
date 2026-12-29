@@ -1,5 +1,5 @@
-import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=103';
-import { S, mergeCardMap } from './data.js?v=103';
+import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=104';
+import { S, mergeCardMap } from './data.js?v=104';
 
 export const Net = {
   online: false,
@@ -155,7 +155,9 @@ export const Net = {
         if (remote.actDk) S.d.actDk = remote.actDk;
         if (Array.isArray(remote.hist)) S.d.hist = remote.hist;
         if (remote.art && typeof remote.art === 'object') S.d.art = { ...S.d.art, ...remote.art };
-        S.save();
+        const _presetDirty = S.syncPresets(S.d);
+      S.save();
+      if (_presetDirty) this.syncProfile();
       } else {
         await this.syncProfile();
       }
