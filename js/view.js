@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts } from './data.js?v=70';
-import { Arena3D } from './arena3d.js?v=70';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=70';
-import { Clock, E, bindView } from './engine.js?v=70';
-import { Net } from './net.js?v=70';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts } from './data.js?v=71';
+import { Arena3D } from './arena3d.js?v=71';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=71';
+import { Clock, E, bindView } from './engine.js?v=71';
+import { Net } from './net.js?v=71';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1525,10 +1525,10 @@ if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () =
 else V.init();
 
 
-/* ptcg-mobile-runtime-v3 (unified IDB 250 LRU + RAM blob + Dynamic DPR + native lock + hand peek) */
+/* ptcg-mobile-runtime-v4 (IDB 250 LRU + RAM blob + readable HUD counts + Dynamic DPR + auto-landscape lock + hand peek) */
 (() => {
-  if (window.__ptcgMobRT3) return;
-  window.__ptcgMobRT3 = 1;
+  if (window.__ptcgMobRT4) return;
+  window.__ptcgMobRT4 = 1;
   const blobMap = (window.__ptcgBlobMap = window.__ptcgBlobMap || new Map());
   const inFlight = new Map(), queued = new Set();
   const HOSTS = ['https://assets.tcgdex.net/', 'https://raw.githubusercontent.com/', 'https://images.pokemontcg.io/'];
@@ -1606,11 +1606,30 @@ else V.init();
     im.style.display = 'none';
   };
 
+  // Fix #1: Sync readable top-bar count pills on every Arena3D sync (0 polling, 0 CPU)
+  let cntBar = null;
+  const syncCounts = g => {
+    if (!g?.p || !g?.a) return;
+    if (!cntBar) {
+      cntBar = document.createElement('div');
+      cntBar.id = 'ptcg-counts-hud';
+      cntBar.innerHTML = '<span class="ptcg-cnt">敵手<b id="pc-ah">0</b></span><span class="ptcg-cnt">敵庫<b id="pc-adk">0</b></span><span class="ptcg-cnt">我庫<b id="pc-pdk">0</b></span><button type="button" class="ptcg-cnt is-btn" id="pc-pdis-b">棄牌<b id="pc-pdis">0</b></button>';
+      document.body.appendChild(cntBar);
+      document.getElementById('pc-pdis-b').onclick = () => document.querySelector('[data-a="disView"][data-v="p"]')?.click();
+    }
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+    set('pc-ah', g.a.hand?.length || 0);
+    set('pc-adk', g.a.dk?.length || 0);
+    set('pc-pdk', g.p.dk?.length || 0);
+    set('pc-pdis', g.p.dis?.length || 0);
+  };
+
   let pill = null, pTm = null, pCap = null, runId = 0, closed = false;
   const hidePill = (ms = 0) => { clearTimeout(pTm); const fn = () => { clearTimeout(pCap); closed = true; if (pill) { pill.classList.add('is-done'); pill.style.opacity = '0'; } }; ms ? (pTm = setTimeout(fn, ms)) : fn(); };
   const showPill = txt => { if (!pill) { pill = document.createElement('div'); pill.className = 'ptcg-preload-pill'; document.body.appendChild(pill); } pill.classList.remove('is-done'); pill.textContent = txt; pill.style.opacity = '1'; };
   window.__ptcgPreloadReset = () => { runId++; hidePill(0); };
   window.__ptcgPreloadMatch = async (g, db) => {
+    syncCounts(g);
     if (!g || !db) return;
     await idbReady;
     const miss = [], loc = new Set();
@@ -1663,11 +1682,13 @@ else V.init();
     else if (window.__A3D__?.active) { setD(dIdle); window.__A3D__?.wake?.(500); }
   });
 
-  // Native App lock + collapsible mobile hand dock
+  // Auto-request landscape lock on first tap (supported browsers) + native lock + hand peek + portrait <select>
+  document.addEventListener('pointerdown', () => { try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch (_) {} }, { once: true, passive: true });
   const isForm = t => Boolean(t?.closest?.('input,textarea,select'));
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
   document.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });
   ['contextmenu', 'selectstart', 'dragstart'].forEach(ev => document.addEventListener(ev, e => { if (!isForm(e.target)) e.preventDefault(); }));
+
   let hSy = 0;
   document.addEventListener('pointerdown', e => {
     const hd = document.getElementById('hand-dock'); if (!hd || !document.body.classList.contains('ar3d-on')) return;
@@ -1675,12 +1696,31 @@ else V.init();
       hSy = e.clientY;
       const hc = e.target.closest('.hcard'); if (hc) { hc.classList.add('hand-touch'); setTimeout(() => hc.classList.remove('hand-touch'), 1600); }
       if (!hd.classList.contains('hand-open')) { hd.classList.add('hand-open'); hd.dataset.justOpen = String(Date.now()); }
-    } else if (!e.target.closest('#pop,.modal-card')) hd.classList.remove('hand-open');
+    } else if (!e.target.closest('#pop,.modal-card,.ptcg-sel-ov')) hd.classList.remove('hand-open');
   }, true);
   document.addEventListener('pointerup', e => { const hd = document.getElementById('hand-dock'); if (!hd || !hSy) return; const dy = e.clientY - hSy; hSy = 0; if (Math.abs(dy) > 36) hd.classList.toggle('hand-open', dy < 0); }, true);
   document.addEventListener('click', e => {
     const hd = document.getElementById('hand-dock'); if (!hd || !e.target.closest('#hand-dock')) return;
     const jo = Number(hd.dataset.justOpen || 0);
     if (jo && Date.now() - jo < 320 && Math.min(innerWidth, innerHeight) <= 520) { hd.dataset.justOpen = '0'; e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  const portMq = window.matchMedia?.('(max-width:950px) and (orientation:portrait)');
+  document.addEventListener('pointerdown', e => {
+    if (!portMq?.matches) return;
+    const sel = e.target.closest('select'); if (!sel || sel.disabled) return;
+    e.preventDefault(); e.stopPropagation();
+    document.querySelector('.ptcg-sel-ov')?.remove();
+    const ov = document.createElement('div'); ov.className = 'ptcg-sel-ov';
+    const box = document.createElement('div'); box.className = 'ptcg-sel-box';
+    [...sel.options].forEach(op => {
+      const btn = document.createElement('button'); btn.type = 'button';
+      btn.className = 'ptcg-sel-opt' + (op.value === sel.value ? ' is-cur' : '');
+      btn.textContent = op.textContent; btn.disabled = op.disabled;
+      btn.onclick = () => { sel.value = op.value; sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); ov.remove(); };
+      box.appendChild(btn);
+    });
+    ov.onclick = ev => { if (ev.target === ov) ov.remove(); };
+    ov.appendChild(box); (sel.closest('.view.on,#ar-root') || document.body).appendChild(ov);
   }, true);
 })();
