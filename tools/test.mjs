@@ -8,7 +8,7 @@ globalThis.document ||= { getElementById: () => null, querySelectorAll: () => []
 globalThis.localStorage ||= { _m: new Map(), getItem(k) { return this._m.get(k) ?? null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } };
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { isRot, solveEnergyCost, validateDeck, stampCardTags } = await import('../js/tags.js');
+const { isRot, solveEnergyCost, validateDeck, stampCardTags, solveDamage } = await import('../js/tags.js');
 const { DB, mergeCardMap, buildCardIndex, searchCards } = await import('../js/data.js');
 
 // Load shard data into DB
@@ -53,3 +53,8 @@ test('5. stampCardTags & validateDeck callable', () => {
 });
 
 console.log(`[TEST OK] ${passed}/${passed} suites passed`);
+
+test('6. solveDamage pipeline (bonus + weak x2)', () => {
+  const d = solveDamage({ base: 30, perE: 20, enCount: 2, toolBonus: 10, auraBonus: 0, prizeTaken: 1, perPrize: 10, weak: true });
+  if (d !== 180) throw new Error('Expected 180, got ' + d);
+});

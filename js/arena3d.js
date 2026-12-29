@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=82';
-import { isOppPhase } from './fsm.js?v=82';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=82';
+import { Bus } from './bus.js?v=83';
+import { isOppPhase } from './fsm.js?v=83';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=83';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -276,7 +276,7 @@ export const Arena3D = {
   _buildScene() {
     const THREE = this.THREE, host = document.getElementById('ar-3d-host'); host.innerHTML = '';
     const rdr = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'low-power', alpha: false, stencil: false});
-    rdr.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    rdr.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     rdr.outputColorSpace = THREE.SRGBColorSpace; rdr.toneMapping = THREE.ACESFilmicToneMapping; rdr.toneMappingExposure = 1.22;
     rdr.shadowMap.enabled = false; rdr.shadowMap.type = THREE.PCFSoftShadowMap;
     host.appendChild(rdr.domElement); this.renderer = rdr;
@@ -499,9 +499,9 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     if (!c) return this._backTex;
     const cu = this.S?.d?.art?.[c.id], _pRaw = safeImgUrl(cu?.url) || safeImgUrl(c.artUrl), primary = /* ptcg-v68-lowart */ (/^https:\/\/assets\.tcgdex\.net\/[^?#]+\/high\.(webp|png|jpg)(\?[^#]*)?$/i.test(_pRaw) ? _pRaw.replace(/\/high\.(webp|png|jpg)(\?[^#]*)?$/i, '/low.$1$2') : _pRaw), dex = Number(c.dex) > 0 ? Math.floor(Number(c.dex)) : 0;
     const pokeApi = dex ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${dex}.png` : '';
-    const key = `${c.id}|${primary}|${cu?.crop ? 1 : 0}`; if (this._texCache.has(key)) return this._texCache.get(key);
+    const key = `${c.id}|${primary}|${cu?.crop ? 1 : 0}`; if (this._texCache.has(key)) { const hit = this._texCache.get(key); this._texCache.delete(key); this._texCache.set(key, hit); return hit; }
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 716; const ctx = cv.getContext('2d');
-    this._drawCardCanvas(ctx, c); const tex = new this.THREE.CanvasTexture(cv); tex.colorSpace = this.THREE.SRGBColorSpace; tex.anisotropy = 8; this._texCache.set(key, tex);
+    this._drawCardCanvas(ctx, c); const tex = new this.THREE.CanvasTexture(cv); tex.colorSpace = this.THREE.SRGBColorSpace; tex.anisotropy = 8; if (this._texCache.size >= 96) { const oldest = this._texCache.keys().next().value; const oldTex = this._texCache.get(oldest); this._texCache.delete(oldest); try { oldTex?.dispose?.(); } catch {} } this._texCache.set(key, tex);
     const load = (u, full, fb) => {
       if (!u) return; const _bl = window.__ptcgBlobMap?.get(u); if (_bl) u = _bl; const img = new Image(); if (/^https?:\/\//i.test(u)) img.crossOrigin = 'anonymous'; img.referrerPolicy = 'no-referrer';
       img.onload = () => { try { this._drawCardCanvas(ctx, c, img, full); tex.needsUpdate = true; this.wake?.(250); } catch { if (fb && fb !== u) load(fb, false, ''); } };
