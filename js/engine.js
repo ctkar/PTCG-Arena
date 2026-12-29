@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=79';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=79';
-import { Arena3D } from './arena3d.js?v=79';
-import { FX } from './fx.js?v=79';
-import { Net } from './net.js?v=79';
-import { Bus } from './bus.js?v=79';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=79';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=79';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=80';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=80';
+import { Arena3D } from './arena3d.js?v=80';
+import { FX } from './fx.js?v=80';
+import { Net } from './net.js?v=80';
+import { Bus } from './bus.js?v=80';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=80';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=80';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -388,7 +388,7 @@ export const E = {
     const oppReq = Boolean(isHost ? data.r0 : data.r1);
     const oppName = isHost ? (data.guestName || '對手') : (data.hostName || '房主');
     const inv = $('rm-invite'), btn = $('btn-rematch'), wt = $('rm-wait');
-    if (data.leftBy && data.leftBy !== this._pvpRole) {
+    if (data.leftBy && data.leftBy !== this._pvpRole) { if (this.G) { this.G.winner = this._pvpRole; this.G.endReason = '對手已離開房間'; }
       if (btn) { btn.disabled = true; btn.className = 'btn'; btn.textContent = '對手已離場'; }
       if (inv) { inv.style.display = 'block'; inv.className = 'rm-left-banner'; inv.textContent = `對手「${data.leftName || oppName}」已離開房間`; }
       if (!this._leaveTimer) {
@@ -424,11 +424,12 @@ export const E = {
     }
   },
   applyRoomSnapshot(data) {
+    /* v80-stale-snap-guard */ if (data?.state?.seed && this.G?.seed === data.state.seed && typeof data.state.rev === 'number' && typeof this.G?.rev === 'number' && data.state.rev < this.G.rev && !data?.leftBy) return;
     if (!this._pvpRole) return;
     if (data) this.syncRematchUI(data);
     const st = data?.state;
     if (!st || !this._pvpRole) return;
-    if (data?.leftBy && data.leftBy !== this._pvpRole && st.ph !== 'over') {
+    if (data?.leftBy && data.leftBy !== this._pvpRole && st.ph !== 'over') { if (this.G) { this.G.winner = this._pvpRole; this.G.endReason = '對手已離開房間'; }
       V.toast('對手已離開房間');
       this.exitBattleToLobby();
       return;
@@ -1001,10 +1002,8 @@ export const E = {
       if (atk.gx) this.G[s].gxUsed = true;
       if (s === 'p') { this.bonus(); if (!remote) this.emit('attack', { ai }); }
 
-      const enB = atk.perE ? att.en.length * atk.perE : 0;
-      let dmg = atk.d + enB + this.dmgBonus(att) + this.elecBonus(s, att) + (atk.ps ? (6 - this.G[opp].prz.length) * atk.ps : 0);
       const wk = dc.weak === ac.type;
-      if (wk) dmg *= 2;
+      let dmg = solveDamage({ base: atk.d, perE: atk.perE || 0, enCount: att.en.length, toolBonus: this.dmgBonus(att), auraBonus: this.elecBonus(s, att), prizeTaken: 6 - this.G[opp].prz.length, perPrize: atk.ps || 0, weak: wk });
       const wasFull = def.dmg === 0; let endured = false; if (dc.ab?.endure && wasFull && !atk.ignoreEff && dmg >= dc.hp) { dmg = Math.max(0, dc.hp - 10); endured = true; }
       def.dmg += dmg; if (s === 'p') this.G.dmg += dmg;
       [...dis].sort((a, b) => b - a).forEach(k => this.G[s].dis.push(att.en.splice(k, 1)[0]));

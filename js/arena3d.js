@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=79';
-import { isOppPhase } from './fsm.js?v=79';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=79';
+import { Bus } from './bus.js?v=80';
+import { isOppPhase } from './fsm.js?v=80';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=80';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -1018,7 +1018,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     if (bs?.kind === 'spread' && so.key.startsWith('a-ben-')) {
       const bi = +so.key.split('-')[2], val = bs.al[bi] || 0;
       if (val > 0) {
-        if (!so.spreadSprite) { so.spreadSprite = this._makeBadgeSprite('', '#be123c', '#fff', 1.32); so.spreadSprite.position.set(0, 0.68, -0.14); so.unitGrp.add(so.spreadSprite); }
+        if (!so.spreadSprite) { so.spreadSprite = this._makeBadgeSprite('', '#be123c', '#fff', 1.32); if (so.spreadSprite.material) { so.spreadSprite.material.depthTest = false; so.spreadSprite.material.depthWrite = false; } so.spreadSprite.renderOrder = 999; so.spreadSprite.position.set(0, 0.85, -0.14); so.unitGrp.add(so.spreadSprite); }
         if (!so.spreadSubSprite) { so.spreadSubSprite = this._makeBadgeSprite('−10', '#091326', '#fda4af', 0.86); so.spreadSubSprite.position.set(0, 0.72, 0.34); so.spreadSubSprite.renderOrder = 25; so.spreadSubSprite.userData = { ...so.spreadSubSprite.userData, role:'spSub', bi }; so.unitGrp.add(so.spreadSubSprite); }
         this._updateBadgeSprite(so.spreadSprite, val >= bs.caps[bi] ? `-${val} 氣絕` : `-${val}`, val >= bs.caps[bi] ? '#ca8a04' : '#be123c', '#ffffff');
         so.spreadSprite.visible = true;
