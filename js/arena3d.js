@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=81';
-import { isOppPhase } from './fsm.js?v=81';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=81';
+import { Bus } from './bus.js?v=82';
+import { isOppPhase } from './fsm.js?v=82';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=82';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -11,8 +11,8 @@ const SLOT_POS = {
   'a-act':{x:0,z:-1.38,s:1.06}, 'a-ben-0':{x:-2.98,z:-3.48,s:.94}, 'a-ben-1':{x:-1.49,z:-3.48,s:.94}, 'a-ben-2':{x:0,z:-3.48,s:.94}, 'a-ben-3':{x:1.49,z:-3.48,s:.94}, 'a-ben-4':{x:2.98,z:-3.48,s:.94},
   'p-act':{x:0,z:1.38,s:1.06},  'p-ben-0':{x:-2.98,z:3.48,s:.94},  'p-ben-1':{x:-1.49,z:3.48,s:.94},  'p-ben-2':{x:0,z:3.48,s:.94},  'p-ben-3':{x:1.49,z:3.48,s:.94},  'p-ben-4':{x:2.98,z:3.48,s:.94}
 };
-const DECK_POS = { a:{x:4.65,z:-2.45}, p:{x:4.65,z:2.45} };
-const DIS_POS  = { a:{x:5.95,z:-2.45}, p:{x:5.95,z:2.45} };
+const DECK_POS = { a:{x:-4.65,z:-2.45}, p:{x:4.65,z:2.45} };
+const DIS_POS  = { a:{x:-5.95,z:-2.45}, p:{x:5.95,z:2.45} };
 const STA_POS  = { x:-3.55, z:0.00 };
 const GX_POS   = { a:{x:3.42,z:-1.42}, p:{x:3.42,z:1.42} };
 const CAST_POS = { x:2.65,  z:0.00, w:2.35, h:1.85 };
@@ -375,7 +375,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       this._prizeMeshes[sd] = []; const baseZ = sd === 'a' ? -2.48 : 2.48;
       const pGeo = new THREE.BoxGeometry(0.68, 0.024, 0.94), pMats = [sideM, sideM, new THREE.MeshStandardMaterial({ map:this._backTex, roughness:0.38, metalness:0.2 }), sideM, sideM, sideM];
       for (let i = 0; i < 6; i++) {
-        const pm = new THREE.Mesh(pGeo, pMats); pm.position.set(-5.65 + ((i % 2) ? 0.42 : -0.42), MAT_Y + 0.015, baseZ + (Math.floor(i / 2) - 1) * 1.03);
+        const pBaseX = sd === 'a' ? 5.65 : -5.65; const pxOff = sd === 'a' ? ((i % 2) ? -0.42 : 0.42) : ((i % 2) ? 0.42 : -0.42); const pzOff = sd === 'a' ? (1 - Math.floor(i / 2)) * 1.03 : (Math.floor(i / 2) - 1) * 1.03; const pm = new THREE.Mesh(pGeo, pMats); pm.position.set(pBaseX + pxOff, MAT_Y + 0.015, baseZ + pzOff);
         pm.castShadow = pm.receiveShadow = true; pm.visible = false; scene.add(pm); this._prizeMeshes[sd].push(pm);
       }
     });
@@ -458,7 +458,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       drawPad(DECK_POS[sd].x, DECK_POS[sd].z, 0.94, 1.28, '牌庫', 'rgba(148,163,184,0.45)');
       drawPad(DIS_POS[sd].x,  DIS_POS[sd].z,  0.94, 1.28, '棄牌', 'rgba(148,163,184,0.38)');
       const bz = sd === 'a' ? -2.48 : 2.48;
-      drawPad(-5.65, bz, 1.72, 3.16, '', 'rgba(250,204,21,0.32)');
+      drawPad(sd === 'a' ? 5.65 : -5.65, bz, 1.72, 3.16, '', 'rgba(250,204,21,0.32)');
     });
     const map = new this.THREE.CanvasTexture(c); map.colorSpace = this.THREE.SRGBColorSpace; map.anisotropy = 8; return map;
   },
