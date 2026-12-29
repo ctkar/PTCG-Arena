@@ -957,7 +957,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVB/001/high.webp",
     "sub": "item",
     "rule": "normal",
-    "desc": "從自己的牌庫選擇1張【基礎】寶可夢卡，放置於備戰區。並且重洗牌庫。"
+    "desc": "從自己的牌庫選擇1張【基礎】寶可夢卡，放置於備戰區。並且重洗牌庫。",
+    "tags": [
+      "search:basic:bench:1"
+    ]
   },
   "tcgdex_G_SV3a_001": {
     "id": "tcgdex_G_SV3a_001",
@@ -2573,7 +2576,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVB/004/high.webp",
     "sub": "item",
     "rule": "normal",
-    "desc": "查看自己的牌庫上方7張卡，從其中選擇1張支援者卡，在給對手看過後加入手牌。將剩餘卡放回牌庫並重洗。"
+    "desc": "查看自己的牌庫上方7張卡，從其中選擇1張支援者卡，在給對手看過後加入手牌。將剩餘卡放回牌庫並重洗。",
+    "tags": [
+      "top_search:7:supporter:1"
+    ]
   },
   "tcgdex_G_SV3a_004": {
     "id": "tcgdex_G_SV3a_004",
@@ -3768,7 +3774,11 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVB/007/high.webp",
     "sub": "supporter",
     "rule": "normal",
-    "desc": "將自己的手牌全部丟棄，從牌庫抽出7張卡。"
+    "desc": "將自己的手牌全部丟棄，從牌庫抽出7張卡。",
+    "tags": [
+      "discard_hand",
+      "draw:7"
+    ]
   },
   "tcgdex_G_SV3a_007": {
     "id": "tcgdex_G_SV3a_007",
@@ -4542,7 +4552,11 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVEL/009/high.webp",
     "sub": "item",
     "rule": "normal",
-    "desc": "這張卡必須將自己的2張手牌丟棄才可使用。 從自己的棄牌區選擇最多4張基本能量卡，在給對手看過後加入手牌。（不可選擇因這張卡的效果而丟棄的能量卡。）"
+    "desc": "這張卡必須將自己的2張手牌丟棄才可使用。 從自己的棄牌區選擇最多4張基本能量卡，在給對手看過後加入手牌。（不可選擇因這張卡的效果而丟棄的能量卡。）",
+    "tags": [
+      "discard:2",
+      "recover:basic_energy:hand:4"
+    ]
   },
   "tcgdex_G_SV3a_009": {
     "id": "tcgdex_G_SV3a_009",
@@ -5063,7 +5077,11 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVHK/011/high.webp",
     "sub": "item",
     "rule": "normal",
-    "desc": "這張卡必須將自己的1張手牌丟棄才可使用。 從自己的牌庫選擇最多2張基本能量卡，在給對手看過後加入手牌。並且重洗牌庫。"
+    "desc": "這張卡必須將自己的1張手牌丟棄才可使用。 從自己的牌庫選擇最多2張基本能量卡，在給對手看過後加入手牌。並且重洗牌庫。",
+    "tags": [
+      "discard:1",
+      "search:basic_energy:hand:2"
+    ]
   },
   "tcgdex_G_SVAW_011": {
     "id": "tcgdex_G_SVAW_011",
@@ -5082,7 +5100,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVAW/011/high.webp",
     "sub": "item",
     "rule": "normal",
-    "desc": "從自己的棄牌區選擇最多2張基本能量卡，在給對手看過後加入手牌。"
+    "desc": "從自己的棄牌區選擇最多2張基本能量卡，在給對手看過後加入手牌。",
+    "tags": [
+      "recover:basic_energy:hand:2"
+    ]
   },
   "tcgdex_G_SV3_011": {
     "id": "tcgdex_G_SV3_011",
@@ -5134,7 +5155,11 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVHM/011/high.webp",
     "sub": "item",
     "rule": "normal",
-    "desc": "這張卡必須將自己的1張手牌丟棄才可使用。 從自己的牌庫選擇最多2張「未來」寶可夢卡，在給對手看過後加入手牌。並且重洗牌庫。"
+    "desc": "這張卡必須將自己的1張手牌丟棄才可使用。 從自己的牌庫選擇最多2張「未來」寶可夢卡，在給對手看過後加入手牌。並且重洗牌庫。",
+    "tags": [
+      "discard:1",
+      "search:future:hand:2"
+    ]
   },
   "tcgdex_G_SV4M_011": {
     "id": "tcgdex_G_SV4M_011",
@@ -6393,7 +6418,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVHK/016/high.webp",
     "sub": "tool",
     "rule": "normal",
-    "desc": "附有這張卡的「古代」寶可夢的最大HP「+60」，那隻寶可夢不會陷入特殊狀態，並將受到的特殊狀態全部恢復。"
+    "desc": "附有這張卡的「古代」寶可夢的最大HP「+60」，那隻寶可夢不會陷入特殊狀態，並將受到的特殊狀態全部恢復。",
+    "tags": [
+      "hp_bonus:60"
+    ]
   },
   "tcgdex_G_SV2P_016": {
     "id": "tcgdex_G_SV2P_016",
@@ -6473,7 +6501,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVHM/016/high.webp",
     "sub": "tool",
     "rule": "normal",
-    "desc": "附有這張卡的「未來」寶可夢【撤退】所需的能量全部消除，那隻寶可夢使用的招式，對對手的戰鬥寶可夢造成的傷害「+20」點。"
+    "desc": "附有這張卡的「未來」寶可夢【撤退】所需的能量全部消除，那隻寶可夢使用的招式，對對手的戰鬥寶可夢造成的傷害「+20」點。",
+    "tags": [
+      "dmg_bonus:20"
+    ]
   },
   "tcgdex_G_SV4M_016": {
     "id": "tcgdex_G_SV4M_016",
@@ -6981,7 +7012,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVAL/017/high.webp",
     "sub": "supporter",
     "rule": "normal",
-    "desc": "從自己的牌庫選擇最多2張進化寶可夢卡，在給對手看過後加入手牌。並且重洗牌庫。"
+    "desc": "從自己的牌庫選擇最多2張進化寶可夢卡，在給對手看過後加入手牌。並且重洗牌庫。",
+    "tags": [
+      "search:evo:hand:2"
+    ]
   },
   "tcgdex_G_SV3a_017": {
     "id": "tcgdex_G_SV3a_017",
@@ -7063,7 +7097,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVC/017/high.webp",
     "sub": "item",
     "rule": "normal",
-    "desc": "擲1次硬幣若為正面，則選擇1隻對手的備戰寶可夢，與戰鬥寶可夢互換。"
+    "desc": "擲1次硬幣若為正面，則選擇1隻對手的備戰寶可夢，與戰鬥寶可夢互換。",
+    "tags": [
+      "coin_switch:opp"
+    ]
   },
   "tcgdex_G_SV1S_017": {
     "id": "tcgdex_G_SV1S_017",
@@ -7603,7 +7640,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVAL/019/high.webp",
     "sub": "supporter",
     "rule": "normal",
-    "desc": "將自己的手牌全部放回牌庫並重洗。然後，從牌庫抽出5張卡。"
+    "desc": "將自己的手牌全部放回牌庫並重洗。然後，從牌庫抽出5張卡。",
+    "tags": [
+      "self_shuf_draw:5"
+    ]
   },
   "tcgdex_G_SV3a_019": {
     "id": "tcgdex_G_SV3a_019",
@@ -8103,7 +8143,11 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVAL/021/high.webp",
     "sub": "supporter",
     "rule": "normal",
-    "desc": "將自己的手牌全部丟棄，從牌庫抽出7張卡。"
+    "desc": "將自己的手牌全部丟棄，從牌庫抽出7張卡。",
+    "tags": [
+      "discard_hand",
+      "draw:7"
+    ]
   },
   "tcgdex_G_SV1V_021": {
     "id": "tcgdex_G_SV1V_021",
@@ -8186,7 +8230,11 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVC/021/high.webp",
     "sub": "supporter",
     "rule": "normal",
-    "desc": "將自己的手牌全部丟棄，從牌庫抽出7張卡。"
+    "desc": "將自己的手牌全部丟棄，從牌庫抽出7張卡。",
+    "tags": [
+      "discard_hand",
+      "draw:7"
+    ]
   },
   "tcgdex_G_SV2D_021": {
     "id": "tcgdex_G_SV2D_021",
@@ -16735,7 +16783,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/055/high.webp",
     "sub": "tool",
     "rule": "normal",
-    "desc": "附有這張卡的寶可夢（「擁有規則的寶可夢」除外）的最大HP「+100」，那隻寶可夢受到對手的寶可夢招式的傷害而【昏厥】時，被獲得的獎賞卡的張數增加1張。"
+    "desc": "附有這張卡的寶可夢（「擁有規則的寶可夢」除外）的最大HP「+100」，那隻寶可夢受到對手的寶可夢招式的傷害而【昏厥】時，被獲得的獎賞卡的張數增加1張。",
+    "tags": [
+      "hp_bonus:100"
+    ]
   },
   "tcgdex_G_SV1a_055": {
     "id": "tcgdex_G_SV1a_055",
@@ -17747,7 +17798,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/059/high.webp",
     "sub": "supporter",
     "rule": "normal",
-    "desc": "擲1次硬幣若為正面，則選擇1隻對手的備戰寶可夢，與戰鬥寶可夢互換。若為反面，則將自己的戰鬥寶可夢與備戰寶可夢互換。"
+    "desc": "擲1次硬幣若為正面，則選擇1隻對手的備戰寶可夢，與戰鬥寶可夢互換。若為反面，則將自己的戰鬥寶可夢與備戰寶可夢互換。",
+    "tags": [
+      "coin_switch:opp"
+    ]
   },
   "tcgdex_G_SV1V_059": {
     "id": "tcgdex_G_SV1V_059",
@@ -18177,7 +18231,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3A/061/high.webp",
     "sub": "supporter",
     "rule": "normal",
-    "desc": "將自己的手牌全部放回牌庫並重洗。然後，從牌庫抽出4張卡。若在後攻玩家的最初回合使用，則改爲抽出8張卡。"
+    "desc": "將自己的手牌全部放回牌庫並重洗。然後，從牌庫抽出4張卡。若在後攻玩家的最初回合使用，則改爲抽出8張卡。",
+    "tags": [
+      "self_shuf_draw:4"
+    ]
   },
   "tcgdex_G_SV1V_061": {
     "id": "tcgdex_G_SV1V_061",
@@ -18765,7 +18822,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV4M/064/high.webp",
     "sub": "supporter",
     "rule": "normal",
-    "desc": "從自己的牌庫抽出2張卡。從自己的棄牌區選擇1張基本能量卡，在給對手看過後加入手牌。"
+    "desc": "從自己的牌庫抽出2張卡。從自己的棄牌區選擇1張基本能量卡，在給對手看過後加入手牌。",
+    "tags": [
+      "recover:basic_energy:hand:1"
+    ]
   },
   "tcgdex_G_SV1S_064": {
     "id": "tcgdex_G_SV1S_064",
@@ -18969,7 +19029,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/065/high.webp",
     "sub": "item",
     "rule": "normal",
-    "desc": "查看自己的牌庫上方7張卡，從其中選擇1張寶可夢卡，在給對手看過後加入手牌。將剩餘卡放回牌庫並重洗。"
+    "desc": "查看自己的牌庫上方7張卡，從其中選擇1張寶可夢卡，在給對手看過後加入手牌。將剩餘卡放回牌庫並重洗。",
+    "tags": [
+      "top_search:7:pokemon:1"
+    ]
   },
   "tcgdex_G_SV1S_065": {
     "id": "tcgdex_G_SV1S_065",
@@ -19230,7 +19293,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1A/067/high.webp",
     "sub": "supporter",
     "rule": "normal",
-    "desc": "從自己的牌庫選擇最多3張HP為「120」以下的【基礎】寶可夢卡，在給對手看過後加入手牌。並且重洗牌庫。"
+    "desc": "從自己的牌庫選擇最多3張HP為「120」以下的【基礎】寶可夢卡，在給對手看過後加入手牌。並且重洗牌庫。",
+    "tags": [
+      "search:basic:hand:3"
+    ]
   },
   "tcgdex_G_SV2a_067": {
     "id": "tcgdex_G_SV2a_067",
@@ -19459,7 +19525,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/069/high.webp",
     "sub": "item",
     "rule": "normal",
-    "desc": "從自己的棄牌區選擇最多2張支援者卡，在給對手看過後放回牌庫並重洗。"
+    "desc": "從自己的棄牌區選擇最多2張支援者卡，在給對手看過後放回牌庫並重洗。",
+    "tags": [
+      "recover:supporter:deck:2"
+    ]
   },
   "tcgdex_G_SV2a_069": {
     "id": "tcgdex_G_SV2a_069",
@@ -19943,7 +20012,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/073/high.webp",
     "sub": "tool",
     "rule": "normal",
-    "desc": "若自己剩餘獎賞卡的張數比對手剩餘獎賞卡的張數多，則附有這張卡的寶可夢使用的招式，對對手的戰鬥寶可夢造成的傷害「+30」點。"
+    "desc": "若自己剩餘獎賞卡的張數比對手剩餘獎賞卡的張數多，則附有這張卡的寶可夢使用的招式，對對手的戰鬥寶可夢造成的傷害「+30」點。",
+    "tags": [
+      "dmg_bonus:30"
+    ]
   },
   "tcgdex_G_SV2a_073": {
     "id": "tcgdex_G_SV2a_073",
@@ -20037,7 +20109,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/074/high.webp",
     "sub": "supporter",
     "rule": "normal",
-    "desc": "若使用了這張卡，則自己的回合結束。將自己的手牌全部放回牌庫並重洗。然後，從牌庫抽出8張卡。"
+    "desc": "若使用了這張卡，則自己的回合結束。將自己的手牌全部放回牌庫並重洗。然後，從牌庫抽出8張卡。",
+    "tags": [
+      "self_shuf_draw:8"
+    ]
   },
   "tcgdex_G_SV2a_074": {
     "id": "tcgdex_G_SV2a_074",
@@ -20261,7 +20336,11 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1S/076/high.webp",
     "sub": "supporter",
     "rule": "normal",
-    "desc": "將自己的手牌全部丟棄，從牌庫抽出7張卡。"
+    "desc": "將自己的手牌全部丟棄，從牌庫抽出7張卡。",
+    "tags": [
+      "discard_hand",
+      "draw:7"
+    ]
   },
   "tcgdex_G_SV2a_076": {
     "id": "tcgdex_G_SV2a_076",
@@ -20353,7 +20432,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV1V/077/high.webp",
     "sub": "supporter",
     "rule": "normal",
-    "desc": "從自己的棄牌區選擇最多5張寶可夢卡，在給對手看過後放回牌庫並重洗。然後，從牌庫抽出3張卡。"
+    "desc": "從自己的棄牌區選擇最多5張寶可夢卡，在給對手看過後放回牌庫並重洗。然後，從牌庫抽出3張卡。",
+    "tags": [
+      "recover:pokemon:deck:5"
+    ]
   },
   "tcgdex_G_SV1S_077": {
     "id": "tcgdex_G_SV1S_077",
@@ -21553,7 +21635,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV3/100/high.webp",
     "sub": "item",
     "rule": "normal",
-    "desc": "這張卡必須在上個對手的回合自己的寶可夢【昏厥】了才可使用。 從自己的牌庫選擇最多3張基本能量卡，在給對手看過後加入手牌。並且重洗牌庫。"
+    "desc": "這張卡必須在上個對手的回合自己的寶可夢【昏厥】了才可使用。 從自己的牌庫選擇最多3張基本能量卡，在給對手看過後加入手牌。並且重洗牌庫。",
+    "tags": [
+      "search:basic_energy:hand:3"
+    ]
   },
   "tcgdex_G_SVD_100": {
     "id": "tcgdex_G_SVD_100",
@@ -22464,7 +22549,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/133/high.webp",
     "sub": "supporter",
     "rule": "normal",
-    "desc": "從自己的牌庫抽出3張卡。"
+    "desc": "從自己的牌庫抽出3張卡。",
+    "tags": [
+      "draw:3"
+    ]
   },
   "tcgdex_G_SVD_134": {
     "id": "tcgdex_G_SVD_134",
@@ -22483,7 +22571,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/134/high.webp",
     "sub": "supporter",
     "rule": "normal",
-    "desc": "從自己的牌庫抽出3張卡。"
+    "desc": "從自己的牌庫抽出3張卡。",
+    "tags": [
+      "draw:3"
+    ]
   },
   "tcgdex_G_SVD_138": {
     "id": "tcgdex_G_SVD_138",
@@ -22502,7 +22593,10 @@
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVD/138/high.webp",
     "sub": "supporter",
     "rule": "normal",
-    "desc": "選擇1隻對手的備戰寶可夢，與戰鬥寶可夢互換。"
+    "desc": "選擇1隻對手的備戰寶可夢，與戰鬥寶可夢互換。",
+    "tags": [
+      "switch:opp"
+    ]
   },
   "tcgdex_G_SV2a_138": {
     "id": "tcgdex_G_SV2a_138",

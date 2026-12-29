@@ -1,5 +1,5 @@
-/* ptcg-v77 */
-const APP_VER = '77';
+/* ptcg-v78 */
+const APP_VER = '78';
 const VQ = '?v=' + APP_VER;
 const CACHE = 'ptcg-arena-v' + APP_VER;
 const ART_CACHE = 'ptcg-art-v1';
@@ -8,7 +8,7 @@ const ART_HOSTS = ['assets.tcgdex.net', 'raw.githubusercontent.com', 'images.pok
 const CORE = [
   './', './index.html', './manifest.json',
   './css/app.css' + VQ, './css/arena3d.css' + VQ,
-  './js/firebase-config.js' + VQ, './js/tags.js' + VQ, './js/data.js' + VQ,
+  './js/firebase-config.js' + VQ, './js/tags.js' + VQ, './js/bus.js' + VQ, './js/data.js' + VQ,
   './js/fx.js' + VQ, './js/engine.js' + VQ, './js/net.js' + VQ,
   './js/arena3d.js' + VQ, './js/fsm.js' + VQ, './js/board-theme.js' + VQ, './js/effects.js' + VQ, './js/mobile-shell.js' + VQ, './js/view.js' + VQ, './data/shards.json' + VQ, './data/cards_G.json' + VQ
 ].map(p => p.replace(/\?v=\d+/g, '?v=' + APP_VER));

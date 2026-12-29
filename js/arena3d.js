@@ -1,7 +1,7 @@
-import { isOppPhase } from './fsm.js?v=77';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=77';
+import { Bus } from './bus.js?v=78';
+import { isOppPhase } from './fsm.js?v=78';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=78';
 // #5 Lightweight Shared Event Bus (Local & PvP)
-if (typeof window !== 'undefined' && !window.PTCG_BUS) { const _ls = {}; window.PTCG_BUS = { on(e, f) { (_ls[e] ||= []).push(f); }, emit(e, d) { (_ls[e] || []).forEach(f => { try { f(d); } catch {} }); } }; }
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
 const TYPE_DEEP = { fire:'#7f1d1d', psychic:'#4c1d95', lightning:'#713f12', grass:'#14532d', water:'#0c4a6e', colorless:'#334155', supporter:'#450a0a', item:'#172554', tool:'#3b0764', stadium:'#064e3b' };
@@ -1578,3 +1578,16 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     }
   }
 };
+
+Bus.on('fx:stadium', ev => {
+  if (ev?.card && Arena3D.active && Arena3D.ready && typeof Arena3D.fxPlayStadium === 'function') {
+    Arena3D.fxPlayStadium(ev.card, ev.side || 'p');
+    ev.handled = true;
+  }
+});
+Bus.on('fx:coin', ev => {
+  if (Arena3D.active && Arena3D.ready && typeof Arena3D.fxCoin === 'function') {
+    Arena3D.fxCoin(Boolean(ev?.heads));
+    if (ev) ev.handled = true;
+  }
+});

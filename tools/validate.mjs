@@ -35,7 +35,7 @@ const mVer = sw.match(/const APP_VER = '(\d+)';/);
 if (!mVer) errs.push('Missing APP_VER in sw.js');
 const ver = mVer ? mVer[1] : null;
 if (ver) {
-  for (const rel of ['index.html', 'js/tags.js', 'js/data.js', 'js/engine.js', 'js/fx.js', 'js/net.js', 'js/arena3d.js', 'js/view.js']) {
+  for (const rel of ['index.html', 'js/tags.js', 'js/bus.js', 'js/fsm.js', 'js/effects.js', 'js/board-theme.js', 'js/mobile-shell.js', 'js/data.js', 'js/engine.js', 'js/fx.js', 'js/net.js', 'js/arena3d.js', 'js/view.js']) {
     const txt = fs.readFileSync(path.join(repo, rel), 'utf8');
     const bad = [...txt.matchAll(/\?v=(\d+)/g)].map(m => m[1]).filter(v => v !== ver);
     if (bad.length) errs.push(rel + ' has stale ?v= tags: ' + [...new Set(bad)].join(','));

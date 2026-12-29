@@ -1,4 +1,4 @@
-/* ================= UNIFIED DECK SEARCH & EFFECT PRIMITIVES (v75) ================= */
+/* ================= UNIFIED DECK SEARCH & EFFECT PRIMITIVES (v78) ================= */
 
 export function makeCardFilter(spec, DB) {
   if (typeof spec === 'function') return spec;
@@ -9,15 +9,20 @@ export function makeCardFilter(spec, DB) {
     if (!c) return false;
     if (s === 'pokemon') return c.cat === 'pokemon';
     if (s === 'basic' || s === 'basic_pokemon') return c.cat === 'pokemon' && c.st === 0;
+    if (s === 'basic_nonrule') return c.cat === 'pokemon' && c.st === 0 && !c.ex && (!c.rule || c.rule === 'normal');
     if (s === 'basic_hp70') return c.cat === 'pokemon' && c.st === 0 && (c.hp || 0) <= 70;
     if (s === 'basic_lightning') return c.cat === 'pokemon' && c.st === 0 && c.type === 'lightning';
+    if (s === 'evo') return c.cat === 'pokemon' && (c.st === 1 || c.st === 2);
     if (s === 'stage1') return c.cat === 'pokemon' && c.st === 1;
     if (s === 'stage2') return c.cat === 'pokemon' && c.st === 2;
+    if (s === 'retreat0') return c.cat === 'pokemon' && Number(c.ret) === 0;
+    if (s === 'future') return c.cat === 'pokemon' && (c.traits?.includes?.('future') || /未來/.test(c.desc || '') || /未來/.test(c.n || ''));
+    if (s === 'ancient') return c.cat === 'pokemon' && (c.traits?.includes?.('ancient') || /古代/.test(c.desc || '') || /古代/.test(c.n || ''));
     if (s === 'energy') return c.cat === 'energy';
-    if (s === 'basic_energy') return c.cat === 'energy' && String(c.id || '').startsWith('e_');
+    if (s === 'basic_energy') return c.cat === 'energy' && (String(c.id || '').startsWith('e_') || c.sub === 'basicE' || /基本/.test(c.n || ''));
     if (s === 'trainer') return c.cat === 'trainer';
     if (s === 'item' || s === 'tool' || s === 'supporter' || s === 'stadium') return c.cat === 'trainer' && c.sub === s;
-    if (s === 'pokemon_or_energy') return c.cat === 'pokemon' || (c.cat === 'energy' && String(c.id || '').startsWith('e_'));
+    if (s === 'pokemon_or_energy') return c.cat === 'pokemon' || (c.cat === 'energy' && (String(c.id || '').startsWith('e_') || c.sub === 'basicE' || /基本/.test(c.n || '')));
     if (s.startsWith('id:')) return o.id === s.slice(3);
     if (s.startsWith('type:')) return c.type === s.slice(5);
     if (s.startsWith('basic_type:')) return c.cat === 'pokemon' && c.st === 0 && c.type === s.slice(11);
@@ -44,12 +49,13 @@ export async function searchZone({ E, V, DB, FX }, opts = {}) {
     topN = 0,
     restTo = 'bottom',
     filter = null,
+    excludeUids = null,
     max = 1,
     min = 0,
     cancel = 0,
     dest = 'hand',
     targetMon = null,
-    shuffle = (from === 'deck'),
+    shuffle = (from === 'deck' || from === 'top_shuf'),
     title = '',
     label = '檢索',
     emptyLog = '',
@@ -59,7 +65,8 @@ export async function searchZone({ E, V, DB, FX }, opts = {}) {
 
   const g = E?.G, sd = g?.[side];
   if (!g || !sd) return { cancelled: false, picked: [] };
-  const okFn = makeCardFilter(filter, DB);
+  const baseFn = makeCardFilter(filter, DB);
+  const okFn = excludeUids?.size ? (o => baseFn(o) && !excludeUids.has(o?.u)) : baseFn;
   let picked = [], restLen = 0;
 
   if (from === 'top') {
@@ -91,6 +98,24 @@ export async function searchZone({ E, V, DB, FX }, opts = {}) {
     if (restLen) {
       if (restTo === 'discard') sd.dis.push(...rest);
       else sd.dk.push(...rest);
+    }
+  } else if (from === 'top_shuf') {
+    const n = Math.min(topN || 7, sd.dk.length);
+    if (!n) {
+      if (emptyLog) E.log(emptyLog, side);
+      return { cancelled: false, picked: [] };
+    }
+    const topCards = sd.dk.slice(0, n);
+    if (side === 'p') {
+      const uids = await V.deckPick({
+        title: title || `${label}：檢視牌庫頂 ${n} 張，選擇最多 ${max} 張`,
+        deck: topCards, filterFn: okFn, maxPick: max, minPick: min, cancel, tag
+      });
+      if (uids === null) return { cancelled: true, picked: [] };
+      picked = E.takeDeck(sd.dk, uids, okFn);
+    } else {
+      const uids = topCards.filter(okFn).slice(0, max).map(x => x.u);
+      picked = E.takeDeck(sd.dk, uids, okFn);
     }
   } else {
     const pool = from === 'discard' ? sd.dis : sd.dk;
@@ -138,7 +163,7 @@ export async function searchZone({ E, V, DB, FX }, opts = {}) {
     }
   }
 
-  if (shuffle && (from === 'deck' || dest === 'deck')) sd.dk = E.shuf(sd.dk);
+  if (shuffle && (from === 'deck' || from === 'top_shuf' || dest === 'deck')) sd.dk = E.shuf(sd.dk);
   if (bonus && side === 'p') E.bonus();
 
   if (picked.length) {
@@ -155,14 +180,33 @@ export async function searchZone({ E, V, DB, FX }, opts = {}) {
   return { cancelled: false, picked };
 }
 
-export async function execTagCard({ E, V, DB, FX, getTag }, { c, o, idx, pt, drawTag = 0, shufDrawTag = 0 }) {
+export async function execTagCard({ E, V, DB, FX, getTag, fairCoin = () => Math.random() < 0.5 }, { c, o, idx, pt, drawTag = 0, shufDrawTag = 0 }) {
   const g = E.G, p = g.p;
-  const spend = () => {
-    p.hand.splice(idx, 1);
-    p.dis.push(o);
+  const disCost = Number(getTag(c, 'discard') || 0);
+  let costDiscarded = null;
+
+  const spend = async () => {
+    if (disCost > 0) {
+      const others = p.hand.filter((_, i) => i !== idx);
+      if (others.length < disCost) return false;
+      const picked = await V.pick({
+        title: `${c.n}：請選擇 ${disCost} 張手牌棄置`,
+        items: others.map(h => ({ o: h, sub: '', val: h.u })),
+        need: disCost, cancel: 1, tag: 'dis'
+      });
+      if (!picked || picked.length < disCost) return false;
+      costDiscarded = new Set(picked);
+      const removed = p.hand.filter(h => h.u === o.u || costDiscarded.has(h.u));
+      p.hand = p.hand.filter(h => h.u !== o.u && !costDiscarded.has(h.u));
+      p.dis.push(...removed);
+    } else {
+      p.hand.splice(idx, 1);
+      p.dis.push(o);
+    }
     if (c.sub === 'supporter') g.q.sup = 1;
     E.bonus();
     FX.cast(c, pt);
+    return true;
   };
 
   if (c.id === 'research' || getTag(c, 'discard_hand')) {
@@ -175,19 +219,20 @@ export async function execTagCard({ E, V, DB, FX, getTag }, { c, o, idx, pt, dra
     return true;
   }
   if (c.id === 'iono' || getTag(c, 'tuck_draw') === 'prize') {
-    spend();
+    await spend();
     ['p', 'a'].forEach(k => {
       const pl = g[k];
       pl.dk.push(...E.shuf(pl.hand)); pl.hand = [];
       E.draw(k, pl.prz.length, k === 'p');
     });
-    E.log('奇樹：手牌洗勻放牌庫底再抽', 'p');
+    E.log(`${c.n}：手牌洗勻放牌庫底再抽`, 'p');
     V.render();
     return true;
   }
-  if (c.id === 'judge' || shufDrawTag > 0) {
-    const n = shufDrawTag || 4;
-    spend();
+  const sdN = shufDrawTag || Number(getTag(c, 'shuffle_draw') || 0);
+  if (c.id === 'judge' || sdN > 0) {
+    const n = sdN || 4;
+    await spend();
     ['p', 'a'].forEach(k => {
       const pl = g[k];
       pl.dk.push(...pl.hand); pl.hand = [];
@@ -198,10 +243,75 @@ export async function execTagCard({ E, V, DB, FX, getTag }, { c, o, idx, pt, dra
     V.render();
     return true;
   }
+  const selfSd = Number(getTag(c, 'self_shuf_draw') || 0);
+  if (selfSd > 0) {
+    await spend();
+    p.dk.push(...p.hand); p.hand = [];
+    p.dk = E.shuf(p.dk);
+    E.draw('p', selfSd, 1);
+    E.log(`${c.n}：手牌重洗牌庫抽 ${selfSd} 張`, 'p');
+    V.render();
+    return true;
+  }
+  const drawTo = Number(getTag(c, 'draw_to') || 0);
+  if (drawTo > 0) {
+    await spend();
+    const need = Math.max(0, drawTo - p.hand.length);
+    if (need > 0) E.draw('p', need, 1);
+    E.log(`${c.n}：補牌至 ${drawTo} 張（抽 ${need} 張）`, 'p');
+    V.render();
+    return true;
+  }
+  const topSr = getTag(c, 'top_search');
+  if (topSr) {
+    if (!(await spend())) return true;
+    const [topS = '7', flt = 'pokemon', maxS = '1'] = String(topSr).split(':');
+    await E.searchDeck({
+      from: 'top_shuf', topN: Number(topS) || 7, shuffle: true,
+      title: `${c.n}：檢視牌庫頂 ${Number(topS) || 7} 張，選擇最多 ${Number(maxS) || 1} 張`,
+      filter: flt, max: Number(maxS) || 1, min: 0, dest: 'hand', tag: 'sr', label: c.n
+    });
+    return true;
+  }
+  const coinSr = getTag(c, 'coin_search');
+  if (coinSr) {
+    if (!(await spend())) return true;
+    const heads = fairCoin();
+    if (await V.coin(`發動「${c.n}」`, heads)) {
+      const [flt = 'pokemon', dest = 'hand', maxS = '1'] = String(coinSr).split(':');
+      await E.searchDeck({
+        title: `${c.n}正面：選擇最多 ${Number(maxS) || 1} 張卡牌`,
+        filter: flt, max: Number(maxS) || 1, min: 0, dest, tag: 'sr', label: `${c.n}正面`
+      });
+    } else {
+      E.log(`${c.n}：反面`, 'p');
+    }
+    return true;
+  }
+  if (getTag(c, 'coin_switch') === 'opp') {
+    const occ = E.benOcc('a');
+    if (!occ.length) return true;
+    if (!(await spend())) return true;
+    const heads = fairCoin();
+    if (await V.coin(`發動「${c.n}」`, heads)) {
+      const tk = occ.length === 1 ? `a-ben-${occ[0].i}` : await V.boardPick({ title: `${c.n}正面：點擊對手 1 隻備戰寶可夢換上戰鬥場`, keys: occ.map(x => `a-ben-${x.i}`) });
+      if (tk) {
+        const bi = +tk.split('-')[2], t = g.a, nw = t.ben[bi];
+        if (nw && t.act) {
+          t.act.cond = null; t.ben[bi] = t.act; t.act = nw;
+          E.log(`${c.n}正面：將對手「${DB[nw.id]?.n || ''}」拉上戰鬥場`, 'p');
+          V.render();
+        }
+      }
+    } else {
+      E.log(`${c.n}：反面`, 'p');
+    }
+    return true;
+  }
   const srTag = getTag(c, 'search');
   if (srTag) {
+    if (!(await spend())) return true;
     const [flt = 'pokemon', dest = 'hand', maxS = '1'] = String(srTag).split(':');
-    spend();
     await E.searchDeck({
       title: `${c.n}：選擇最多 ${Number(maxS) || 1} 張卡牌`,
       filter: flt, max: Number(maxS) || 1, min: 0, dest, tag: 'sr', label: c.n
@@ -210,17 +320,17 @@ export async function execTagCard({ E, V, DB, FX, getTag }, { c, o, idx, pt, dra
   }
   const recTag = getTag(c, 'recover');
   if (recTag) {
+    if (!(await spend())) return true;
     const [flt = 'pokemon_or_energy', dest = 'deck', maxS = '3'] = String(recTag).split(':');
-    spend();
     await E.searchDeck({
-      from: 'discard', shuffle: dest === 'deck',
+      from: 'discard', shuffle: dest === 'deck', excludeUids: costDiscarded,
       title: `${c.n}：從棄牌堆選擇最多 ${Number(maxS) || 1} 張`,
       filter: flt, max: Number(maxS) || 1, min: 0, dest, tag: 'rec', label: c.n
     });
     return true;
   }
   if (drawTag > 0) {
-    spend();
+    await spend();
     E.log(`${c.n}：抽 ${drawTag} 張`, 'p');
     E.draw('p', drawTag, 1);
     return true;

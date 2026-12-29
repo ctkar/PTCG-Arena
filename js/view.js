@@ -1,10 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=77';
-import { Arena3D } from './arena3d.js?v=77';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=77';
-import { Clock, E, bindView } from './engine.js?v=77';
-import { Net } from './net.js?v=77';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=77';
-import { initMobileShell } from './mobile-shell.js?v=77';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=78';
+import { Arena3D } from './arena3d.js?v=78';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=78';
+import { Clock, E, bindView } from './engine.js?v=78';
+import { Net } from './net.js?v=78';
+import { Bus } from './bus.js?v=78';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=78';
+import { initMobileShell } from './mobile-shell.js?v=78';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1466,7 +1467,7 @@ export const V = {
     this.modal(`<div style="text-align:center"><strong>${esc(title)}</strong><div class="coin-st"><div class="coin-3d" id="c3d"><div class="cface">${I.cF()}</div><div class="cface cback-coin">${I.cB()}</div></div></div><div id="c-res" style="min-height:38px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-weight:800;color:var(--gold)">${resHtml}</div></div>`, lk, { tag: 'pvp-coin' });
   },
   spinCoin(title, heads, onLand, lk = 1) {
-    if (window.__A3D__?.active && window.__A3D__?.ready) window.__A3D__.fxCoin(heads);
+    Bus.emit('fx:coin', { heads });
     this.coinBox(title, '擲幣中...', lk);
     const c = $('c3d');
     if (!c) return;

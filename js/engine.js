@@ -1,10 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=77';
-import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=77';
-import { Arena3D } from './arena3d.js?v=77';
-import { FX } from './fx.js?v=77';
-import { Net } from './net.js?v=77';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=77';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=77';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=78';
+import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=78';
+import { Arena3D } from './arena3d.js?v=78';
+import { FX } from './fx.js?v=78';
+import { Net } from './net.js?v=78';
+import { Bus } from './bus.js?v=78';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=78';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=78';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -269,13 +270,21 @@ export const E = {
     if (c.sub === 'tool') return this.mons('p').filter(x => !x.m.tool).map(x => x.k);
     if (c.id === 'switch_c' || getTag(c, 'switch') === 'self') return g.p.act && this.benOcc('p').length ? ['p-act', ...this.benOcc('p').map(x => `p-ben-${x.i}`)] : [];
     if (c.id === 'boss' || getTag(c, 'switch') === 'opp') return (g.q.sup || (g.t === 1 && g.f === 'p')) ? [] : this.benOcc('a').map(x => `a-ben-${x.i}`);
-    if (c.id === 'ultra_ball' || getTag(c, 'discard') === '2') return g.p.hand.length >= 3 ? ['CAST'] : [];
+    const _disN = Number(getTag(c, 'discard') || 0);
+    if (c.id === 'ultra_ball' || _disN > 0) {
+      if (g.p.hand.length < (c.id === 'ultra_ball' ? 3 : _disN + 1)) return [];
+      if (getTag(c, 'recover') && !g.p.dis.length) return [];
+      const _sr = getTag(c, 'search');
+      if (_sr && String(_sr).includes(':bench') && !this.benFree('p').length) return [];
+      return ['CAST'];
+    }
     if (c.sub === 'supporter') return (g.q.sup || (g.t === 1 && g.f === 'p')) ? [] : ['CAST'];
     if (c.sub === 'stadium') return (g.q.sta || g.sta === c.n) ? [] : ['CAST'];
-    if (c.sub === 'item' && (getTag(c, 'draw') || getTag(c, 'search') || getTag(c, 'recover') || getTag(c, 'shuf_draw') || getTag(c, 'discard_hand'))) {
+    if (c.sub === 'item' && (getTag(c, 'draw') || getTag(c, 'search') || getTag(c, 'recover') || getTag(c, 'top_search') || getTag(c, 'coin_search') || getTag(c, 'coin_switch') || getTag(c, 'self_shuf_draw') || getTag(c, 'draw_to') || getTag(c, 'shuf_draw') || getTag(c, 'shuffle_draw') || getTag(c, 'discard_hand'))) {
       const sr = getTag(c, 'search');
       if (sr && String(sr).includes(':bench') && !this.benFree('p').length) return [];
       if (getTag(c, 'recover') && !g.p.dis.length) return [];
+      if (getTag(c, 'coin_switch') === 'opp' && !this.benOcc('a').length) return [];
       return ['CAST'];
     }
     return [];
@@ -466,7 +475,7 @@ export const E = {
     if (!seedChanged && prevOppPrz === 0 && this.G.a.prz.length > 0) window.__A3D__?.fxDealPrizes?.('a');
     if (!seedChanged && this.G.sta && this.G.sta !== prevSta && this.G.turnRole !== this._pvpRole) {
       const sCard = Object.values(DB).find(x => x.n === this.G.sta);
-      if (sCard && window.__A3D__?.fxPlayStadium) window.__A3D__.fxPlayStadium(sCard, 'a');
+      if (sCard) Bus.emit('fx:stadium', { card: sCard, side: 'a' });
     }
     if (st.atkEvt?.id && st.atkEvt.id !== this._lastAtkEvtId) {
       this._lastAtkEvtId = st.atkEvt.id;
@@ -916,15 +925,15 @@ export const E = {
         this.bonus(); if (!dropRect) FX.cast(c, pt); V.render();
         FX.crossSlide(V.slotEl(ts + '-act'), V.slotEl(`${ts}-ben-${bi}`), rA, dropRect || rB, dropRect ? 130 : 270);
         this.log(`「${c.n}」換上「${DB[nw.id].n}」`, 'p');
-      } else if (c.id === 'ultra_ball' || getTag(c, 'discard') === '2') {
+      } else if (c.id === 'ultra_ball') {
         await this.ultraBall(idx, pt);
       } else if (c.sub === 'stadium') {
         p.hand.splice(idx, 1); g.sta = c.n; g.q.sta = 1;
-        this.bonus(); if (window.__A3D__?.active && window.__A3D__?.ready && window.__A3D__.fxPlayStadium) window.__A3D__.fxPlayStadium(c, 'p'); else FX.cast(c, pt); V.toast(`競技場「${c.n}」進場`);
+        this.bonus(); const _sev = { card: c, side: 'p', pt, handled: false }; Bus.emit('fx:stadium', _sev); if (!_sev.handled) FX.cast(c, pt); V.toast(`競技場「${c.n}」進場`);
         this.log(`放置競技場「${c.n}」`, 'p');
         V.render();
       } else {
-        await execTagCard({ E: this, V, DB, FX, getTag }, { c, o, idx, pt, drawTag, shufDrawTag });
+        await execTagCard({ E: this, V, DB, FX, getTag, fairCoin }, { c, o, idx, pt, drawTag, shufDrawTag });
       }
     } finally {
       this.setBusy(false);
