@@ -1,5 +1,5 @@
-import { $, esc, ORB_COL, stCls } from './data.js?v=87';
-import { Arena3D } from './arena3d.js?v=87';
+import { $, esc, ORB_COL, stCls } from './data.js?v=88';
+import { Arena3D } from './arena3d.js?v=88';
 
 let _artFn = () => '';
 export const bindArtRenderer = fn => { _artFn = fn; };
@@ -55,7 +55,12 @@ export const FX = {
       .onfinish = () => { g.remove(); finish(); };
   },
   tuckCard(pt, toEl, card) {
-    /* a3d-tuck */ if (window.__A3D__?.active && window.__A3D__?.ready && toEl?.dataset?.v) return window.__A3D__.fxEnergy(pt, toEl.dataset.v, card?.cat === 'trainer' ? card.sub : (card?.type || 'colorless'), card);
+    /* a3d-tuck */ if (window.__A3D__?.active && window.__A3D__?.ready && toEl?.dataset?.v) {
+      if (card?.cat === 'trainer' && card?.sub === 'tool' && window.__A3D__.fxTrainerFlash) {
+        return window.__A3D__.fxTrainerFlash(card, { side: 'p', targetKey: toEl.dataset.v, kind: 'tool' });
+      }
+      return window.__A3D__.fxEnergy(pt, toEl.dataset.v, card?.cat === 'trainer' ? card.sub : (card?.type || 'colorless'), card);
+    }
     return new Promise(res => {
       if (!toEl || !card) return res();
       const tr = toEl.getBoundingClientRect();
@@ -204,7 +209,8 @@ export const FX = {
       { opacity: 0, transform: 'translate(-50%,-52px) scale(.95)' }
     ], { duration: 860, easing: 'cubic-bezier(.22,1,.36,1)' }).onfinish = () => d.remove();
   },
-  cast(c, pt) {
+  cast(c, pt = null, _opts = {}) {
+    if (window.__A3D__?.active && window.__A3D__?.ready && typeof window.__A3D__.fxTrainerFlash === 'function') { window.__A3D__.fxTrainerFlash(c, _opts); return; }
     if (window.__A3D__?.active && window.__A3D__?.ready) { window.__A3D__.fxCast(c, pt && pt.y < 80 ? 'a' : 'p'); return; }
     const sx = pt ? pt.x : innerWidth / 2, sy = pt ? pt.y : innerHeight * 0.75;
     const d = this.node('', {

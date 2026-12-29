@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=87';
-import { Arena3D } from './arena3d.js?v=87';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=87';
-import { Clock, E, bindView } from './engine.js?v=87';
-import { Net } from './net.js?v=87';
-import { Bus } from './bus.js?v=87';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=87';
-import { initMobileShell } from './mobile-shell.js?v=87';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=88';
+import { Arena3D } from './arena3d.js?v=88';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=88';
+import { Clock, E, bindView } from './engine.js?v=88';
+import { Net } from './net.js?v=88';
+import { Bus } from './bus.js?v=88';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=88';
+import { initMobileShell } from './mobile-shell.js?v=88';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -426,6 +426,8 @@ export const V = {
     if (!getActiveDeck()) {
       return this.toast('出戰牌組未滿 60 張或缺少基礎寶可夢，請先編輯牌組');
     }
+    this.closeCoinHud?.(0);
+    if (!E.G && (Net._roomCode || Net._roomUnsub)) Net.leaveRoom();
     const deckCount = dk => (dk?.c ? Object.values(dk.c).reduce((a, b) => a + (+b || 0), 0) : 0);
     let enteredKey = null;
     let hostInitKey = null;
@@ -493,7 +495,7 @@ export const V = {
             <div style="font-size:10px;color:var(--tx2)">4 位房間代碼</div>
             <strong id="rm-wait-code" class="mono" style="font-size:28px;color:var(--gold);letter-spacing:5px">${esc(code)}</strong>
           </div>
-          <button class="btn btn-p" id="rm-copy" style="min-height:34px">複製房號</button>
+          <button type="button" class="btn btn-p" id="rm-copy" style="min-height:34px">複製房號</button>
         </div>
         <div class="g2">
           <div style="background:var(--s2);border:1.5px solid #10b981;border-radius:9px;padding:10px;text-align:center">
@@ -506,7 +508,7 @@ export const V = {
           </div>
         </div>
         <div id="rm-status" style="font-size:10.5px;color:${hasGuest && !gOk ? '#fda4af' : 'var(--tx3)'};text-align:center">${gOk ? `對手「${guestName}」已加入，同步開局中...` : hasGuest ? '對手未傳入完整 60 張牌組（可能對方載入咗舊快取，請對方閂晒分頁重開網頁後再加入）' : '請將 4 位房號傳給朋友'}</div>
-        <button class="btn btn-err" id="rm-cancel">取消房間</button>
+        <button type="button" class="btn btn-err" id="rm-cancel">取消房間</button>
       `, 1);
       $('rm-copy').onclick = () => {
         const done = () => this.toast('已複製房號 ' + code);
@@ -529,17 +531,24 @@ export const V = {
     this.modal(`
       <strong>雙人 4 位房號對戰</strong>
       <div style="font-size:11px;color:var(--tx2)">建立或輸入 4 位房號與朋友對戰</div>
-      <button class="btn btn-p" id="rm-create" style="min-height:38px">建立房間</button>
+      <button type="button" class="btn btn-p" id="rm-create" style="min-height:38px">建立房間</button>
       <div class="row">
-        <input id="rm-in" maxlength="4" inputmode="numeric" class="mono" style="flex:1;text-align:center;font-size:15px" placeholder="輸入朋友 4 位房號"/>
-        <button class="btn" id="rm-join" style="min-width:74px">加入</button>
+        <input id="rm-in" type="tel" maxlength="4" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" class="mono" style="flex:1;text-align:center;font-size:15px" placeholder="輸入朋友 4 位房號"/>
+        <button type="button" class="btn" id="rm-join" style="min-width:74px">加入</button>
       </div>
       <div id="rm-status" style="font-size:10.5px;color:var(--tx3)"></div>
-      <button class="btn" data-a="closeM">關閉</button>
+      <button type="button" class="btn" id="rm-close">關閉</button>
     `);
 
     const btnCreate = $('rm-create');
     const btnJoin = $('rm-join');
+    const rmIn = $('rm-in');
+    const rmClose = $('rm-close');
+    if (rmClose) rmClose.onclick = () => { if (!E.G && Net._roomCode) Net.leaveRoom(); this.closeM(); };
+    if (rmIn) {
+      rmIn.addEventListener('input', () => { rmIn.value = rmIn.value.replace(/\D/g, '').slice(0, 4); });
+      rmIn.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); btnJoin?.click(); } });
+    }
     btnCreate.onclick = async () => {
       if (!Net.online || !Net.user) return this.toast('請先登入 Google 帳號並確認已連線 Firebase');
       if (!getActiveDeck()) return this.toast('出戰牌組未滿 60 張或缺少基礎怪');
@@ -555,8 +564,10 @@ export const V = {
           renderWaitingLobby(data.code, data);
           if (data.guestUid && data.status !== 'playing') hostMaybeStart(data);
         });
-        if (!enteredKey && Net._roomCode === res.code) {
-          renderWaitingLobby(res.code, { code: res.code, hostName: S.d.user || '訓練家' });
+        const liveC = Net._roomData;
+        if (liveC?.status === 'playing' && liveC?.state) enterBattle(liveC);
+        else if (!enteredKey && Net._roomCode === res.code) {
+          renderWaitingLobby(res.code, liveC || { code: res.code, hostName: S.d.user || '訓練家' });
         }
       } catch (e) {
         btnCreate.disabled = false;
@@ -584,13 +595,15 @@ export const V = {
           }
           renderWaitingLobby(data.code, data);
         });
-        if (!enteredKey && Net._roomCode === res.code) {
-          renderWaitingLobby(res.code, {
+        const liveJ = Net._roomData;
+        if (liveJ?.status === 'playing' && liveJ?.state) enterBattle(liveJ);
+        else if (!enteredKey && Net._roomCode === res.code) {
+          renderWaitingLobby(res.code, liveJ || {
             code: res.code,
-            hostName: res.hostName,
+            hostName: res.hostName || '房主',
             guestUid: Net.user.uid,
             guestName: S.d.user || '訓練家',
-            guestDeck: res.guestDeck
+            guestDeck: res.guestDeck || getActiveDeck()
           });
         }
       } catch (e) {
@@ -887,6 +900,7 @@ export const V = {
 
   /* Lobby & Deck Builder */
   renLobby() {
+    this.closeCoinHud?.(0);
     this.syncAuthUI();
     $('lb-u').textContent = S.d.user || '訓練家';
     $('lb-wr').textContent = '總勝率 ' + S.wr(S.d.w, S.d.l);
@@ -1481,10 +1495,10 @@ export const V = {
     el.classList.add('open');
     return el;
   },
-  closeCoinHud() {
+  closeCoinHud(fadeMs = 180) {
     const el = document.getElementById('a3d-coin-hud');
-    if (el) el.classList.remove('open');
-    Arena3D?.clearCoin?.(220);
+    if (el) { el.classList.remove('open'); el.innerHTML = ''; }
+    Arena3D?.clearCoin?.(fadeMs);
   },
   coinBox(title, resHtml, lk = 1) {
     if (this._use3dCoin()) {
@@ -1494,11 +1508,11 @@ export const V = {
     }
     this.modal(`<div style="text-align:center"><strong>${esc(title)}</strong><div class="coin-st"><div class="coin-3d" id="c3d"><div class="cface">${I.cF()}</div><div class="cface cback-coin">${I.cB()}</div></div></div><div id="c-res" style="min-height:38px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-weight:800;color:var(--gold)">${resHtml}</div></div>`, lk, { tag: 'pvp-coin' });
   },
-  spinCoin(title, heads, onLand, lk = 1) {
+  spinCoin(title, heads, onLand, lk = 1, side = 'p') {
     if (this._use3dCoin()) {
       if ($('modal')?.dataset?.tag === 'pvp-coin') this.closeM();
       this._coinHud(title, '<span class="a3d-coin-spin">擲幣中...</span>');
-      Arena3D.fxCoinToss(Boolean(heads)).then(() => {
+      Arena3D.fxCoinToss(Boolean(heads), { side }).then(() => {
         const r = document.querySelector('#a3d-coin-hud #c-res');
         if (r) onLand(r);
       });
@@ -1537,28 +1551,29 @@ export const V = {
       $('cc-t').onclick = () => pickSide(false);
     });
   },
-  coin(title, forcedHeads = null) {
+  coin(title, forcedHeads = null, side = 'p') {
     return new Promise(res => {
       const heads = typeof forcedHeads === 'boolean' ? forcedHeads : fairCoin();
       this.spinCoin(title, heads, r => {
         r.textContent = heads ? '正面 · 成功' : '反面 · 未命中';
-        setTimeout(() => { this.closeCoinHud(); this.closeM(); res(heads); }, 480);
-      });
+        setTimeout(() => { this.closeCoinHud(160); this.closeM(); res(heads); }, 380);
+      }, 1, side);
     });
   },
-  watchCoin(title, heads) {
+  watchCoin(title, heads, side = 'a') {
     const m = $('modal');
     if (m?.classList.contains('open') && m.dataset.lk === '1' && m.dataset.tag !== 'pvp-coin') {
+      Arena3D?.fxCoinToss?.(Boolean(heads), { side });
       this.toast(`${title}：${heads ? '正面' : '反面'}`);
       return;
     }
     this.spinCoin(title, heads, r => {
       r.textContent = heads ? '正面 · 成功' : '反面 · 未命中';
       setTimeout(() => {
-        if (this._use3dCoin()) this.closeCoinHud();
-        else if ($('modal')?.dataset.tag === 'pvp-coin') this.closeM();
-      }, 680);
-    }, 0);
+        this.closeCoinHud(160);
+        if ($('modal')?.dataset.tag === 'pvp-coin') this.closeM();
+      }, 460);
+    }, 0, side);
   }
 };
 

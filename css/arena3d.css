@@ -327,3 +327,12 @@ body.ar3d-on #v-battle #p-hand{
   75%{transform:translate(-50%,-50%) rotate(-8deg) translateX(0);opacity:1}
   100%{transform:translate(-50%,-50%) rotate(-8deg) translateX(95vmax);opacity:0}
 }
+
+
+/* v88-coin-hud-guard */
+body:not(.ar3d-on) #a3d-coin-hud,
+#a3d-coin-hud:not(.open){
+  display:none!important;
+  opacity:0!important;
+  pointer-events:none!important;
+}

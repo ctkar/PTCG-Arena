@@ -1,5 +1,5 @@
-import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=87';
-import { S, mergeCardMap } from './data.js?v=87';
+import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=88';
+import { S, mergeCardMap } from './data.js?v=88';
 
 export const Net = {
   online: false,
@@ -230,9 +230,11 @@ export const Net = {
     if (!this.online || !this.user || !this._db) {
       throw new Error('請先登入 Google 帳號並確認已連線 Firebase');
     }
+    if (this._roomCode || this._roomUnsub) this.leaveRoom();
     const code = String(Math.floor(1000 + Math.random() * 9000));
     const coinSeed = Math.random();
     this._roomVer = 1;
+    this._lastSnapSig = '';
     this._lastSeenVer = -1;
     const ref = this._fbFs.doc(this._db, 'rooms', code);
     await this._fbFs.setDoc(ref, this._clean({

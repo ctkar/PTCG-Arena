@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=87';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=87';
-import { Arena3D } from './arena3d.js?v=87';
-import { FX } from './fx.js?v=87';
-import { Net } from './net.js?v=87';
-import { Bus } from './bus.js?v=87';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=87';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=87';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=88';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=88';
+import { Arena3D } from './arena3d.js?v=88';
+import { FX } from './fx.js?v=88';
+import { Net } from './net.js?v=88';
+import { Bus } from './bus.js?v=88';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=88';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=88';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -377,6 +377,7 @@ export const E = {
     V.swapMode = null;
     V.cancelBoardSel?.();
     V.cleanDrag();
+    V.closeCoinHud?.(0);
     V.closeM();
     Net.leaveRoom(isPvp ? role : null);
     V.show('lobby');
@@ -438,11 +439,17 @@ export const E = {
     const prevMyPrz = this.G?.p?.prz?.length || 0;
     const prevPh = this.G?.ph || '';
     const prevSta = this.G?.sta || null;
+    const prevOppDisSet = new Set((this.G?.a?.dis || []).map(x => x.u));
+    const prevOppTools = new Map();
+    if (this.G?.a) {
+      if (this.G.a.act?.tool?.u) prevOppTools.set('a-act', this.G.a.act.tool.u);
+      (this.G.a.ben || []).forEach((bm, bi) => { if (bm?.tool?.u) prevOppTools.set(`a-ben-${bi}`, bm.tool.u); });
+    }
     const prevMyHandSet = new Set((this.G?.p?.hand || []).map(x => x.u));
     const seedChanged = !this.G || this.G.seed !== st.seed;
     if (!seedChanged && this.G.mode === 'pvp' && (st.rev || 0) <= (this.G.rev || 0)) return;
     if (seedChanged) {
-      this.clearLeaveTimer(); V.swapMode = null; V.closeM();
+      this.clearLeaveTimer(); V.swapMode = null; V.closeCoinHud?.(0); V.closeM();
       this._promptedCallSeed = this._flippedSeed = this._announcedFirstSeed = this._dealtSeed = null;
       this._recordedOverKey = null;
     }
@@ -476,7 +483,24 @@ export const E = {
     if (!seedChanged && prevOppPrz === 0 && this.G.a.prz.length > 0) window.__A3D__?.fxDealPrizes?.('a');
     if (!seedChanged && this.G.sta && this.G.sta !== prevSta && this.G.turnRole !== this._pvpRole) {
       const sCard = Object.values(DB).find(x => x.n === this.G.sta);
-      if (sCard) Bus.emit('fx:stadium', { card: sCard, side: 'a' });
+      if (sCard) {
+        window.__A3D__?.fxTrainerFlash?.(sCard, { side: 'a', kind: 'stadium' });
+        Bus.emit('fx:stadium', { card: sCard, side: 'a' });
+      }
+    }
+    if (!seedChanged && st.ph === 'playing') {
+      const newOppTrainers = (this.G.a?.dis || []).filter(o => o?.u && !prevOppDisSet.has(o.u) && DB[o.id]?.cat === 'trainer' && DB[o.id]?.sub !== 'stadium');
+      if (newOppTrainers.length) {
+        const tc = DB[newOppTrainers[newOppTrainers.length - 1].id];
+        if (tc) window.__A3D__?.fxTrainerFlash?.(tc, { side: 'a' });
+      }
+      const oppSlots = [['a-act', this.G.a?.act], ...(this.G.a?.ben || []).map((bm, bi) => [`a-ben-${bi}`, bm])];
+      for (const [sk, bm] of oppSlots) {
+        if (bm?.tool?.u && prevOppTools.get(sk) !== bm.tool.u && DB[bm.tool.id]) {
+          window.__A3D__?.fxTrainerFlash?.(DB[bm.tool.id], { side: 'a', targetKey: sk, kind: 'tool' });
+          break;
+        }
+      }
     }
     if (st.atkEvt?.id && st.atkEvt.id !== this._lastAtkEvtId) {
       this._lastAtkEvtId = st.atkEvt.id;
@@ -515,7 +539,7 @@ export const E = {
       const skipInit = !this._lastCoinEvtId && this._justEnteredPvp;
       this._lastCoinEvtId = st.coinEvt.id;
       if (!skipInit && st.coinEvt.by && st.coinEvt.by !== this._pvpRole && st.ph === 'playing') {
-        V.watchCoin?.(st.coinEvt.title || '對手擲幣', Boolean(st.coinEvt.heads));
+        V.watchCoin?.(st.coinEvt.title || '對手擲幣', Boolean(st.coinEvt.heads), 'a');
       }
     }
     if (st.ph === 'setup') {
@@ -523,12 +547,18 @@ export const E = {
         const delay = this._justEnteredPvp ? 850 : 60;
         this._justEnteredPvp = false;
         setTimeout(() => this._openPvpCoinStep(), delay);
-      } else if (this._announcedFirstSeed !== st.seed) {
-        this._announcedFirstSeed = st.seed;
-        this._justEnteredPvp = false;
+      } else {
+        if (this._announcedFirstSeed !== st.seed) {
+          this._announcedFirstSeed = st.seed;
+          this._justEnteredPvp = false;
+          V.toast(st.firstTurn === this._pvpRole ? '對手選擇後攻 · 由你先攻' : '對手選擇先攻 · 由你後攻');
+        }
+        V.closeCoinHud?.(150);
         if ($('modal')?.dataset.tag === 'pvp-coin') V.closeM();
-        V.toast(st.firstTurn === this._pvpRole ? '對手選擇後攻 · 由你先攻' : '對手選擇先攻 · 由你後攻');
       }
+    } else if (prevPh === 'setup') {
+      V.closeCoinHud?.(0);
+      if ($('modal')?.dataset.tag === 'pvp-coin') V.closeM();
     }
     if (st.ph === 'over' && st.winner) { Clock.clear(); this._recordResult(st.winner === this._pvpRole); this._showFinishModal(st.winner === this._pvpRole, st.endReason || '對戰結束', true); }
   },
@@ -552,16 +582,17 @@ export const E = {
     const heads = g.seed < 0.5, face = heads ? '正面' : '反面';
     const myFace = (this._pvpRole === 'guest' ? g.coinCall === 'heads' : g.coinCall !== 'heads') ? '正面' : '反面';
     const iWon = g.coinWinner === this._pvpRole;
+    const throwSide = this._pvpRole === 'guest' ? 'p' : 'a';
     V.spinCoin(`開局擲幣（你代表${myFace}）`, heads, r => {
-      if (!this.G || this.G.firstChosen) return;
+      if (!this.G || this.G.firstChosen) { V.closeCoinHud?.(0); return; }
       if (iWon) {
-        r.innerHTML = `<span style="width:100%;font-size:12px">擲出${face} · 你贏得先後攻選擇權</span><button class="btn btn-p" id="pvp-f1">我方先攻</button><button class="btn" id="pvp-f2">我方後攻</button>`;
+        r.innerHTML = `<span style="width:100%;font-size:12px">擲出${face} · 你贏得先後攻選擇權</span><button type="button" class="btn btn-p" id="pvp-f1">我方先攻</button><button type="button" class="btn" id="pvp-f2">我方後攻</button>`;
         $('pvp-f1').onclick = () => this.choosePvpFirst(true);
         $('pvp-f2').onclick = () => this.choosePvpFirst(false);
       } else {
-        r.innerHTML = `<span style="color:var(--tx2)">擲出${face} · 等待對手選擇先後攻...</span><button class="btn btn-err" style="padding:2px 8px;min-height:28px" data-a="toLobby">退出</button>`;
+        r.innerHTML = `<span style="color:var(--tx2)">擲出${face} · 等待對手選擇先後攻...</span><button type="button" class="btn btn-err" style="padding:2px 8px;min-height:28px" data-a="toLobby">退出</button>`;
       }
-    });
+    }, 1, throwSide);
   },
   callPvpCoin(pickHeads) {
     const g = this.G;
@@ -602,7 +633,7 @@ export const E = {
       const nextState = this.buildPvpInitState(d.hostDeck || this.G?.pd, d.guestDeck || this.G?.ad, seed, firstTurn);
       await Net.resetRoom(nextState, firstTurn);
     });
-    Clock.clear(); V.cleanDrag(); V.swapMode = null; V.cancelBoardSel?.(); V.closeM();
+    Clock.clear(); V.cleanDrag(); V.swapMode = null; V.cancelBoardSel?.(); V.closeCoinHud?.(0); V.closeM();
     V.mountArena();
     this.applyRoomSnapshot(data);
     const oppName = this._pvpRole === 'host' ? (data.guestName || '對手') : (data.hostName || '房主');
@@ -702,7 +733,7 @@ export const E = {
   },
 
   async start(pd, ad, opts = {}) {
-    Clock.clear(); V.cleanDrag(); this.setBusy(true);
+    Clock.clear(); V.cleanDrag(); V.closeCoinHud?.(0); this.setBusy(true);
     this._pvpRole = null;
     Net.setRoomSnapshotHandler(null);
     const lv = opts.lv || ($('sel-lv') ? $('sel-lv').value : 'smart');
@@ -874,6 +905,7 @@ export const E = {
             p.dis.push(candyObj); g.candy = null; this.bonus();
             document.querySelector(`#p-hand [data-u="${o.u}"]`)?.remove();
             document.querySelector(`#p-hand [data-u="${candyObj.u}"]`)?.remove();
+            if (Arena3D?.active && Arena3D?.ready && Arena3D.fxTrainerFlash) await Arena3D.fxTrainerFlash(DB[candyObj.id], { side: 'p', targetKey: tk });
             await FX.evoDrop(c, tEl, pt, DB[candyObj.id]);
             this.doEvo('p', m, o, tk);
           }
@@ -892,6 +924,7 @@ export const E = {
           p.dis.push(o); g.candy = null; this.bonus();
           document.querySelector(`#p-hand [data-u="${o.u}"]`)?.remove();
           document.querySelector(`#p-hand [data-u="${s2.u}"]`)?.remove();
+          if (Arena3D?.active && Arena3D?.ready && Arena3D.fxTrainerFlash) await Arena3D.fxTrainerFlash(c, { side: 'p', targetKey: tk });
           await FX.evoDrop(DB[s2.id], tEl, pt, c);
           this.doEvo('p', m, s2, tk);
         } else if (s2Matches.length > 1) {
@@ -903,7 +936,7 @@ export const E = {
         const m = this.byKey(tk);
         p.hand.splice(idx, 1); p.dis.push(o);
         m.dmg = Math.max(0, m.dmg - amt);
-        this.bonus(); FX.cast(c, pt); FX.pop(V.slotEl(tk), `+${amt}`, 'heal');
+        this.bonus(); FX.cast(c, pt, { side: 'p', targetKey: tk }); FX.pop(V.slotEl(tk), `+${amt}`, 'heal');
         this.log(`${c.n}回復「${DB[m.id].n}」${amt}`, 'p');
         V.render();
       } else if (c.sub === 'tool') {
@@ -912,7 +945,11 @@ export const E = {
         this.bonus();
         this.log(`裝備 ${c.n} 至「${DB[m.id].n}」`, 'p');
         V.render();
-        await FX.tuckCard(pt, V.slotEl(tk), c);
+        if (Arena3D?.active && Arena3D?.ready && typeof Arena3D.fxTrainerFlash === 'function') {
+          await Arena3D.fxTrainerFlash(c, { side: 'p', targetKey: tk, kind: 'tool' });
+        } else {
+          await FX.tuckCard(pt, V.slotEl(tk), c);
+        }
         m.tool = o;
         V.render();
       } else if (c.id === 'switch_c' || c.id === 'boss' || getTag(c, 'switch')) {
@@ -933,14 +970,14 @@ export const E = {
         const rA = elA?.getBoundingClientRect(), rB = elB?.getBoundingClientRect();
         p.hand.splice(idx, 1); p.dis.push(o); if (isBoss) g.q.sup = 1;
         const nw = t.ben[bi]; clearCondOn(t.act, 'switch'); t.ben[bi] = t.act; t.act = nw;
-        this.bonus(); if (!dropRect) FX.cast(c, pt); V.render();
+        this.bonus(); FX.cast(c, pt, { side: 'p' }); V.render();
         FX.crossSlide(V.slotEl(ts + '-act'), V.slotEl(`${ts}-ben-${bi}`), rA, dropRect || rB, dropRect ? 130 : 270);
         this.log(`「${c.n}」換上「${DB[nw.id].n}」`, 'p');
       } else if (c.id === 'ultra_ball') {
         await this.ultraBall(idx, pt);
       } else if (c.sub === 'stadium') {
         p.hand.splice(idx, 1); g.sta = c.n; g.q.sta = 1;
-        this.bonus(); const _sev = { card: c, side: 'p', pt, handled: false }; Bus.emit('fx:stadium', _sev); if (!_sev.handled) FX.cast(c, pt); V.toast(`競技場「${c.n}」進場`);
+        this.bonus(); if (Arena3D?.active && Arena3D?.ready && Arena3D.fxTrainerFlash) Arena3D.fxTrainerFlash(c, { side: 'p', kind: 'stadium' }); const _sev = { card: c, side: 'p', pt, handled: false }; Bus.emit('fx:stadium', _sev); if (!_sev.handled && !(Arena3D?.active && Arena3D?.ready)) FX.cast(c, pt); V.toast(`競技場「${c.n}」進場`);
         this.log(`放置競技場「${c.n}」`, 'p');
         V.render();
       } else {
@@ -1249,7 +1286,7 @@ export const E = {
     if (g.sta && !g.q.staU && a.dk.length > 0) {
       g.q.staU = 1; V.render();
       const heads = fairCoin();
-      await V.coin(`電腦發動競技場「${g.sta}」`, heads);
+      await V.coin(`電腦發動競技場「${g.sta}」`, heads, 'a');
       if (heads) {
         await this.searchDeck({ side: 'a', filter: 'pokemon', max: 1, dest: 'hand', label: '[電腦] 桌台市正面' });
       } else this.log('[電腦] 桌台市：反面', 'a');
@@ -1273,7 +1310,7 @@ export const E = {
       const pi = a.hand.findIndex(h => h.id === 'potion');
       if (pi >= 0) {
         const o = a.hand.splice(pi, 1)[0]; a.dis.push(o); a.act.dmg = Math.max(0, a.act.dmg - 30);
-        FX.cast(DB.potion, { x: innerWidth / 2, y: 24 });
+        FX.cast(DB.potion, { x: innerWidth / 2, y: 24 }, { side: 'a', targetKey: 'a-act' });
         FX.pop(V.slotEl('a-act'), '+30', 'heal');
         this.log('[AI] 傷藥回復 30', 'a'); V.render(); await this.wait(260);
       }
@@ -1292,7 +1329,7 @@ export const E = {
       if (ri >= 0) {
         const u = a.hand.splice(ri, 1)[0]; a.dis.push(u, ...a.hand); a.hand = [];
         g.q.sup = 1; this.draw('a', 7);
-        FX.cast(DB.research, { x: innerWidth / 2, y: 36 });
+        FX.cast(DB.research, { x: innerWidth / 2, y: 36 }, { side: 'a' });
         this.log('[AI] 博士的研究', 'a'); V.render(); await this.wait(320);
       }
     }

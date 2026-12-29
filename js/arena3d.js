@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=87';
-import { isOppPhase } from './fsm.js?v=87';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=87';
+import { Bus } from './bus.js?v=88';
+import { isOppPhase } from './fsm.js?v=88';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=88';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -301,7 +301,7 @@ export const Arena3D = {
   },
   setActive(on) {
     this.active = !!on;
-    if (!on) { document.body.classList.remove('ar3d-on', 'ar3d-drawer-open'); this.clearDragArc(); this.hideLens(); if (this._idleTm) { clearTimeout(this._idleTm); this._idleTm = 0; } if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; } }
+    if (!on) { this.clearCoin(0); document.body.classList.remove('ar3d-on', 'ar3d-drawer-open'); this.clearDragArc(); this.hideLens(); if (this._idleTm) { clearTimeout(this._idleTm); this._idleTm = 0; } if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; } }
     else if (this.enabled && this.ready) { document.body.classList.add('ar3d-on'); this._onResize(); this.wake(900); }
   },
   setCamera(k, priority = 1) { this.wake?.(900);
@@ -335,7 +335,7 @@ export const Arena3D = {
     this._spawnParticles(p.x, Math.max(0.35, p.y + 0.25), p.z, col, Math.min(n, 20), 3.8);
   },
   beam(x1, y1, x2, y2, col = '#38bdf8', n = 14) { this.burst(x2, y2, col, n); },
-  fxCoin(heads = true) { return this.fxCoinToss(Boolean(heads)); },
+  fxCoin(heads = true, opts = {}) { return this.fxCoinToss(Boolean(heads), opts); },
 
   _getContactShadowTex() {
     if (this._shadowTex) return this._shadowTex;
@@ -488,6 +488,14 @@ export const Arena3D = {
     cs.spinning = false;
     cs.holding = false;
     const grp = cs.grp, mesh = cs.mesh, sh = cs.shadow;
+    if (fadeMs <= 0) {
+      grp.visible = false;
+      if (sh) sh.visible = false;
+      grp.scale.setScalar(1);
+      (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach(m => { m.opacity = 1; });
+      this.wake?.(120);
+      return;
+    }
     if (!grp.visible) return;
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     const tok = cs.token;
@@ -511,8 +519,9 @@ export const Arena3D = {
     });
   },
 
-  fxCoinToss(heads = true) {
+  fxCoinToss(heads = true, opts = {}) {
     if (!this.ready || !this.active) return Promise.resolve(heads);
+    const side = opts?.side === 'a' ? 'a' : 'p';
     const cs = this._ensureCoinMesh();
     const tok = ++cs.token;
     cs.spinning = true; cs.holding = false;
@@ -520,81 +529,89 @@ export const Arena3D = {
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     mats.forEach(m => { m.opacity = 1; });
     grp.visible = true; grp.scale.setScalar(1);
-    if (shadow) shadow.visible = true;
+    if (shadow) { shadow.visible = true; shadow.material.opacity = 0.25; }
 
-    const startY = 0.2, startZ = 3.15;
-    const apexY = 3.35, landY = MAT_Y + 0.06, landZ = 0.35;
-    const targetRotX = heads ? Math.PI * 12 : Math.PI * 13; // exact 6.0 (heads) or 6.5 (tails) turns
-    const totalDur = 1.43; // 0.42 launch + 0.32 fall + 0.24 bounce/settle + 0.45 hold
-    let landed = false;
+    const startY = MAT_Y + 0.26;
+    const startZ = side === 'a' ? -3.85 : 3.85;
+    const midZ   = side === 'a' ? -0.95 : 0.95;
+    const apexY  = 3.28, landY = MAT_Y + 0.06, landZ = 0.0;
+    const spinSign = side === 'a' ? 1 : -1;
+    const targetRotX = spinSign * (heads ? Math.PI * 12 : Math.PI * 13);
+    const totalDur = 1.56; // 0.40 launch + 0.30 fall + 0.24 bounce + 0.36 hold + 0.26 auto-fade vanish
+    let landed = false, resolved = false;
 
-    this.wake(2400);
+    this.wake(2200);
     SFX.play('coinLaunch');
     return new Promise(res => {
       this._anims.push({
         t: 0, dur: totalDur,
         update: u => {
-          if (cs.token !== tok) return;
+          if (cs.token !== tok) { if (!resolved) { resolved = true; res(heads); } return; }
           const t = u * totalDur;
-          let y = landY, z = landZ, rotX = targetRotX, rotZ = 0;
+          let y = landY, z = landZ, rotX = targetRotX, rotZ = 0, alpha = 1, sc = 1;
 
-          if (t < 0.42) {
-            // Phase 1: Launch (0 - 0.42s)
-            const p = t / 0.42;
-            const ep = 1 - Math.pow(1 - p, 2.1);
+          if (t < 0.40) {
+            const p = t / 0.40, ep = 1 - Math.pow(1 - p, 2.15);
             y = startY + (apexY - startY) * ep;
-            z = startZ + (0.62 - startZ) * ep;
+            z = startZ + (midZ - startZ) * p;
             rotX = targetRotX * (p * 0.62);
             rotZ = Math.sin(p * Math.PI * 3) * 0.14;
-          } else if (t < 0.74) {
-            // Phase 2: Apex & Gravity Fall (0.42 - 0.74s)
-            const p = (t - 0.42) / 0.32;
+          } else if (t < 0.70) {
+            const p = (t - 0.40) / 0.30;
             y = apexY + (landY - apexY) * (p * p);
-            z = 0.62 + (landZ - 0.62) * p;
+            z = midZ + (landZ - midZ) * (1 - Math.pow(1 - p, 1.6));
             rotX = targetRotX * (0.62 + p * 0.38);
-            rotZ = Math.sin((1 - p) * Math.PI * 2) * 0.12 * (1 - p);
-          } else if (t < 0.98) {
-            // Phase 3: Micro-Bounce & Settle (0.74 - 0.98s)
+            rotZ = Math.sin((1 - p) * Math.PI * 2) * 0.11 * (1 - p);
+          } else if (t < 0.94) {
             if (!landed) {
               landed = true;
               SFX.play('coinLand');
-              this._spawnRing(0, MAT_Y + 0.08, landZ, '#fde047', 2.8);
-              this._spawnParticles(0, MAT_Y + 0.14, landZ, heads ? '#facc15' : '#cbd5e1', 16, 3.2);
+              this._spawnRing(0, MAT_Y + 0.08, landZ, '#fde047', 2.6);
+              this._spawnParticles(0, MAT_Y + 0.14, landZ, heads ? '#facc15' : '#cbd5e1', 14, 3.0);
             }
-            const p = (t - 0.74) / 0.24;
+            const p = (t - 0.70) / 0.24;
             if (p < 0.56) {
               const bp = p / 0.56;
-              y = landY + Math.sin(bp * Math.PI) * 0.34;
-              rotX = targetRotX + Math.sin(bp * Math.PI) * 0.16;
-              rotZ = Math.sin(bp * Math.PI) * 0.08;
+              y = landY + Math.sin(bp * Math.PI) * 0.32;
+              rotX = targetRotX + Math.sin(bp * Math.PI) * 0.15 * spinSign;
+              rotZ = Math.sin(bp * Math.PI) * 0.07;
             } else {
               const bp = (p - 0.56) / 0.44;
-              y = landY + Math.sin(bp * Math.PI) * 0.1;
-              rotX = targetRotX + Math.sin(bp * Math.PI) * 0.06;
-              rotZ = Math.sin(bp * Math.PI) * -0.04;
+              y = landY + Math.sin(bp * Math.PI) * 0.09;
+              rotX = targetRotX + Math.sin(bp * Math.PI) * 0.05 * spinSign;
+              rotZ = Math.sin(bp * Math.PI) * -0.035;
             }
-          } else {
-            // Hold readable face clearly (0.45s)
+          } else if (t < 1.30) {
             y = landY; z = landZ; rotX = targetRotX; rotZ = 0;
+            if (!resolved && t >= 1.22) { resolved = true; res(heads); }
+          } else {
+            if (!resolved) { resolved = true; res(heads); }
+            const fp = Math.min(1, (t - 1.30) / 0.26);
+            alpha = 1 - fp;
+            sc = 1 - fp * 0.18;
+            y = landY + fp * 0.12;
           }
 
           grp.position.set(0, y, z);
           grp.rotation.set(rotX, 0, rotZ);
+          grp.scale.setScalar(sc);
+          mats.forEach(m => { m.opacity = alpha; });
 
           if (shadow) {
             const hNorm = Math.max(0, Math.min(1, (y - landY) / (apexY - landY)));
             shadow.position.set(0, MAT_Y + 0.014, z);
-            const sc = 0.95 - hNorm * 0.45;
-            shadow.scale.setScalar(sc);
-            shadow.material.opacity = 0.58 - hNorm * 0.38;
+            shadow.scale.setScalar((0.95 - hNorm * 0.45) * sc);
+            shadow.material.opacity = (0.56 - hNorm * 0.38) * alpha;
           }
         },
         done: () => {
-          if (cs.token !== tok) { res(heads); return; }
-          cs.spinning = false; cs.holding = true;
-          grp.position.set(0, landY, landZ);
-          grp.rotation.set(targetRotX, 0, 0);
-          res(heads);
+          if (!resolved) { resolved = true; res(heads); }
+          if (cs.token !== tok) return;
+          cs.spinning = false; cs.holding = false;
+          grp.visible = false;
+          if (shadow) shadow.visible = false;
+          grp.scale.setScalar(1);
+          mats.forEach(m => { m.opacity = 1; });
         }
       });
     });
@@ -1784,39 +1801,149 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     });
   },
 
-  /* Dissolve-to-Ash Cast -> Converge & Materialize in Discard Well! */
-  fxCast(c, side = 'p') {
-    if (!this.ready) return; SFX.play('cast');
-    const slab = this._makeCardSlab(c, 1.32, 1.85);
-    slab.traverse(o => { if (o.material && !Array.isArray(o.material)) { o.material.transparent = true; } });
-    slab.position.set(0, 2.0, 0.65); slab.rotation.x = 0.58; this.overlayScene.add(slab);
-    const dp = DIS_POS[side] || DIS_POS.p;
-    let dissolved = false;
-    this._anims.push({
-      t: 0, dur: 0.92,
-      update: u => {
-        if (u < 0.48) {
-          const e = u / 0.48;
-          slab.position.y = 1.6 + Math.sin(e * Math.PI * 0.5) * 0.55;
-        } else {
-          const d = (u - 0.48) / 0.52;
-          if (!dissolved) {
-            dissolved = true;
-            this._spawnParticles(0, 2.1, 0.65, '#fde047', 26, 3.2, { x: dp.x, y: MAT_Y + 0.14, z: dp.z });
-          }
-          slab.position.y = 2.15 + d * 0.45;
-          slab.traverse(o => { if (o.material && 'opacity' in o.material) o.material.opacity = Math.max(0, 1 - d * 1.45); });
-        }
-      },
-      done: () => {
-        this.overlayScene.remove(slab);
-        this._spawnRing(dp.x, MAT_Y + 0.08, dp.z, '#fde047', 2.0);
-        const wO = this._discards[side];
-        if (wO?.topCard) {
-          wO.topCard.material.opacity = 0;
-          this._anims.push({ t:0, dur:0.32, update:u => { wO.topCard.material.opacity = u; wO.topCard.position.y = 0.022 + (1 - u) * 0.16; }, done:() => { wO.topCard.material.opacity = 1; wO.topCard.position.y = 0.022; } });
-        }
+  /* PTCG Pocket-Style Trainer / Item / Supporter / Tool Flash & Vanish */
+  fxCast(c, side = 'p', opts = {}) {
+    return this.fxTrainerFlash(c, { ...(opts || {}), side: opts?.side || side });
+  },
+  fxTrainerFlash(c, opts = {}) {
+    if (!this.ready || !this.active || !c || !this.camera || !this.overlayScene) return Promise.resolve();
+    const side = opts.side === 'a' ? 'a' : 'p';
+    const now = performance.now();
+    const dedupeKey = `${c.id}_${side}_${opts.targetKey || ''}`;
+    if (this._lastFlashKey === dedupeKey && now - (this._lastFlashAt || 0) < 95) return Promise.resolve();
+    this._lastFlashKey = dedupeKey;
+    this._lastFlashAt = now;
+
+    const THREE = this.THREE;
+    const sub = opts.kind || c.sub || 'item';
+    const accent = sub === 'supporter' ? '#fde047' : sub === 'tool' ? '#e879f9' : sub === 'stadium' ? '#34d399' : '#38bdf8';
+
+    this.wake(950);
+    SFX.play('cast');
+
+    const cam = this.camera;
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+
+    let offX = 0, offY = 0.08;
+    const so = opts.targetKey ? this._slotObjs[opts.targetKey] : null;
+    if (so) {
+      const p = new THREE.Vector3(so.pos.x, MAT_Y + 0.25, so.pos.z).project(cam);
+      offX = Math.max(-1.45, Math.min(1.45, p.x * 1.65));
+      offY = Math.max(-0.55, Math.min(0.75, p.y * 1.05 + 0.18));
+    }
+
+    const center = cam.position.clone().addScaledVector(fwd, 5.35).addScaledVector(right, offX).addScaledVector(up, offY);
+    const startP = center.clone().addScaledVector(up, side === 'a' ? 1.25 : -1.25);
+    const endP = so && sub === 'tool'
+      ? center.clone().addScaledVector(up, -0.32)
+      : center.clone().addScaledVector(up, 0.16);
+
+    const holder = new THREE.Group();
+    holder.position.copy(startP);
+    holder.quaternion.copy(cam.quaternion);
+
+    const cw = 1.16, ch = 1.62;
+    const slab = this._makeCardSlab(c, cw, ch);
+    // _makeCardSlab lies flat on XZ (+Y face); rotate +90deg X so front faces +Z (toward camera)
+    slab.rotation.x = Math.PI / 2;
+    slab.traverse(o => {
+      if (o.material) {
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        ms.forEach(m => { m.transparent = true; m.depthTest = false; });
       }
+    });
+    holder.add(slab);
+
+    // Soft outer category glow frame
+    const haloGeo = new THREE.PlaneGeometry(cw * 1.26, ch * 1.22);
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: accent, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false
+    });
+    const halo = new THREE.Mesh(haloGeo, haloMat);
+    halo.position.z = -0.02;
+    holder.add(halo);
+
+    // Diagonal metallic light-sheen slash sweeping across card face
+    const sheenGeo = new THREE.PlaneGeometry(cw * 0.42, ch * 1.45);
+    const sheenMat = new THREE.MeshBasicMaterial({
+      color: '#ffffff', transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false
+    });
+    const sheen = new THREE.Mesh(sheenGeo, sheenMat);
+    sheen.position.z = 0.025;
+    sheen.rotation.z = -0.52;
+    holder.add(sheen);
+
+    // Crisp white-gold full-card flash overlay before vanish
+    const flashGeo = new THREE.PlaneGeometry(cw * 1.03, ch * 1.03);
+    const flashMat = new THREE.MeshBasicMaterial({
+      color: '#ffffff', transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false
+    });
+    const flash = new THREE.Mesh(flashGeo, flashMat);
+    flash.position.z = 0.032;
+    holder.add(flash);
+
+    this.overlayScene.add(holder);
+    let pulsedTarget = false;
+
+    return new Promise(res => {
+      this._anims.push({
+        t: 0, dur: 0.56,
+        update: u => {
+          if (u < 0.24) {
+            const p = u / 0.24, ep = 1 - Math.pow(1 - p, 3);
+            holder.position.lerpVectors(startP, center, ep);
+            const sc = 0.84 + 0.20 * ep;
+            holder.scale.setScalar(sc);
+            haloMat.opacity = ep * 0.34;
+          } else if (u < 0.68) {
+            const p = (u - 0.24) / 0.44;
+            holder.position.copy(center);
+            holder.scale.setScalar(1.04 - p * 0.04);
+            // Diagonal sheen sweeps cleanly from top-left to bottom-right
+            sheen.position.x = (-cw * 0.85) + p * (cw * 1.7);
+            sheen.position.y = (ch * 0.22) - p * (ch * 0.44);
+            sheenMat.opacity = Math.sin(p * Math.PI) * 0.82;
+            // Peak white flash builds right as sheen completes
+            const fp = Math.max(0, (p - 0.42) / 0.58);
+            flashMat.opacity = Math.sin(fp * Math.PI * 0.5) * 0.88;
+            haloMat.opacity = 0.34 + fp * 0.38;
+            if (!pulsedTarget && p >= 0.55 && so) {
+              pulsedTarget = true;
+              this._spawnRing(so.pos.x, MAT_Y + 0.09, so.pos.z, accent, 2.35);
+            }
+          } else {
+            const p = (u - 0.68) / 0.32, ep = 1 - Math.pow(1 - p, 2);
+            holder.position.lerpVectors(center, endP, ep);
+            const vanishSc = (so && sub === 'tool') ? (1.0 - ep * 0.42) : (1.0 + ep * 0.11);
+            holder.scale.setScalar(vanishSc);
+            const fade = Math.max(0, 1 - ep);
+            sheenMat.opacity = 0;
+            flashMat.opacity = fade * 0.92;
+            haloMat.opacity = fade * 0.55;
+            slab.traverse(o => {
+              if (o.material) {
+                const ms = Array.isArray(o.material) ? o.material : [o.material];
+                ms.forEach(m => { if ('opacity' in m) m.opacity = fade * fade; });
+              }
+            });
+          }
+        },
+        done: () => {
+          this.overlayScene.remove(holder);
+          this._clearGrp(slab);
+          haloGeo.dispose(); haloMat.dispose();
+          sheenGeo.dispose(); sheenMat.dispose();
+          flashGeo.dispose(); flashMat.dispose();
+          const dp = DIS_POS[side] || DIS_POS.p;
+          if (sub !== 'tool' && sub !== 'stadium') this._spawnRing(dp.x, MAT_Y + 0.06, dp.z, accent, 1.5);
+          res();
+        }
+      });
     });
   },
 
