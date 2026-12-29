@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=89';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=89';
-import { Arena3D } from './arena3d.js?v=89';
-import { FX } from './fx.js?v=89';
-import { Net } from './net.js?v=89';
-import { Bus } from './bus.js?v=89';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=89';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=89';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=90';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=90';
+import { Arena3D } from './arena3d.js?v=90';
+import { FX } from './fx.js?v=90';
+import { Net } from './net.js?v=90';
+import { Bus } from './bus.js?v=90';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=90';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=90';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -511,7 +511,7 @@ export const E = {
         this._atkAnimUntil = Date.now() + 1350;
         if (window.__A3D__?.active && window.__A3D__?.ready) window.__A3D__.setCam(ae.spread ? 'overview' : 'closeup', 1450);
         setTimeout(() => {
-          Arena3D.sfxAttackPre?.(ae.type); FX.lunge(V.slotEl('a-act'), V.slotEl('p-act'), `-${ae.dmg}${ae.wk ? ' ×2' : ''}`, ae.wk);
+          Arena3D.sfxAttackPre?.(ae.type); FX.lunge(V.slotEl('a-act'), V.slotEl('p-act'), `-${ae.dmg}${ae.wk ? ' ×2' : ''}`, ae.wk, { atkName: ae.atkName, card: ae.cid ? DB[ae.cid] : null, type: ae.type });
           if (ae.rec) FX.pop(V.slotEl('a-act'), `-${ae.rec}`, 'weak');
           if (ae.healed) FX.pop(V.slotEl('a-act'), `+${ae.healed}`, 'heal');
           if (ae.al) ae.al.forEach((v, i) => { if (v > 0) FX.pop(V.slotEl(`p-ben-${i}`), `-${v}`); });
@@ -1068,12 +1068,12 @@ export const E = {
       this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】${dmg}${wk ? ' 弱點×2' : ''}${atk.ignoreEff ? '（無視效果）' : ''}`, s);
       if (endured) this.log(`🛡 「${dc.n}」發動【${dc.ab.n}】：滿血抵擋致命傷，保留 10 HP！`, opp);
       if (healed) this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】回復 ${healed} HP`, s);
-      Arena3D.setCam(al ? 'overview' : 'closeup', 1450);
+      Arena3D.setCam(al ? 'overview' : 'closeup', 1950);
       Arena3D.sfxAttackPre?.(ac.type);
-      if (s === 'p' && this.G.mode === 'pvp') { this.G.atkEvt = { id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, by: this._pvpRole, ai, dmg, wk, type: ac.type, spread: Boolean(al), rec: atk.rec || 0, healed, al: al || null }; this.syncPvpState(); }
-      if (window.__A3D__?.active && window.__A3D__?.ready) await this.wait(280);
+      if (s === 'p' && this.G.mode === 'pvp') { this.G.atkEvt = { id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, by: this._pvpRole, ai, dmg, wk, type: ac.type, atkName: atk.n, cid: ac.id, spread: Boolean(al), rec: atk.rec || 0, healed, al: al || null }; this.syncPvpState(); }
+      if (window.__A3D__?.active && window.__A3D__?.ready) await this.wait(240);
 
-      await FX.lunge(V.slotEl(s + '-act'), V.slotEl(opp + '-act'), `-${dmg}${wk ? ' ×2' : ''}`, wk);
+      await FX.lunge(V.slotEl(s + '-act'), V.slotEl(opp + '-act'), `-${dmg}${wk ? ' ×2' : ''}`, wk, { atkName: atk.n, card: ac, type: ac.type });
       Arena3D.sfxAttackHit?.(ac.type, wk, true);
       if (endured) FX.pop(V.slotEl(opp + '-act'), '堅毅 10HP!', 'heal');
       if (atk.rec) FX.pop(V.slotEl(s + '-act'), `-${atk.rec}`, 'weak');
@@ -1113,6 +1113,7 @@ export const E = {
       const opp = s === 'p' ? 'a' : 'p', me = this.G[s], op = this.G[opp];
       const ko = (m, k) => {
         Arena3D.sfx?.('ko');
+        Arena3D.fxKO?.(k);
         const el = V.slotEl(k);
         if (el) { const r = el.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, '#f43f5e', 12); }
         const c = DB[m.id], pr = this.prizeVal(c);

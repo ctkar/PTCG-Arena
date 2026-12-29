@@ -1,5 +1,5 @@
-import { $, esc, ORB_COL, stCls } from './data.js?v=89';
-import { Arena3D } from './arena3d.js?v=89';
+import { $, esc, ORB_COL, stCls } from './data.js?v=90';
+import { Arena3D } from './arena3d.js?v=90';
 
 let _artFn = () => '';
 export const bindArtRenderer = fn => { _artFn = fn; };
@@ -270,8 +270,8 @@ export const FX = {
       }
     });
   },
-  lunge(aEl, dEl, txt, wk = 0) {
-    if (window.__A3D__?.active && window.__A3D__?.ready && aEl?.dataset?.v && dEl?.dataset?.v) return window.__A3D__.fxAttack(aEl.dataset.v, dEl.dataset.v, txt, wk);
+  lunge(aEl, dEl, txt, wk = 0, meta = null) {
+    if (window.__A3D__?.active && window.__A3D__?.ready && aEl?.dataset?.v && dEl?.dataset?.v) return window.__A3D__.fxAttack(aEl.dataset.v, dEl.dataset.v, txt, wk, meta);
     if (!aEl || !dEl) return Promise.resolve();
     const ar = aEl.getBoundingClientRect(), dr = dEl.getBoundingClientRect();
     const raw = rotDelta((dr.left - ar.left) * 0.62, (dr.top - ar.top) * 0.62);

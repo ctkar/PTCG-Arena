@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=89';
-import { isOppPhase } from './fsm.js?v=89';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=89';
+import { Bus } from './bus.js?v=90';
+import { isOppPhase } from './fsm.js?v=90';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=90';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -76,7 +76,7 @@ function drawEnergyOrb(ctx, type, cx, cy, r) {
   ctx.restore();
 }
 
-const SFX_VER = '?v=89';
+const SFX_VER = '?v=90';
 const SFX_BASE = './assets/sfx/';
 const SFX_FILES = {
   // Core UI & Match flow
@@ -1924,21 +1924,163 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
   clearDragArc() { this._hoverDropKey = null; if (this._matCastGlow) this._matCastGlow.visible = false; this.wake?.(260); },
 
   /* ---------- Full 3D Choreography: Swap, Energy Rear-Tuck, Dissolve Cast, Deal Prizes, Center Reveal ---------- */
-  _spawnParticles(x, y, z, col = '#facc15', n = 20, sp = 4.2, target = null) {
-    if (!this.ready) return;
-    for (let i = 0; i < n; i++) {
-      const m = new this.THREE.Mesh(this._pGeo, new this.THREE.MeshBasicMaterial({ color:col, transparent:true, blending:this.THREE.AdditiveBlending, depthWrite:false }));
-      m.position.set(x, y, z);
-      const a = Math.random() * Math.PI * 2, el = Math.random() * 0.75 + 0.2, v = sp * (0.4 + Math.random() * 0.8);
-      this.scene.add(m);
-      this._particles.push({ m, vx:Math.cos(a)*Math.cos(el)*v, vy:Math.sin(el)*v + 1.0, vz:Math.sin(a)*Math.cos(el)*v, life:0, max:0.5 + Math.random()*0.35, target });
-    }
+  _rrect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
   },
-  _spawnRing(x, y, z, col = '#facc15', maxS = 2.6) {
+  _getGlowSpriteTex() {
+    if (this._glowTex) return this._glowTex;
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 60);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.22, 'rgba(255,255,255,0.88)');
+    g.addColorStop(0.55, 'rgba(255,255,255,0.24)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+    ctx.save(); ctx.translate(64, 64);
+    for (let k = 0; k < 2; k++) {
+      ctx.rotate(Math.PI / 2);
+      const sg = ctx.createLinearGradient(-56, 0, 56, 0);
+      sg.addColorStop(0, 'rgba(255,255,255,0)');
+      sg.addColorStop(0.42, 'rgba(255,255,255,0.45)');
+      sg.addColorStop(0.5, 'rgba(255,255,255,0.95)');
+      sg.addColorStop(0.58, 'rgba(255,255,255,0.45)');
+      sg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sg; ctx.fillRect(-56, -2.5, 112, 5);
+    }
+    ctx.restore();
+    this._glowTex = new this.THREE.CanvasTexture(c);
+    return this._glowTex;
+  },
+  _getSoftRingTex() {
+    if (this._softRingTex) return this._softRingTex;
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(128, 128, 52, 128, 128, 122);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.42, 'rgba(255,255,255,0.16)');
+    g.addColorStop(0.68, 'rgba(255,255,255,0.96)');
+    g.addColorStop(0.80, 'rgba(255,255,255,0.42)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+    this._softRingTex = new this.THREE.CanvasTexture(c);
+    return this._softRingTex;
+  },
+  _getSoftBloomTex() {
+    if (this._cardGlowTex) return this._cardGlowTex;
+    const c = document.createElement('canvas'); c.width = 256; c.height = 358;
+    const ctx = c.getContext('2d');
+    ctx.save();
+    ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 46;
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    this._rrect(ctx, 56, 56, 144, 246, 24); ctx.fill();
+    ctx.restore();
+    this._cardGlowTex = new this.THREE.CanvasTexture(c);
+    return this._cardGlowTex;
+  },
+  _getHollowFrameTex(hexCol = '#38bdf8') {
+    if (!this._frameTexCache) this._frameTexCache = new Map();
+    if (this._frameTexCache.has(hexCol)) return this._frameTexCache.get(hexCol);
+    const c = document.createElement('canvas'); c.width = 512; c.height = 716;
+    const ctx = c.getContext('2d');
+    const bx = 86, by = 86, bw = 340, bh = 544, br = 30;
+    const drawPass = (stroke, lw, blur, alpha) => {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lw;
+      ctx.shadowColor = stroke;
+      ctx.shadowBlur = blur;
+      this._rrect(ctx, bx, by, bw, bh, br);
+      ctx.stroke();
+      ctx.restore();
+    };
+    drawPass(hexCol, 46, 54, 0.72);
+    drawPass(hexCol, 28, 30, 0.92);
+    drawPass('#ffffff', 14, 18, 0.98);
+    drawPass('#ffffff', 6, 6, 1.0);
+    const tex = new this.THREE.CanvasTexture(c);
+    this._frameTexCache.set(hexCol, tex);
+    return tex;
+  },
+  _getBeamTex() {
+    if (this._beamTex) return this._beamTex;
+    const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+    const ctx = c.getContext('2d');
+    const hx = ctx.createLinearGradient(0, 0, 128, 0);
+    hx.addColorStop(0, 'rgba(255,255,255,0)');
+    hx.addColorStop(0.28, 'rgba(255,255,255,0.45)');
+    hx.addColorStop(0.5, 'rgba(255,255,255,1)');
+    hx.addColorStop(0.72, 'rgba(255,255,255,0.45)');
+    hx.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = hx; ctx.fillRect(0, 0, 128, 256);
+    ctx.globalCompositeOperation = 'destination-in';
+    const vy = ctx.createLinearGradient(0, 0, 0, 256);
+    vy.addColorStop(0, 'rgba(255,255,255,0)');
+    vy.addColorStop(0.25, 'rgba(255,255,255,0.85)');
+    vy.addColorStop(0.85, 'rgba(255,255,255,1)');
+    vy.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = vy; ctx.fillRect(0, 0, 128, 256);
+    this._beamTex = new this.THREE.CanvasTexture(c);
+    return this._beamTex;
+  },
+  _spawnParticles(x, y, z, col = '#facc15', n = 20, sp = 4.2, target = null, opts = {}) {
     if (!this.ready) return;
-    const r = new this.THREE.Mesh(new this.THREE.RingGeometry(0.24, 0.36, 32), new this.THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:0.95, blending:this.THREE.AdditiveBlending, side:this.THREE.DoubleSide, depthWrite:false }));
+    const THREE = this.THREE, tex = this._getGlowSpriteTex();
+    const host = (opts.overlay && this.overlayScene) ? this.overlayScene : this.scene;
+    const baseSz = opts.size || 0.30, grav = opts.gravity ?? 7.2, upB = opts.upBias ?? 1.1;
+    const maxBase = opts.life || 0.52;
+    for (let i = 0; i < n; i++) {
+      const tint = (opts.altCol && i % 3 === 0) ? opts.altCol : (i % 5 === 0 ? '#ffffff' : col);
+      const mat = new THREE.SpriteMaterial({
+        map: tex, color: tint, transparent: true, opacity: 1,
+        blending: THREE.AdditiveBlending, depthWrite: false, depthTest: !opts.overlay
+      });
+      const m = new THREE.Sprite(mat);
+      const sz = baseSz * (0.65 + Math.random() * 0.85);
+      m.scale.setScalar(sz);
+      const r0 = opts.spreadR ? (Math.random() * opts.spreadR) : 0;
+      const a = Math.random() * Math.PI * 2, el = Math.random() * 0.78 + 0.18;
+      const v = sp * (0.38 + Math.random() * 0.78);
+      m.position.set(x + Math.cos(a) * r0, y + (opts.spreadY ? (Math.random() - 0.5) * opts.spreadY : 0), z + Math.sin(a) * r0);
+      host.add(m);
+      this._particles.push({
+        m, parent: host, baseSize: sz, grav,
+        swirl: Boolean(opts.swirl), cx: x, cz: z, ang: a, rad: Math.max(0.28, r0 || (0.35 + Math.random() * 0.65)),
+        vx: Math.cos(a) * Math.cos(el) * v,
+        vy: Math.sin(el) * v + upB,
+        vz: Math.sin(a) * Math.cos(el) * v,
+        life: 0, max: maxBase + Math.random() * 0.32, target
+      });
+    }
+    this.wake(900);
+  },
+  _spawnRing(x, y, z, col = '#facc15', maxS = 2.6, dur = 0.48) {
+    if (!this.ready) return;
+    const THREE = this.THREE;
+    const mat = new THREE.MeshBasicMaterial({
+      map: this._getSoftRingTex(), color: col, transparent: true, opacity: 0.96,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+    });
+    const r = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.92), mat);
     r.rotation.x = -Math.PI / 2; r.position.set(x, y, z); this.scene.add(r);
-    this._anims.push({ t:0, dur:0.46, update:u => { r.scale.setScalar(1 + u * maxS); r.material.opacity = (1 - u) * 0.9; }, done:() => { this.scene.remove(r); r.geometry.dispose(); r.material.dispose(); } });
+    this._anims.push({
+      t: 0, dur,
+      update: u => {
+        const e = 1 - Math.pow(1 - u, 2.4);
+        r.scale.setScalar(0.55 + e * maxS * 0.95);
+        mat.opacity = Math.pow(1 - u, 1.35) * 0.95;
+      },
+      done: () => { this.scene.remove(r); r.geometry.dispose(); mat.dispose(); }
+    });
+    this.wake(Math.ceil(dur * 1000) + 120);
   },
   fxPop(k, txt, col = '#fda4af') {
     const p = SLOT_POS[k]; if (!this.ready || !p) return;
@@ -2063,10 +2205,15 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     this._lastFlashAt = now;
 
     const THREE = this.THREE;
+    const isCandy = c.id === 'rare_candy' || /神奇糖果|rare.?candy/i.test(String(c.n || '')) || opts.kind === 'candy';
     const sub = opts.kind || c.sub || 'item';
-    const accent = sub === 'supporter' ? '#fde047' : sub === 'tool' ? '#e879f9' : sub === 'stadium' ? '#34d399' : '#38bdf8';
+    const isSup = sub === 'supporter' || sub === '支援者';
+    const isTool = sub === 'tool' || sub === '寶可夢道具';
+    const isSta = sub === 'stadium' || sub === '競技場';
+    const accent = isCandy ? '#c084fc' : isSup ? '#fde047' : isTool ? '#e879f9' : isSta ? '#34d399' : '#38bdf8';
+    const altCol = isCandy ? '#7dd3fc' : isSup ? '#fef08a' : isTool ? '#f5d0fe' : isSta ? '#a7f3d0' : '#bae6fd';
 
-    this.wake(950);
+    this.wake(1200);
     SFX.play('cast');
 
     const cam = this.camera;
@@ -2074,121 +2221,133 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
 
-    let offX = 0, offY = 0.08;
+    let offX = 0, offY = 0.06;
     const so = opts.targetKey ? this._slotObjs[opts.targetKey] : null;
     if (so) {
       const p = new THREE.Vector3(so.pos.x, MAT_Y + 0.25, so.pos.z).project(cam);
-      offX = Math.max(-1.45, Math.min(1.45, p.x * 1.65));
-      offY = Math.max(-0.55, Math.min(0.75, p.y * 1.05 + 0.18));
+      offX = Math.max(-1.25, Math.min(1.25, p.x * 1.45));
+      offY = Math.max(-0.42, Math.min(0.62, p.y * 0.90 + 0.14));
     }
 
-    const center = cam.position.clone().addScaledVector(fwd, 5.35).addScaledVector(right, offX).addScaledVector(up, offY);
-    const startP = center.clone().addScaledVector(up, side === 'a' ? 1.25 : -1.25);
-    const endP = so && sub === 'tool'
-      ? center.clone().addScaledVector(up, -0.32)
-      : center.clone().addScaledVector(up, 0.16);
+    const center = cam.position.clone().addScaledVector(fwd, 5.25).addScaledVector(right, offX).addScaledVector(up, offY);
+    const startP = center.clone().addScaledVector(up, side === 'a' ? 1.15 : -1.15);
+    const endP = so && isTool
+      ? center.clone().addScaledVector(up, -0.26)
+      : center.clone().addScaledVector(up, 0.12);
 
     const holder = new THREE.Group();
     holder.position.copy(startP);
     holder.quaternion.copy(cam.quaternion);
 
-    const cw = 1.16, ch = 1.62;
+    const cw = 1.24, ch = 1.73;
+
+    // 1. Soft diffused outer aura behind card (zero sharp edges)
+    const bloomGeo = new THREE.PlaneGeometry(cw * 1.72, ch * 1.62);
+    const bloomMat = new THREE.MeshBasicMaterial({
+      map: this._getSoftBloomTex(), color: accent, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false
+    });
+    const bloom = new THREE.Mesh(bloomGeo, bloomMat);
+    bloom.position.z = -0.04;
+    holder.add(bloom);
+
+    // 2. Crisp 3D card slab
     const slab = this._makeCardSlab(c, cw, ch);
-    // _makeCardSlab lies flat on XZ (+Y face); rotate +90deg X so front faces +Z (toward camera)
     slab.rotation.x = Math.PI / 2;
+    const slabMats = [];
     slab.traverse(o => {
       if (o.material) {
         const ms = Array.isArray(o.material) ? o.material : [o.material];
-        ms.forEach(m => { m.transparent = true; m.depthTest = false; });
+        ms.forEach(m => { m.transparent = true; m.depthTest = false; slabMats.push(m); });
       }
     });
     holder.add(slab);
 
-    // Soft outer category glow frame
-    const haloGeo = new THREE.PlaneGeometry(cw * 1.26, ch * 1.22);
-    const haloMat = new THREE.MeshBasicMaterial({
-      color: accent, transparent: true, opacity: 0,
+    // 3. PTCG Pocket signature HOLLOW glowing rounded-rect frame (00:07.500 style)
+    const frameTex = this._getHollowFrameTex(accent);
+    const frameGeo = new THREE.PlaneGeometry(cw * 1.44, ch * 1.38);
+    const frameMat = new THREE.MeshBasicMaterial({
+      map: frameTex, color: '#ffffff', transparent: true, opacity: 0,
       blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false
     });
-    const halo = new THREE.Mesh(haloGeo, haloMat);
-    halo.position.z = -0.02;
-    holder.add(halo);
+    const frame = new THREE.Mesh(frameGeo, frameMat);
+    frame.position.z = 0.026;
+    holder.add(frame);
 
-    // Diagonal metallic light-sheen slash sweeping across card face
-    const sheenGeo = new THREE.PlaneGeometry(cw * 0.42, ch * 1.45);
-    const sheenMat = new THREE.MeshBasicMaterial({
-      color: '#ffffff', transparent: true, opacity: 0,
+    // 4. Secondary expanding echo frame for luminous dissolve
+    const frame2Geo = new THREE.PlaneGeometry(cw * 1.44, ch * 1.38);
+    const frame2Mat = new THREE.MeshBasicMaterial({
+      map: frameTex, color: altCol, transparent: true, opacity: 0,
       blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false
     });
-    const sheen = new THREE.Mesh(sheenGeo, sheenMat);
-    sheen.position.z = 0.025;
-    sheen.rotation.z = -0.52;
-    holder.add(sheen);
+    const frame2 = new THREE.Mesh(frame2Geo, frame2Mat);
+    frame2.position.z = 0.030;
+    holder.add(frame2);
 
-    // Crisp white-gold full-card flash overlay before vanish
-    const flashGeo = new THREE.PlaneGeometry(cw * 1.03, ch * 1.03);
-    const flashMat = new THREE.MeshBasicMaterial({
-      color: '#ffffff', transparent: true, opacity: 0,
+    // 5. Soft radial peak bloom sprite (no hard white rectangle)
+    const coreMat = new THREE.SpriteMaterial({
+      map: this._getGlowSpriteTex(), color: '#ffffff', transparent: true, opacity: 0,
       blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false
     });
-    const flash = new THREE.Mesh(flashGeo, flashMat);
-    flash.position.z = 0.032;
-    holder.add(flash);
+    const coreGlow = new THREE.Sprite(coreMat);
+    coreGlow.position.z = 0.036;
+    coreGlow.scale.set(cw * 1.65, ch * 1.35, 1);
+    holder.add(coreGlow);
 
     this.overlayScene.add(holder);
-    let pulsedTarget = false;
+    let pulsedTarget = false, burstDone = false;
 
     return new Promise(res => {
       this._anims.push({
-        t: 0, dur: 0.56,
+        t: 0, dur: 0.72,
         update: u => {
-          if (u < 0.24) {
-            const p = u / 0.24, ep = 1 - Math.pow(1 - p, 3);
+          if (u < 0.22) {
+            const p = u / 0.22, ep = 1 - Math.pow(1 - p, 3);
             holder.position.lerpVectors(startP, center, ep);
-            const sc = 0.84 + 0.20 * ep;
-            holder.scale.setScalar(sc);
-            haloMat.opacity = ep * 0.34;
-          } else if (u < 0.68) {
-            const p = (u - 0.24) / 0.44;
+            holder.scale.setScalar(0.76 + 0.28 * ep);
+            slab.rotation.y = (1 - ep) * (side === 'a' ? -0.18 : 0.18);
+            bloomMat.opacity = ep * 0.48;
+            frameMat.opacity = ep * 0.32;
+            frame.scale.setScalar(0.96 + 0.04 * ep);
+          } else if (u < 0.56) {
+            const p = (u - 0.22) / 0.34;
             holder.position.copy(center);
-            holder.scale.setScalar(1.04 - p * 0.04);
-            // Diagonal sheen sweeps cleanly from top-left to bottom-right
-            sheen.position.x = (-cw * 0.85) + p * (cw * 1.7);
-            sheen.position.y = (ch * 0.22) - p * (ch * 0.44);
-            sheenMat.opacity = Math.sin(p * Math.PI) * 0.82;
-            // Peak white flash builds right as sheen completes
-            const fp = Math.max(0, (p - 0.42) / 0.58);
-            flashMat.opacity = Math.sin(fp * Math.PI * 0.5) * 0.88;
-            haloMat.opacity = 0.34 + fp * 0.38;
-            if (!pulsedTarget && p >= 0.55 && so) {
+            holder.scale.setScalar(1.04 - p * 0.03);
+            slab.rotation.y = 0;
+            bloomMat.opacity = 0.48 + p * 0.34;
+            frameMat.opacity = 0.32 + Math.pow(p, 1.3) * 0.68;
+            frame.scale.setScalar(1.0 + p * 0.03);
+            coreMat.opacity = Math.max(0, (p - 0.55) / 0.45) * 0.52;
+            if (!pulsedTarget && p >= 0.48 && so) {
               pulsedTarget = true;
-              this._spawnRing(so.pos.x, MAT_Y + 0.09, so.pos.z, accent, 2.35);
+              this._spawnRing(so.pos.x, MAT_Y + 0.09, so.pos.z, accent, 2.5, 0.52);
+              this._spawnParticles(so.pos.x, MAT_Y + 0.24, so.pos.z, accent, 14, 2.4, null, { altCol, gravity: -1.4, size: 0.26, life: 0.55, spreadR: 0.45 });
             }
           } else {
-            const p = (u - 0.68) / 0.32, ep = 1 - Math.pow(1 - p, 2);
+            const p = (u - 0.56) / 0.44, ep = 1 - Math.pow(1 - p, 2.2);
+            if (!burstDone) {
+              burstDone = true;
+              this._spawnParticles(center.x, center.y, center.z, accent, 18, 2.1, null, { overlay: true, altCol, gravity: -0.6, upBias: 0.35, size: 0.24, life: 0.46, spreadR: 0.58, spreadY: 0.72 });
+            }
             holder.position.lerpVectors(center, endP, ep);
-            const vanishSc = (so && sub === 'tool') ? (1.0 - ep * 0.42) : (1.0 + ep * 0.11);
-            holder.scale.setScalar(vanishSc);
-            const fade = Math.max(0, 1 - ep);
-            sheenMat.opacity = 0;
-            flashMat.opacity = fade * 0.92;
-            haloMat.opacity = fade * 0.55;
-            slab.traverse(o => {
-              if (o.material) {
-                const ms = Array.isArray(o.material) ? o.material : [o.material];
-                ms.forEach(m => { if ('opacity' in m) m.opacity = fade * fade; });
-              }
-            });
+            holder.scale.setScalar(isTool && so ? (1.01 - ep * 0.26) : (1.01 + ep * 0.05));
+            const cardAlpha = Math.max(0, 1 - p * 2.35);
+            slabMats.forEach(m => { m.opacity = cardAlpha; });
+            frame.scale.setScalar(1.03 + ep * 0.22);
+            frameMat.opacity = p < 0.22 ? 1.0 : Math.max(0, (1 - (p - 0.22) / 0.78) * 1.0);
+            frame2.scale.setScalar(1.02 + ep * 0.38);
+            frame2Mat.opacity = Math.sin(Math.min(1, p * 1.15) * Math.PI) * 0.68;
+            bloomMat.opacity = Math.max(0, (1 - ep) * 0.72);
+            coreMat.opacity = Math.max(0, (1 - p * 1.9) * 0.64);
           }
         },
         done: () => {
           this.overlayScene.remove(holder);
-          this._clearGrp(slab);
-          haloGeo.dispose(); haloMat.dispose();
-          sheenGeo.dispose(); sheenMat.dispose();
-          flashGeo.dispose(); flashMat.dispose();
-          const dp = DIS_POS[side] || DIS_POS.p;
-          if (sub !== 'tool' && sub !== 'stadium') this._spawnRing(dp.x, MAT_Y + 0.06, dp.z, accent, 1.5);
+          bloomGeo.dispose(); bloomMat.dispose();
+          frameGeo.dispose(); frameMat.dispose();
+          frame2Geo.dispose(); frame2Mat.dispose();
+          coreMat.dispose();
+          if (typeof this._clearGrp === 'function') this._clearGrp(slab);
           res();
         }
       });
@@ -2416,38 +2575,243 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     }, i * 95));
   },
 
-  fxAttack(aK, dK, txt, wk = 0) {
+  _elemTheme(type) {
+    const t = String(type || '').trim().toLowerCase();
+    const map = {
+      fire: { col: '#f97316', alt: '#fde047', glow: 'rgba(249,115,22,.85)', grad: 'linear-gradient(90deg,#b91c1c 0%,#f97316 54%,#facc15 100%)', grav: -1.6 },
+      r:    { col: '#f97316', alt: '#fde047', glow: 'rgba(249,115,22,.85)', grad: 'linear-gradient(90deg,#b91c1c 0%,#f97316 54%,#facc15 100%)', grav: -1.6 },
+      water:{ col: '#38bdf8', alt: '#e0f2fe', glow: 'rgba(56,189,248,.85)', grad: 'linear-gradient(90deg,#0369a1 0%,#0284c7 52%,#38bdf8 100%)', grav: 5.5 },
+      w:    { col: '#38bdf8', alt: '#e0f2fe', glow: 'rgba(56,189,248,.85)', grad: 'linear-gradient(90deg,#0369a1 0%,#0284c7 52%,#38bdf8 100%)', grav: 5.5 },
+      grass:{ col: '#22c55e', alt: '#bbf7d0', glow: 'rgba(34,197,94,.82)', grad: 'linear-gradient(90deg,#15803d 0%,#22c55e 54%,#a3e635 100%)', grav: 2.5 },
+      g:    { col: '#22c55e', alt: '#bbf7d0', glow: 'rgba(34,197,94,.82)', grad: 'linear-gradient(90deg,#15803d 0%,#22c55e 54%,#a3e635 100%)', grav: 2.5 },
+      lightning:{ col: '#facc15', alt: '#fef9c3', glow: 'rgba(250,204,21,.9)', grad: 'linear-gradient(90deg,#a16207 0%,#eab308 50%,#fef08a 100%)', grav: 1.0 },
+      l:    { col: '#facc15', alt: '#fef9c3', glow: 'rgba(250,204,21,.9)', grad: 'linear-gradient(90deg,#a16207 0%,#eab308 50%,#fef08a 100%)', grav: 1.0 },
+      psychic:{ col: '#c084fc', alt: '#f5d0fe', glow: 'rgba(192,132,252,.85)', grad: 'linear-gradient(90deg,#6b21a8 0%,#a855f7 52%,#f472b6 100%)', grav: -0.9 },
+      p:    { col: '#c084fc', alt: '#f5d0fe', glow: 'rgba(192,132,252,.85)', grad: 'linear-gradient(90deg,#6b21a8 0%,#a855f7 52%,#f472b6 100%)', grav: -0.9 },
+      fighting:{ col: '#ea580c', alt: '#fed7aa', glow: 'rgba(234,88,12,.82)', grad: 'linear-gradient(90deg,#7c2d12 0%,#c2410c 52%,#fb923c 100%)', grav: 9.2 },
+      f:    { col: '#ea580c', alt: '#fed7aa', glow: 'rgba(234,88,12,.82)', grad: 'linear-gradient(90deg,#7c2d12 0%,#c2410c 52%,#fb923c 100%)', grav: 9.2 },
+      dark: { col: '#a855f7', alt: '#f43f5e', glow: 'rgba(168,85,247,.82)', grad: 'linear-gradient(90deg,#1e1b4b 0%,#581c87 50%,#be123c 100%)', grav: 2.2 },
+      d:    { col: '#a855f7', alt: '#f43f5e', glow: 'rgba(168,85,247,.82)', grad: 'linear-gradient(90deg,#1e1b4b 0%,#581c87 50%,#be123c 100%)', grav: 2.2 },
+      metal:{ col: '#94a3b8', alt: '#f8fafc', glow: 'rgba(148,163,184,.85)', grad: 'linear-gradient(90deg,#334155 0%,#64748b 52%,#e2e8f0 100%)', grav: 6.5 },
+      m:    { col: '#94a3b8', alt: '#f8fafc', glow: 'rgba(148,163,184,.85)', grad: 'linear-gradient(90deg,#334155 0%,#64748b 52%,#e2e8f0 100%)', grav: 6.5 },
+      dragon:{ col: '#f59e0b', alt: '#60a5fa', glow: 'rgba(245,158,11,.88)', grad: 'linear-gradient(90deg,#1e3a8a 0%,#d97706 54%,#fde047 100%)', grav: -0.6 }
+    };
+    return map[t] || { col: '#38bdf8', alt: '#f8fafc', glow: 'rgba(56,189,248,.82)', grad: 'linear-gradient(90deg,#1e3a8a 0%,#2563eb 52%,#38bdf8 100%)', grav: 5.0 };
+  },
+  fxMoveCutin(card, atkName, elemType, isOpp = false) {
+    try {
+      if (typeof document === 'undefined' || !card || !atkName) return;
+      document.getElementById('a3d-cutin')?.remove();
+      const th = this._elemTheme(elemType || card.type);
+      const wrap = document.createElement('div');
+      wrap.id = 'a3d-cutin';
+      wrap.style.setProperty('--ci-grad', th.grad);
+      wrap.style.setProperty('--ci-glow', th.glow);
+      wrap.style.setProperty('--ci-rot', isOpp ? '8deg' : '-8deg');
+      wrap.style.setProperty('--ci-dir', isOpp ? '20vw' : '-20vw');
+      wrap.style.setProperty('--ci-out', isOpp ? '-14vw' : '14vw');
+      wrap.innerHTML = '<div class="a3d-ci-bg"></div><div class="a3d-ci-rays"></div><div class="a3d-ci-card"><div class="a3d-ci-inner"><canvas class="a3d-ci-cv" width="384" height="536"></canvas><img class="a3d-ci-img" alt="" style="display:none"/><div class="a3d-ci-shine"></div></div></div><div class="a3d-ci-ribbon"><div class="a3d-ci-bar"><div class="a3d-ci-atk"></div></div><div class="a3d-ci-mon"></div></div>';
+      wrap.querySelector('.a3d-ci-atk').textContent = String(atkName);
+      wrap.querySelector('.a3d-ci-mon').textContent = String(card.n || '');
+      const cv = wrap.querySelector('.a3d-ci-cv');
+      const img = wrap.querySelector('.a3d-ci-img');
+      const tex = this._texCache?.get?.(card.id) || this._getCardTex?.(card);
+      if (cv && tex?.image) {
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(tex.image, 0, 0, cv.width, cv.height);
+      } else if (img && card.artUrl) {
+        img.src = card.artUrl;
+        img.style.display = 'block';
+      }
+      document.body.appendChild(wrap);
+      setTimeout(() => { if (wrap.isConnected) wrap.remove(); }, 680);
+    } catch {}
+  },
+  fxKO(k) {
+    const so = this._slotObjs[k];
+    if (!this.ready || !so) return;
+    this._shake = Math.max(this._shake || 0, 0.22);
+    this._spawnRing(so.pos.x, MAT_Y + 0.14, so.pos.z, '#f43f5e', 3.4, 0.54);
+    this._spawnRing(so.pos.x, MAT_Y + 0.16, so.pos.z, '#ffffff', 2.1, 0.36);
+    this._spawnParticles(so.pos.x, MAT_Y + 0.28, so.pos.z, '#f43f5e', 26, 3.6, null, { altCol: '#fda4af', gravity: -1.6, upBias: 1.5, size: 0.34, life: 0.62, spreadR: 0.52 });
+    this.wake(950);
+  },
+  fxAttack(aK, dK, txt, wk = 0, meta = null) {
     const ao = this._slotObjs[aK], doO = this._slotObjs[dK]; if (!this.ready || !ao || !doO) return Promise.resolve();
-    const dz = doO.pos.z - ao.pos.z; SFX.play(wk ? 'weak' : 'hit');
+    const mObj = this.E?.byKey?.(aK);
+    const card = meta?.card || (mObj ? this.DB?.[mObj.id] : null);
+    const elemType = meta?.type || card?.type || 'colorless';
+    const th = this._elemTheme(elemType);
+    const hasCutin = Boolean(card && meta?.atkName);
+    if (hasCutin) this.fxMoveCutin(card, meta.atkName, elemType, aK.startsWith('a-'));
+
+    const dz = doO.pos.z - ao.pos.z;
+    const sgn = Math.sign(dz) || 1;
+    const cutWait = hasCutin ? 0.34 : 0;
+    const dur = cutWait + 0.58;
+    const impactT = cutWait + 0.22;
+    this.wake(Math.ceil(dur * 1000) + 450);
+
     return new Promise(res => {
       let struck = false;
-      this._anims.push({ t:0, dur:0.52, update:u => {
-        if (u < 0.38) { const p = u / 0.38; ao.unitGrp.position.set(ao.pos.x, MAT_Y + 0.03 + Math.sin(p * Math.PI) * 0.78, ao.pos.z + p * dz * 0.55); ao.unitGrp.rotation.x = -Math.sign(dz) * p * 0.25; }
-        else {
-          if (!struck) { struck = true; this._shake = wk ? 0.34 : 0.22; this._spawnParticles(doO.pos.x, 0.45, doO.pos.z, wk ? '#facc15' : '#fb923c', wk ? 30 : 20, 5); this._spawnRing(doO.pos.x, MAT_Y + 0.14, doO.pos.z, wk ? '#fde047' : '#f97316', 3.4); this.fxPop(dK, txt, wk ? '#fde047' : '#fda4af'); }
-          const r = (u - 0.38) / 0.62; ao.unitGrp.position.set(ao.pos.x, MAT_Y + 0.03, ao.pos.z + (1 - r) * dz * 0.55); ao.unitGrp.rotation.x = -Math.sign(dz) * (1 - r) * 0.25; doO.unitGrp.position.x = doO.pos.x + Math.sin(r * 36) * (1 - r) * 0.24;
+      this._anims.push({
+        t: 0, dur,
+        update: u => {
+          const sec = u * dur;
+          if (sec < cutWait) {
+            const w = sec / cutWait;
+            ao.unitGrp.position.set(ao.pos.x, MAT_Y + 0.03 + w * 0.14, ao.pos.z - sgn * w * 0.26);
+            ao.unitGrp.rotation.x = sgn * w * 0.10;
+            return;
+          }
+          if (sec < impactT) {
+            const p = (sec - cutWait) / (impactT - cutWait);
+            const ep = p * p;
+            ao.unitGrp.position.set(
+              ao.pos.x,
+              MAT_Y + 0.03 + 0.14 * (1 - p) + Math.sin(p * Math.PI) * 0.88,
+              ao.pos.z - sgn * 0.26 * (1 - p) + ep * dz * 0.62
+            );
+            ao.unitGrp.rotation.x = -sgn * ep * 0.28;
+          } else {
+            if (!struck) {
+              struck = true;
+              SFX.play(wk ? 'weak' : 'hit');
+              this._hitStop = wk ? 0.075 : 0.055;
+              this._shake = wk ? 0.38 : 0.24;
+              const ix = doO.pos.x, iz = doO.pos.z;
+              const flMat = new this.THREE.SpriteMaterial({
+                map: this._getGlowSpriteTex(), color: wk ? '#fef08a' : '#ffffff',
+                transparent: true, opacity: 1, blending: this.THREE.AdditiveBlending, depthWrite: false
+              });
+              const fl = new this.THREE.Sprite(flMat);
+              fl.position.set(ix, MAT_Y + 0.58, iz);
+              fl.scale.setScalar(wk ? 3.2 : 2.3);
+              this.scene.add(fl);
+              this._anims.push({
+                t: 0, dur: 0.24,
+                update: fu => { fl.scale.setScalar((wk ? 3.2 : 2.3) * (0.7 + fu * 0.7)); flMat.opacity = Math.pow(1 - fu, 1.8); },
+                done: () => { this.scene.remove(fl); flMat.dispose(); }
+              });
+              this._spawnRing(ix, MAT_Y + 0.14, iz, wk ? '#fde047' : th.col, wk ? 4.0 : 3.2, 0.46);
+              this._spawnRing(ix, MAT_Y + 0.16, iz, th.alt, wk ? 2.6 : 2.0, 0.30);
+              this._spawnParticles(ix, 0.46, iz, th.col, wk ? 34 : 24, wk ? 5.6 : 4.6, null, {
+                altCol: wk ? '#fef08a' : th.alt, gravity: th.grav, upBias: th.grav < 0 ? 1.8 : 1.2,
+                size: wk ? 0.40 : 0.32, life: 0.54, spreadR: 0.28
+              });
+              this.fxPop(dK, txt, wk ? '#fde047' : '#fda4af');
+            }
+            const r = (sec - impactT) / Math.max(0.01, dur - impactT);
+            const er = 1 - Math.pow(1 - r, 2.2);
+            ao.unitGrp.position.set(ao.pos.x, MAT_Y + 0.03, ao.pos.z + (1 - er) * dz * 0.62);
+            ao.unitGrp.rotation.x = -sgn * (1 - er) * 0.28;
+            const kb = Math.sin(Math.min(1, r * 2.2) * Math.PI) * 0.34 * sgn;
+            doO.unitGrp.position.x = doO.pos.x + Math.sin(r * 38) * (1 - r) * 0.26;
+            doO.unitGrp.position.z = doO.pos.z + kb;
+          }
+        },
+        done: () => {
+          ao.unitGrp.position.set(ao.pos.x, MAT_Y + 0.03, ao.pos.z);
+          ao.unitGrp.rotation.x = 0;
+          doO.unitGrp.position.set(doO.pos.x, MAT_Y + 0.03, doO.pos.z);
+          res();
         }
-      }, done:() => { ao.unitGrp.position.set(ao.pos.x, MAT_Y + 0.03, ao.pos.z); ao.unitGrp.rotation.x = 0; doO.unitGrp.position.x = doO.pos.x; res(); } });
+      });
     });
   },
   fxEvo(k, evoCard, candyCard = null) {
     const so = this._slotObjs[k]; if (!this.ready || !so) return Promise.resolve();
-    SFX.play('evo'); this._spawnRing(so.pos.x, MAT_Y + 0.14, so.pos.z, candyCard ? '#c084fc' : '#fde047', 3);
-    this._spawnParticles(so.pos.x, 0.5, so.pos.z, candyCard ? '#c084fc' : '#fde047', 22, 4.4);
-    const slab = this._makeCardSlab(evoCard, so.w, so.h); this.overlayScene.add(slab);
-    return new Promise(res => { this._anims.push({ t:0, dur:candyCard ? 0.36 : 0.28, update:u => { slab.position.set(so.pos.x, 2.1 * (1 - u) + MAT_Y + 0.14, so.pos.z); slab.rotation.z = (1 - u) * 0.15; }, done:() => { this.overlayScene.remove(slab); res(); } }); });
+    const THREE = this.THREE;
+    const isCandy = Boolean(candyCard);
+    const col = isCandy ? '#c084fc' : '#fde047';
+    const alt = isCandy ? '#7dd3fc' : '#38bdf8';
+    const x = so.pos.x, z = so.pos.z;
+
+    this.wake(1200);
+    SFX.play('evo');
+    this._spawnRing(x, MAT_Y + 0.12, z, col, 3.2, 0.56);
+    setTimeout(() => this._spawnRing(x, MAT_Y + 0.14, z, alt, 2.4, 0.44), 140);
+    this._spawnParticles(x, MAT_Y + 0.18, z, col, 28, 2.4, null, {
+      altCol: alt, swirl: true, gravity: -1.8, upBias: 1.6, size: 0.32, life: 0.68, spreadR: 0.68
+    });
+
+    const pillar = new THREE.Group();
+    pillar.position.set(x, MAT_Y + 1.55, z);
+    const bGeo = new THREE.PlaneGeometry(so.w * 1.45, 3.2);
+    const bMat = new THREE.MeshBasicMaterial({
+      map: this._getBeamTex(), color: col, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+    });
+    const b1 = new THREE.Mesh(bGeo, bMat);
+    const b2 = new THREE.Mesh(bGeo, bMat); b2.rotation.y = Math.PI / 2;
+    pillar.add(b1, b2);
+    this.scene.add(pillar);
+
+    const orbMat = new THREE.SpriteMaterial({
+      map: this._getGlowSpriteTex(), color: '#ffffff', transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const orb = new THREE.Sprite(orbMat);
+    orb.position.set(x, MAT_Y + 0.55, z);
+    this.scene.add(orb);
+
+    const slab = this._makeCardSlab(evoCard, so.w, so.h);
+    slab.position.set(x, MAT_Y + 0.95, z);
+    slab.visible = false;
+    this.overlayScene.add(slab);
+
+    const dur = isCandy ? 0.68 : 0.56;
+    let landed = false;
+    return new Promise(res => {
+      this._anims.push({
+        t: 0, dur,
+        update: u => {
+          pillar.rotation.y = u * 2.8;
+          if (u < 0.44) {
+            const p = u / 0.44;
+            bMat.opacity = Math.sin(p * Math.PI * 0.5) * 0.85;
+            pillar.scale.set(0.7 + p * 0.55, 0.4 + p * 0.8, 0.7 + p * 0.55);
+            orbMat.opacity = p * 0.95;
+            orb.scale.setScalar(0.6 + p * 2.4);
+          } else {
+            const p = (u - 0.44) / 0.56, ep = 1 - Math.pow(1 - p, 2.6);
+            slab.visible = true;
+            slab.position.set(x, MAT_Y + 0.10 + (1 - ep) * 0.88, z);
+            slab.scale.setScalar(1.16 - 0.16 * ep);
+            slab.rotation.z = (1 - ep) * 0.08;
+            bMat.opacity = Math.max(0, (1 - ep) * 0.85);
+            orbMat.opacity = Math.max(0, (1 - p * 1.65) * 0.95);
+            orb.scale.setScalar(3.0 + p * 1.4);
+            if (!landed && p >= 0.72) {
+              landed = true;
+              this._shake = 0.09;
+              this._spawnRing(x, MAT_Y + 0.12, z, '#ffffff', 2.2, 0.34);
+            }
+          }
+        },
+        done: () => {
+          this.scene.remove(pillar); bGeo.dispose(); bMat.dispose();
+          this.scene.remove(orb); orbMat.dispose();
+          this.overlayScene.remove(slab);
+          if (typeof this._clearGrp === 'function') this._clearGrp(slab);
+          res();
+        }
+      });
+    });
   },
 
   _loop() {
     if (!this.active || !this.ready || document.hidden) { this._raf = null; return; } /* ptcg-v68-sleep */
-    const now = performance.now(), dt = Math.min(0.05, this._lastFrame ? (now - this._lastFrame) / 1000 : 0.016);
+    const now = performance.now(), rawDt = Math.min(0.05, this._lastFrame ? (now - this._lastFrame) / 1000 : 0.016);
+    let dt = rawDt;
+    if (this._hitStop > 0) { this._hitStop = Math.max(0, this._hitStop - rawDt); dt = rawDt * 0.08; }
     this._lastFrame = now; this._clock += dt;
     this._holoMats.forEach(m => { m.uniforms.uTime.value = this._clock; });
     if (this._wipeProgress < 1) { this._wipeProgress = Math.min(1, this._wipeProgress + dt * 1.45); this._wipePlane.material.color.set(this._wipeColor); this._wipePlane.material.opacity = Math.sin(this._wipeProgress * Math.PI) * 0.45; this._wipePlane.position.z = MAT_D / 2 - this._wipeProgress * MAT_D; }
     else this._wipePlane.material.opacity = 0;
 
     // Flat tabletop stadium tilt smoothing (0 deg unused -> -32 deg flat on mat when used)
-    let _needFast = now < (this._wakeUntil || 0) || this._wipeProgress < 1 || Boolean(this._coinState?.spinning) || Boolean(this._dragSlotObj && this._dragTarget) || this._anims.length > 0 || this._particles.length > 0 || this._shake > 0.005;
+    let _needFast = now < (this._wakeUntil || 0) || (this._hitStop || 0) > 0 || this._wipeProgress < 1 || Boolean(this._coinState?.spinning) || Boolean(this._dragSlotObj && this._dragTarget) || this._anims.length > 0 || this._particles.length > 0 || this._shake > 0.005;
     let _needAmb = Boolean(this._matCastGlow?.visible) || this._dropTgs.size > 0 || Boolean(this._hoverKey);
     if (this._stadium?.holder) {
       const tgtS = this._stadium.used ? -0.56 : 0;
@@ -2489,12 +2853,18 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
         p.m.position.x += (p.target.x - p.m.position.x) * pull + p.vx * dt * (1 - u);
         p.m.position.y += (p.target.y - p.m.position.y) * pull + p.vy * dt * (1 - u);
         p.m.position.z += (p.target.z - p.m.position.z) * pull + p.vz * dt * (1 - u);
+      } else if (p.swirl) {
+        p.ang += dt * 7.2;
+        const rad = p.rad * (1 - u * 0.35);
+        p.m.position.set(p.cx + Math.cos(p.ang) * rad, p.m.position.y + (p.vy - p.grav * u * 0.5) * dt, p.cz + Math.sin(p.ang) * rad);
       } else {
-        p.vy -= 8.8 * dt;
+        p.vy -= (p.grav ?? 7.2) * dt;
         p.m.position.set(p.m.position.x + p.vx * dt, p.m.position.y + p.vy * dt, p.m.position.z + p.vz * dt);
       }
-      p.m.material.opacity = Math.max(0, 1 - u); p.m.scale.setScalar(Math.max(0.05, 1 - u * 0.7));
-      if (u >= 1) { this.scene.remove(p.m); p.m.material.dispose(); this._particles.splice(i, 1); }
+      const env = u < 0.14 ? (u / 0.14) : Math.pow(Math.max(0, 1 - (u - 0.14) / 0.86), 1.35);
+      p.m.material.opacity = env;
+      p.m.scale.setScalar((p.baseSize || 0.3) * (0.45 + env * 0.75));
+      if (u >= 1) { (p.parent || this.scene).remove(p.m); p.m.material.dispose(); this._particles.splice(i, 1); }
     }
 
     const _baseTg = CAMS[this.camKey] || CAMS.battle;

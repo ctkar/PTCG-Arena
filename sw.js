@@ -1,5 +1,5 @@
-/* ptcg-v89 */
-const APP_VER = '89';
+/* ptcg-v90 */
+const APP_VER = '90';
 const VQ = '?v=' + APP_VER;
 const CACHE = 'ptcg-arena-v' + APP_VER;
 const ART_CACHE = 'ptcg-art-v1';
