@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=97';
-import { Arena3D } from './arena3d.js?v=97';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=97';
-import { Clock, E, bindView } from './engine.js?v=97';
-import { Net } from './net.js?v=97';
-import { Bus } from './bus.js?v=97';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=97';
-import { initMobileShell } from './mobile-shell.js?v=97';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=98';
+import { Arena3D } from './arena3d.js?v=98';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=98';
+import { Clock, E, bindView } from './engine.js?v=98';
+import { Net } from './net.js?v=98';
+import { Bus } from './bus.js?v=98';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=98';
+import { initMobileShell } from './mobile-shell.js?v=98';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -171,7 +171,7 @@ export const V = {
     const h = $('p-hand');
     h.addEventListener('wheel', e => { if (e.deltaY || e.deltaX) { e.preventDefault(); h.scrollLeft += (e.deltaY || e.deltaX) * 1.4; } }, { passive: false });
     $('b-q').addEventListener('input', () => this.renBuilder());
-    document.addEventListener('pointerdown', e => { if (!e.target.closest('#pop') && !e.target.closest('.hcard')) this.closePop(); });
+    document.addEventListener('pointerdown', e => { /* v98-flt-outside */ if (!e.target.closest('#pop') && !e.target.closest('.hcard')) this.closePop(); if (this._fltOpen && !e.target.closest('#b-flt-pop') && !e.target.closest('#b-flt-gear')) { this._fltOpen = false; this.renBuilder(); } });
     document.addEventListener('click', e => {
       const cb = e.target.closest('[data-cam-btn]');
       if (cb) Arena3D.setCam(cb.dataset.camBtn);
@@ -198,6 +198,7 @@ export const V = {
     });
     addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
+      if (this._fltOpen) { this._fltOpen = false; this.renBuilder(); return; }
       if ($('pop')?.classList.contains('open')) { this.closePop(); return; }
       const m = $('modal');
       if (m?.classList.contains('open')) {
@@ -969,7 +970,7 @@ export const V = {
     const activeTags = [];
     if (this.fC !== 'all') activeTags.push({ k: 'c', lbl: { pokemon: '寶可夢', trainer: '訓練家', energy: '能量' }[this.fC] || this.fC });
     if (fSub) activeTags.push({ k: 'sub', lbl: { basic: '基礎', stage1: '1階', stage2: '2階', item: '物品', supporter: '支援者', tool: '道具', stadium: '競技場', basicE: '基本能', specialE: '特殊能' }[fSub] || fSub });
-    if (fType) activeTags.push({ k: 'type', lbl: (ORB_COL[fType] ? '' : '') + ({ fire:'火',grass:'草',water:'水',lightning:'雷',psychic:'超',fighting:'鬥',dark:'惡',metal:'鋼',dragon:'龍',colorless:'無' }[fType] || fType) + '系' });
+    if (fType) activeTags.push({ k: 'type', lbl: ({ fire:'火',grass:'草',water:'水',lightning:'雷',psychic:'超',fighting:'鬥',dark:'惡',metal:'鋼',dragon:'龍',colorless:'無' }[fType] || fType) + '系' });
     if (this.fE !== 'all') activeTags.push({ k: 'era', lbl: this.fE === 'rot' ? '退環境' : this.fE === 'std' ? '標準 H-J' : this.fE + '代' });
     if (fRule) activeTags.push({ k: 'rule', lbl: fRule.toUpperCase() });
     if (fTrait) activeTags.push({ k: 'trait', lbl: '太晶' });
@@ -996,7 +997,7 @@ export const V = {
     }
     const q = $('b-q').value.trim().toLowerCase();
     const eraOpt = this.fE === 'std' ? '' : (this.fE === 'all' || this.fE === 'rot') ? '' : this.fE;
-    const baseHits = searchCards({ q, cat: this.fC === 'all' ? '' : this.fC, sub: fSub, type: fType, era: eraOpt, rule: fRule, trait: fTrait, hasEffect: fEff, legalOnly: this.fE === 'std' });
+    const baseHits = (typeof searchCards === 'function' ? searchCards({ q, cat: this.fC === 'all' ? '' : this.fC, sub: fSub, type: fType, era: eraOpt, rule: fRule, trait: fTrait, hasEffect: fEff, legalOnly: this.fE === 'std' }) : Object.values(DB));
     const filtered = baseHits.filter(c => (this.fE !== 'rot' || isRot(c.era, c)) && (!fInDeck || (this.ed.c[c.id] || 0) > 0));
     $('b-lib').innerHTML = filtered.map(c => {
       const qty = this.ed.c[c.id] || 0;
