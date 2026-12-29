@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=88';
-import { isOppPhase } from './fsm.js?v=88';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=88';
+import { Bus } from './bus.js?v=89';
+import { isOppPhase } from './fsm.js?v=89';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=89';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -76,17 +76,98 @@ function drawEnergyOrb(ctx, type, cx, cy, r) {
   ctx.restore();
 }
 
+const SFX_VER = '?v=89';
+const SFX_BASE = './assets/sfx/';
+const SFX_FILES = {
+  // Core UI & Match flow
+  lobbyLogin: 'lobby_login.mp3',
+  uiTap: 'ui_tap.mp3', uiConfirm: 'ui_tap.mp3', tap: 'ui_tap.mp3', uiCancel: 'ui_tap.mp3',
+  matchStart: 'match_start.mp3',
+  battleLoaded: 'battle_loaded.mp3',
+  setupReady: 'setup_ready.mp3',
+  battleBegin: 'battle_begin.mp3',
+  victory: 'victory.mp3',
+  defeat: 'defeat.mp3',
+  // Turns & Coin
+  turn: 'turn_me.mp3', turnMe: 'turn_me.mp3',
+  turnOpp: 'turn_opp.mp3',
+  coinLaunch: 'coin_toss.mp3', coinToss: 'coin_toss.mp3',
+  coinLand: 'coin_result.mp3', coinResult: 'coin_result.mp3',
+  // Cards, Deck & Placement
+  deal: 'deal_card.mp3', dealCard: 'deal_card.mp3',
+  draw: 'draw_me.mp3', drawMe: 'draw_me.mp3',
+  drawOpp: 'draw_opp.mp3',
+  deckOpen: 'deck_open.mp3',
+  deckShuffle: 'deck_shuffle.mp3',
+  revealToHand: 'reveal_to_hand.mp3',
+  oppSearchHand: 'opp_search_hand.mp3',
+  selectHand: 'select_hand.mp3',
+  pickup: 'drag_me.mp3', dragMe: 'drag_me.mp3',
+  dragOpp: 'drag_opp.mp3',
+  place: 'place_me.mp3', slap: 'place_me.mp3', placeMe: 'place_me.mp3',
+  placeOpp: 'place_opp.mp3',
+  exEnter: 'ex_enter.mp3',
+  // Trainers, Energy, Evo, Heal, Retreat, KO
+  cast: 'trainer_me.mp3', trainerMe: 'trainer_me.mp3',
+  itemMe: 'item_me.mp3',
+  castOpp: 'cast_opp.mp3',
+  en: 'energy_attach.mp3', energyAttach: 'energy_attach.mp3',
+  evo: 'evolve.mp3', evolve: 'evolve.mp3',
+  heal: 'heal.mp3',
+  retreatEnergy: 'retreat_energy.mp3',
+  retreatBack: 'retreat_back.mp3', slide: 'retreat_back.mp3',
+  retreatFlip: 'retreat_flip.mp3', flip: 'retreat_flip.mp3',
+  benchLand: 'bench_land.mp3',
+  ko: 'ko.mp3',
+  // 2-part Attack (pre + elemental post; future types drop right in here)
+  atkPre: 'atk_pre.mp3',
+  atkNormal: 'atk_normal.mp3', hit: 'atk_normal.mp3', weak: 'atk_normal.mp3',
+  atkFire: 'atk_fire.mp3'
+};
+const SFX_ELEM_MAP = {
+  r: 'atkFire', fire: 'atkFire', '火': 'atkFire', '炎': 'atkFire',
+  w: 'atkWater', water: 'atkWater', '水': 'atkWater',
+  g: 'atkGrass', grass: 'atkGrass', '草': 'atkGrass',
+  l: 'atkLightning', lightning: 'atkLightning', electric: 'atkLightning', '雷': 'atkLightning', '電': 'atkLightning',
+  p: 'atkPsychic', psychic: 'atkPsychic', '超': 'atkPsychic',
+  f: 'atkFighting', fighting: 'atkFighting', '鬥': 'atkFighting',
+  d: 'atkDark', dark: 'atkDark', darkness: 'atkDark', '惡': 'atkDark',
+  m: 'atkMetal', metal: 'atkMetal', '鋼': 'atkMetal',
+  n: 'atkDragon', dragon: 'atkDragon', '龍': 'atkDragon',
+  c: 'atkNormal', colorless: 'atkNormal', '無': 'atkNormal'
+};
+const SFX_PRIORITY_FILES = [
+  'ui_tap.mp3', 'draw_me.mp3', 'deal_card.mp3', 'place_me.mp3', 'drag_me.mp3', 'select_hand.mp3',
+  'turn_me.mp3', 'turn_opp.mp3', 'coin_toss.mp3', 'coin_result.mp3', 'energy_attach.mp3',
+  'trainer_me.mp3', 'item_me.mp3', 'atk_pre.mp3', 'atk_normal.mp3', 'atk_fire.mp3', 'evolve.mp3', 'ko.mp3'
+];
+
 const SFX = {
   ctx: null,
   _noiseBuf: null,
   _lastHoverAt: 0,
   _lastPlayAt: 0,
   _lastKey: '',
+  _keyCooldown: new Map(),
+  _rawCache: new Map(),
+  _bufCache: new Map(),
+  _inflight: new Map(),
+  _armed: new Map(),
+  _armedAtkType: null,
+  _armedAtkAt: 0,
+  _atkHitFired: false,
+  _preloadStarted: false,
+  _lobbyPlayed: false,
   muted: (() => { try { return localStorage.getItem('ptcg_mute') === '1'; } catch { return false; } })(),
   unlock() {
     try {
+      if (typeof window === 'undefined') return;
       if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (!this._preloadStarted) {
+        this._preloadStarted = true;
+        this.preloadAll();
+      }
     } catch {}
   },
   toggle() {
@@ -94,6 +175,141 @@ const SFX = {
     try { localStorage.setItem('ptcg_mute', this.muted ? '1' : '0'); } catch {}
     if (!this.muted) this.play('uiTap');
     return this.muted;
+  },
+  arm(fromKey, toKey, ttlMs = 900) {
+    this._armed.set(fromKey, { toKey, exp: performance.now() + ttlMs });
+  },
+  _consumeArmed(k) {
+    const a = this._armed.get(k);
+    if (!a) return k;
+    this._armed.delete(k);
+    return performance.now() <= a.exp ? a.toKey : k;
+  },
+  resolveAtkKey(elemType) {
+    const t = String(elemType || '').trim().toLowerCase();
+    const mapped = SFX_ELEM_MAP[t];
+    if (mapped && SFX_FILES[mapped]) return mapped;
+    return 'atkNormal';
+  },
+  playAttackPre(elemType) {
+    this._armedAtkType = elemType || 'C';
+    this._armedAtkAt = performance.now();
+    this._atkHitFired = false;
+    this.play('atkPre');
+  },
+  playAttackHit(elemType, wk = false, onlyIfNotFired = false) {
+    if (onlyIfNotFired && this._atkHitFired) return;
+    this._atkHitFired = true;
+    const t = elemType || this._armedAtkType || 'C';
+    this._armedAtkType = null;
+    const key = this.resolveAtkKey(t);
+    this.play(key, { gain: wk ? 1.0 : 0.9 });
+  },
+  _detectTrimOffset(buf) {
+    try {
+      const sr = buf.sampleRate || 44100;
+      const nCh = buf.numberOfChannels || 1;
+      const len = buf.length || 0;
+      if (len < 64) return 0;
+      let peak = 0;
+      const chs = [];
+      for (let c = 0; c < nCh; c++) {
+        const d = buf.getChannelData(c);
+        chs.push(d);
+        for (let i = 0; i < len; i += 2) {
+          const a = Math.abs(d[i]);
+          if (a > peak) peak = a;
+        }
+      }
+      if (peak < 0.002) return 0;
+      const thr = Math.max(0.012, peak * 0.045);
+      let hit = -1, consec = 0;
+      for (let i = 0; i < len; i++) {
+        let m = 0;
+        for (let c = 0; c < nCh; c++) {
+          const a = Math.abs(chs[c][i]);
+          if (a > m) m = a;
+        }
+        if (m >= thr) {
+          if (++consec >= 3) { hit = i - 2; break; }
+        } else consec = 0;
+      }
+      if (hit <= 0) return 0;
+      const pre = Math.floor(sr * 0.004);
+      const off = Math.max(0, (hit - pre) / sr);
+      return Math.min(off, Math.max(0, buf.duration - 0.04));
+    } catch { return 0; }
+  },
+  async _loadFile(file) {
+    if (!file || typeof fetch !== 'function') return null;
+    if (this._bufCache.has(file)) return this._bufCache.get(file);
+    if (this._inflight.has(file)) return this._inflight.get(file);
+    const p = (async () => {
+      try {
+        let raw = this._rawCache.get(file);
+        if (!raw) {
+          const res = await fetch(SFX_BASE + file + SFX_VER);
+          if (!res.ok) return null;
+          raw = await res.arrayBuffer();
+          this._rawCache.set(file, raw);
+        }
+        if (!this.ctx) return null;
+        const decoded = await this.ctx.decodeAudioData(raw.slice(0));
+        const trimOffset = this._detectTrimOffset(decoded);
+        const entry = { buf: decoded, trimOffset, dur: decoded.duration };
+        this._bufCache.set(file, entry);
+        this._rawCache.delete(file);
+        return entry;
+      } catch {
+        return null;
+      } finally {
+        this._inflight.delete(file);
+      }
+    })();
+    this._inflight.set(file, p);
+    return p;
+  },
+  preloadAll() {
+    if (typeof fetch !== 'function') return;
+    const all = [...new Set([...SFX_PRIORITY_FILES, ...Object.values(SFX_FILES)])];
+    const queue = all.slice();
+    const workers = 4;
+    const run = async () => {
+      while (queue.length) {
+        const f = queue.shift();
+        if (f) await this._loadFile(f);
+      }
+    };
+    for (let i = 0; i < workers; i++) run();
+  },
+  _playEntry(entry, opts = {}) {
+    if (this.muted || !this.ctx || !entry?.buf) return false;
+    const fire = () => {
+      try {
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const t0 = this.ctx.currentTime + Math.max(0, opts.delay || 0);
+        const src = this.ctx.createBufferSource();
+        src.buffer = entry.buf;
+        if (opts.rate) src.playbackRate.setValueAtTime(opts.rate, t0);
+        const gn = this.ctx.createGain();
+        const vol = Math.min(1.15, Math.max(0.05, opts.gain ?? 0.9));
+        gn.gain.setValueAtTime(0.001, t0);
+        gn.gain.linearRampToValueAtTime(vol, t0 + 0.003);
+        src.connect(gn);
+        gn.connect(this.ctx.destination);
+        src.start(t0, entry.trimOffset || 0);
+      } catch {}
+    };
+    if (this.ctx.state === 'running') {
+      fire();
+      return true;
+    }
+    if (this.ctx.state === 'suspended') {
+      const ts = performance.now();
+      this.ctx.resume().then(() => { if (performance.now() - ts < 320) fire(); }).catch(() => {});
+      return true;
+    }
+    return false;
   },
   _jitter(pct = 0.06) { return 1 + (Math.random() * 2 - 1) * pct; },
   _getNoiseBuf(dur) {
@@ -103,7 +319,6 @@ const SFX = {
     for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
     return buf;
   },
-  // Filtered noise transient with fast 4-6ms attack and exponential decay
   noise(d, g = 0.06, freq = 1800, fType = 'bandpass', Q = 1.4, dl = 0, atk = 0.005) {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
     try {
@@ -122,7 +337,6 @@ const SFX = {
       src.start(t); src.stop(t + d + 0.03);
     } catch {}
   },
-  // Fixed-pitch acoustic harmonic body (downward drop only for physical thuds)
   tone(f, d, type = 'sine', g = 0.06, dl = 0, atk = 0.006, dropTo = null) {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
     try {
@@ -138,20 +352,46 @@ const SFX = {
       o.start(t); o.stop(t + d + 0.025);
     } catch {}
   },
-  play(k) {
+  play(k, opts = {}) {
     if (this.muted) return;
     this.unlock();
     const now = performance.now();
     if (k === 'hoverSlot') {
       if (now - this._lastHoverAt < 65) return;
       this._lastHoverAt = now;
-    } else {
-      this._lastPlayAt = now;
-      this._lastKey = k;
+      return this._playSynth('hoverSlot');
     }
+    k = this._consumeArmed(k);
+    if ((k === 'hit' || k === 'weak') && this._armedAtkType && now - this._armedAtkAt < 2400) {
+      this._atkHitFired = true;
+      const ek = this.resolveAtkKey(this._armedAtkType);
+      this._armedAtkType = null;
+      k = ek;
+    }
+    const cdMs = (k === 'heal' || k === 'ko' || k === 'deckShuffle') ? 140 : 28;
+    const prevT = this._keyCooldown.get(k) || 0;
+    if (!opts.delay && now - prevT < cdMs) return;
+    this._keyCooldown.set(k, now);
+    this._lastPlayAt = now;
+    this._lastKey = k;
+
+    const file = SFX_FILES[k];
+    if (file) {
+      const cached = this._bufCache.get(file);
+      if (cached && this._playEntry(cached, opts)) return;
+      const reqAt = now;
+      this._loadFile(file).then(entry => {
+        if (entry && performance.now() - reqAt < 260) this._playEntry(entry, opts);
+      });
+      if (!cached && !opts.noFallback) this._playSynth(k);
+      return;
+    }
+    this._playSynth(k);
+  },
+  _playSynth(k) {
     const j = (p = 0.06) => this._jitter(p);
     switch (k) {
-      case 'pickup':
+      case 'pickup': case 'dragMe': case 'dragOpp': case 'selectHand':
         this.noise(0.028, 0.055, 2600 * j(0.05), 'highpass', 1.0, 0, 0.004);
         this.tone(190 * j(0.04), 0.026, 'sine', 0.042, 0, 0.004);
         break;
@@ -159,81 +399,73 @@ const SFX = {
         this.noise(0.018, 0.018, 3100 * j(0.06), 'bandpass', 2.2, 0, 0.003);
         this.tone(740 * j(0.03), 0.022, 'sine', 0.016, 0, 0.003);
         break;
-      case 'draw':
-      case 'deal':
+      case 'draw': case 'drawMe': case 'drawOpp': case 'deal': case 'dealCard': case 'revealToHand': case 'oppSearchHand':
         this.noise(0.075, 0.075, 1750 * j(0.06), 'bandpass', 1.4, 0, 0.006);
         this.noise(0.068, 0.032, 3200 * j(0.06), 'highpass', 0.9, 0.012, 0.005);
         break;
-      case 'place':
-      case 'slap':
+      case 'place': case 'slap': case 'placeMe': case 'placeOpp': case 'benchLand':
         this.tone(145 * j(0.04), 0.085, 'sine', 0.14, 0, 0.004, 58);
         this.noise(0.032, 0.09, 2100 * j(0.05), 'bandpass', 1.3, 0.002, 0.004);
         this.noise(0.048, 0.04, 520, 'lowpass', 0.8, 0.004, 0.005);
         break;
-      case 'flip':
+      case 'flip': case 'retreatFlip':
         this.noise(0.042, 0.065, 2850 * j(0.05), 'highpass', 1.0, 0, 0.004);
         this.noise(0.085, 0.045, 1550 * j(0.06), 'bandpass', 1.5, 0.02, 0.008);
         this.tone(132 * j(0.04), 0.05, 'sine', 0.055, 0.068, 0.005, 64);
         break;
-      case 'slide':
+      case 'slide': case 'retreatBack': case 'deckOpen': case 'deckShuffle':
         this.noise(0.11, 0.055, 980 * j(0.06), 'bandpass', 1.2, 0, 0.008);
         this.noise(0.09, 0.028, 2200 * j(0.05), 'highpass', 0.8, 0.015, 0.008);
         break;
-      case 'tap':
-      case 'uiTap':
-      case 'uiConfirm':
-        // Clean Pocket-style fixed-pitch glassy chime (C6 + G6)
+      case 'tap': case 'uiTap': case 'uiConfirm': case 'lobbyLogin': case 'matchStart': case 'battleLoaded': case 'setupReady': case 'battleBegin':
         this.tone(1046.5, 0.14, 'sine', 0.048, 0, 0.006);
         this.tone(1568.0, 0.135, 'triangle', 0.022, 0.004, 0.006);
         break;
       case 'uiCancel':
-        // Subtle lower wooden tap
         this.tone(280 * j(0.03), 0.058, 'triangle', 0.052, 0, 0.004);
         this.tone(420 * j(0.03), 0.04, 'sine', 0.024, 0, 0.004);
         this.noise(0.018, 0.028, 1250, 'bandpass', 1.6, 0, 0.003);
         break;
-      case 'coinLaunch':
-        // Crisp metallic thumb-flick "TING!" (inharmonic silver/gold partials)
+      case 'coinLaunch': case 'coinToss':
         this.noise(0.022, 0.055, 3900, 'highpass', 1.0, 0, 0.002);
         this.tone(2780 * j(0.01), 0.42, 'sine', 0.062, 0.002, 0.002);
         this.tone(4190 * j(0.01), 0.34, 'sine', 0.038, 0.002, 0.002);
         this.tone(5950 * j(0.01), 0.24, 'sine', 0.02, 0.002, 0.002);
         break;
-      case 'coinLand':
-        // Tactile double metallic clink-settle on tabletop (105ms apart) + mat thud
+      case 'coinLand': case 'coinResult':
         this.tone(160, 0.075, 'sine', 0.095, 0, 0.004, 62);
         this.tone(2960, 0.16, 'sine', 0.048, 0.002, 0.002);
         this.tone(4480, 0.11, 'sine', 0.024, 0.002, 0.002);
         this.tone(152, 0.055, 'sine', 0.05, 0.105, 0.004, 66);
         this.tone(3120, 0.11, 'sine', 0.028, 0.105, 0.002);
-        this.tone(4660, 0.08, 'sine', 0.014, 0.105, 0.002);
         break;
-      case 'turn':
-        // Warm two-chord stadium sting: G4+D5 -> B4+G5
+      case 'turn': case 'turnMe': case 'victory':
         this.noise(0.09, 0.035, 1650, 'bandpass', 1.2, 0, 0.01);
         this.tone(392.0, 0.24, 'triangle', 0.052, 0, 0.008);
         this.tone(587.33, 0.26, 'sine', 0.046, 0.008, 0.008);
         this.tone(493.88, 0.34, 'triangle', 0.05, 0.13, 0.008);
         this.tone(783.99, 0.36, 'sine', 0.048, 0.138, 0.008);
         break;
-      case 'turnOpp':
-        // Opponent two-chord sting: D4+A4 -> F4+C5
+      case 'turnOpp': case 'defeat':
         this.noise(0.09, 0.032, 1200, 'bandpass', 1.2, 0, 0.01);
         this.tone(293.66, 0.24, 'triangle', 0.05, 0, 0.008);
         this.tone(440.0, 0.26, 'sine', 0.042, 0.008, 0.008);
         this.tone(349.23, 0.34, 'triangle', 0.048, 0.13, 0.008);
         this.tone(523.25, 0.36, 'sine', 0.044, 0.138, 0.008);
         break;
-      case 'en':
-        // Crisp fixed-pitch harmonic chime + soft tuck
+      case 'en': case 'energyAttach': case 'retreatEnergy': case 'heal':
         this.noise(0.04, 0.038, 2200 * j(0.05), 'bandpass', 1.4, 0, 0.004);
         this.tone(659.25, 0.18, 'sine', 0.05, 0, 0.005);
         this.tone(987.77, 0.24, 'triangle', 0.032, 0.045, 0.005);
         break;
-      case 'evo':
+      case 'evo': case 'evolve': case 'exEnter':
         [392.0, 493.88, 587.33, 783.99].forEach((n, i) => this.tone(n, 0.26, 'triangle', 0.055, i * 0.055, 0.006));
         break;
-      case 'hit':
+      case 'atkPre':
+        this.noise(0.09, 0.07, 1400, 'bandpass', 1.1, 0, 0.005);
+        this.tone(320, 0.12, 'triangle', 0.06, 0, 0.005);
+        break;
+      case 'hit': case 'atkNormal': case 'atkFire': case 'ko':
         this.noise(0.14, 0.14, 340, 'lowpass', 0.9, 0, 0.004);
         this.noise(0.06, 0.09, 1800, 'bandpass', 1.2, 0, 0.004);
         this.tone(140, 0.18, 'triangle', 0.12, 0, 0.004, 45);
@@ -245,7 +477,7 @@ const SFX = {
         this.tone(175, 0.22, 'triangle', 0.13, 0, 0.004, 48);
         this.tone(880, 0.18, 'sine', 0.045, 0.025, 0.004);
         break;
-      case 'cast':
+      case 'cast': case 'trainerMe': case 'itemMe': case 'castOpp':
         this.noise(0.1, 0.048, 2000 * j(0.05), 'bandpass', 1.3, 0, 0.006);
         this.tone(523.25, 0.22, 'sine', 0.046, 0.01, 0.006);
         this.tone(783.99, 0.26, 'triangle', 0.032, 0.04, 0.006);
@@ -256,6 +488,19 @@ const SFX = {
     }
   }
 };
+if (typeof window !== 'undefined') {
+  window.__SFX__ = SFX;
+  window.addEventListener('pointerdown', (ev) => {
+    SFX.unlock();
+    if (!SFX._lobbyPlayed && document.getElementById('v-lobby')?.classList.contains('on')) {
+      SFX._lobbyPlayed = true;
+      if (!ev.target?.closest?.('[data-a="start"],[data-a="friend"]')) SFX.play('lobbyLogin', { noFallback: true });
+    }
+  }, { passive: true, capture: true });
+  document.addEventListener('click', (ev) => {
+    if (ev.target?.closest?.('#p-hand .card, #hand-dock .card')) SFX.play('selectHand');
+  }, { passive: true, capture: true });
+}
 
 export const Arena3D = {
   THREE: null, ready: false, loading: false, active: false,
@@ -269,7 +514,7 @@ export const Arena3D = {
   _hoverKey: null, _hoverDropKey: null, _last3dTap: { k:'', at:0 }, _dragSlotObj: null, _dragTarget: null, _lastDropRelease: null, _dragCamSaved: null, _boardCamSaved: null, _staAnimLock: false, _gxMarkers: {},
   _slotPlaceLock: {}, _coinState: { grp: null, shadow: null, spinning: false, holding: false, token: 0 }, _shadowTex: null,
 
-  sfx(k) { SFX.play(k); },
+  sfx(k, opts) { SFX.play(k, opts); }, sfxAttackPre(type) { SFX.playAttackPre(type); }, sfxAttackHit(type, wk, onlyIfNotFired) { SFX.playAttackHit(type, wk, onlyIfNotFired); },
   unlockSfx() { SFX.unlock(); },
 
   async mount(root, V, E, DB, S) {
@@ -282,7 +527,7 @@ export const Arena3D = {
     try {
       try { this.THREE = await import('three'); } catch { this.THREE = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'); }
       this._buildScene();
-      this.ready = true; document.body.classList.add('ar3d-on'); this._onResize(); this.sync(E.G, V, E, DB, S); this._loop();
+      this.ready = true; SFX.play('battleLoaded', { noFallback: true }); document.body.classList.add('ar3d-on'); this._onResize(); this.sync(E.G, V, E, DB, S); this._loop();
     } catch (err) {
       console.warn('Arena3D fallback 2D:', err);
       this.fallback2D('裝置暫不支援 3D WebGL，已切換 2D 模式');
@@ -1806,6 +2051,9 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     return this.fxTrainerFlash(c, { ...(opts || {}), side: opts?.side || side });
   },
   fxTrainerFlash(c, opts = {}) {
+    const _sfxKey = (opts?.side === 'a') ? 'castOpp' : ((opts?.kind === 'item' || opts?.kind === 'tool' || c?.sub === 'item' || c?.sub === 'tool' || c?.sub === '物品' || c?.sub === '寶可夢道具') ? 'itemMe' : 'trainerMe');
+    if (opts?.side === 'a') SFX.play('dragOpp', { gain: 0.72 });
+    SFX.arm('cast', _sfxKey, 900);
     if (!this.ready || !this.active || !c || !this.camera || !this.overlayScene) return Promise.resolve();
     const side = opts.side === 'a' ? 'a' : 'p';
     const now = performance.now();
@@ -1979,6 +2227,10 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
 
   /* Unified Screen-to-3D Card Placement (Zero Ghosting, Banking Tilt, Contact Shadow, Touchdown Settle) */
   fxPlaceCard(slotKey, cardData, fromScreenPt = null, opts = {}) {
+    const _isOppPl = opts?.side === 'a' || String(slotKey || '').startsWith('a-');
+    if (_isOppPl) SFX.play('dragOpp', { gain: 0.65 });
+    SFX.play(_isOppPl ? 'placeOpp' : 'placeMe');
+    if (!opts?.faceDown && /(\bex\b|\bgx\b|\bv\b|\bvmax\b|\bvstar\b|ex$)/i.test(String(cardData?.n || ''))) SFX.play('exEnter', { delay: 0.14 });
     const so = this._slotObjs[slotKey];
     if (!this.ready || !this.active || !so || !cardData) return Promise.resolve();
     const THREE = this.THREE;
@@ -2058,6 +2310,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
 
   /* Orthonormal Front-Center Reveal (Deck Draw / Prize Take -> Hold Side-by-Side -> Curved Swoop to Hand) */
   fxRevealToHand(cardObjs = [], fromType = 'deck', prizeIdxs = [], onCardLand = null) {
+    if (fromType === 'prize' || fromType === 'search') SFX.play('revealToHand', { delay: 0.28 });
     /* v51-reveal-top */
     // v47: elevate reveal group above all 3D HP bars & badges
     if (!this.ready || !cardObjs.length) { cardObjs.forEach(o => onCardLand?.(o.u)); return; }
@@ -2137,6 +2390,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
   },
 
   fxDraw(count = 1, side = 'p', cardObjs = null, onCardLand = null) {
+    if (side === 'a') { SFX.arm('draw', 'drawOpp', 900); SFX.play('drawOpp'); } else if (count >= 4) { SFX.arm('draw', 'dealCard', 1200); } else { SFX.arm('draw', 'drawMe', 900); }
     if (!this.ready) { (cardObjs || []).forEach(o => onCardLand?.(o.u)); return; }
     if (side === 'p' && Array.isArray(cardObjs) && cardObjs.length) {
       this.fxRevealToHand(cardObjs, 'deck', [], onCardLand);

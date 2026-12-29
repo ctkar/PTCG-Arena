@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=88';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=88';
-import { Arena3D } from './arena3d.js?v=88';
-import { FX } from './fx.js?v=88';
-import { Net } from './net.js?v=88';
-import { Bus } from './bus.js?v=88';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=88';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=88';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=89';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=89';
+import { Arena3D } from './arena3d.js?v=89';
+import { FX } from './fx.js?v=89';
+import { Net } from './net.js?v=89';
+import { Bus } from './bus.js?v=89';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=89';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=89';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -113,6 +113,8 @@ export const E = {
     }, []);
   },
   searchDeck(opts) {
+    if (opts?.side === 'a') { Arena3D.sfx?.('oppSearchHand'); setTimeout(() => Arena3D.sfx?.('deckShuffle'), 420); }
+    else { Arena3D.sfx?.('deckOpen'); }
     return searchZone({ E: this, V, DB, FX }, opts);
   },
   _phMsg(g, act, action = 'play') {
@@ -509,7 +511,7 @@ export const E = {
         this._atkAnimUntil = Date.now() + 1350;
         if (window.__A3D__?.active && window.__A3D__?.ready) window.__A3D__.setCam(ae.spread ? 'overview' : 'closeup', 1450);
         setTimeout(() => {
-          FX.lunge(V.slotEl('a-act'), V.slotEl('p-act'), `-${ae.dmg}${ae.wk ? ' ×2' : ''}`, ae.wk);
+          Arena3D.sfxAttackPre?.(ae.type); FX.lunge(V.slotEl('a-act'), V.slotEl('p-act'), `-${ae.dmg}${ae.wk ? ' ×2' : ''}`, ae.wk);
           if (ae.rec) FX.pop(V.slotEl('a-act'), `-${ae.rec}`, 'weak');
           if (ae.healed) FX.pop(V.slotEl('a-act'), `+${ae.healed}`, 'heal');
           if (ae.al) ae.al.forEach((v, i) => { if (v > 0) FX.pop(V.slotEl(`p-ben-${i}`), `-${v}`); });
@@ -619,6 +621,7 @@ export const E = {
     this.syncPvpState();
   },
   enterPvpFromRoom(data) {
+    Arena3D.sfx?.('matchStart');
     if (!data?.state) return;
     this.clearLeaveTimer();
     this._pvpRole = Net.isHost() ? 'host' : 'guest';
@@ -733,6 +736,7 @@ export const E = {
   },
 
   async start(pd, ad, opts = {}) {
+    Arena3D.sfx?.('matchStart');
     Clock.clear(); V.cleanDrag(); V.closeCoinHud?.(0); this.setBusy(true);
     this._pvpRole = null;
     Net.setRoomSnapshotHandler(null);
@@ -769,6 +773,8 @@ export const E = {
     V.flyNewHand(this.G.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(this.G.a.hand.length, 'a');
   },
   confirmSetup() {
+    Arena3D.sfx?.('setupReady');
+    setTimeout(() => Arena3D.sfx?.('battleBegin'), 620);
     if (!this.G?.p?.act) return V.toast('請先放置基礎寶可夢到戰鬥場');
     if (this.G.mode === 'pvp') {
       if (!this.G.firstChosen) return V.toast('請先完成擲幣並選擇先後攻');
@@ -1063,13 +1069,15 @@ export const E = {
       if (endured) this.log(`🛡 「${dc.n}」發動【${dc.ab.n}】：滿血抵擋致命傷，保留 10 HP！`, opp);
       if (healed) this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】回復 ${healed} HP`, s);
       Arena3D.setCam(al ? 'overview' : 'closeup', 1450);
-      if (s === 'p' && this.G.mode === 'pvp') { this.G.atkEvt = { id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, by: this._pvpRole, ai, dmg, wk, spread: Boolean(al), rec: atk.rec || 0, healed, al: al || null }; this.syncPvpState(); }
+      Arena3D.sfxAttackPre?.(ac.type);
+      if (s === 'p' && this.G.mode === 'pvp') { this.G.atkEvt = { id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, by: this._pvpRole, ai, dmg, wk, type: ac.type, spread: Boolean(al), rec: atk.rec || 0, healed, al: al || null }; this.syncPvpState(); }
       if (window.__A3D__?.active && window.__A3D__?.ready) await this.wait(280);
 
       await FX.lunge(V.slotEl(s + '-act'), V.slotEl(opp + '-act'), `-${dmg}${wk ? ' ×2' : ''}`, wk);
+      Arena3D.sfxAttackHit?.(ac.type, wk, true);
       if (endured) FX.pop(V.slotEl(opp + '-act'), '堅毅 10HP!', 'heal');
       if (atk.rec) FX.pop(V.slotEl(s + '-act'), `-${atk.rec}`, 'weak');
-      if (healed) FX.pop(V.slotEl(s + '-act'), `+${healed}`, 'heal');
+      if (healed) { Arena3D.sfx?.('heal'); FX.pop(V.slotEl(s + '-act'), `+${healed}`, 'heal'); }
       if (al) al.forEach((v, i) => { if (v > 0) FX.pop(V.slotEl(`${opp}-ben-${i}`), `-${v}`); });
       if (atk.coinDisAllE && att.en.length) {
         const flip = fairCoin();
@@ -1104,6 +1112,7 @@ export const E = {
     ['p', 'a'].forEach(s => {
       const opp = s === 'p' ? 'a' : 'p', me = this.G[s], op = this.G[opp];
       const ko = (m, k) => {
+        Arena3D.sfx?.('ko');
         const el = V.slotEl(k);
         if (el) { const r = el.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, '#f43f5e', 12); }
         const c = DB[m.id], pr = this.prizeVal(c);
@@ -1212,6 +1221,10 @@ export const E = {
       if (!remote) this.emit('retreat', { dis, bi });
       const rA = V.slotEl('p-act')?.getBoundingClientRect(), rB = V.slotEl(`p-ben-${bi}`)?.getBoundingClientRect();
       [...dis].sort((a, b) => b - a).forEach(k => p.dis.push(p.act.en.splice(k, 1)[0]));
+      if (dis.length) Arena3D.sfx?.('retreatEnergy');
+      Arena3D.sfx?.('retreatBack', { delay: dis.length ? 0.16 : 0 });
+      Arena3D.sfx?.('retreatFlip', { delay: dis.length ? 0.26 : 0.10 });
+      Arena3D.sfx?.('benchLand', { delay: dis.length ? 0.44 : 0.28 });
       clearCondOn(p.act, 'retreat'); const nw = p.ben[bi]; p.ben[bi] = p.act; p.act = nw;
       this.G.q.ret = 1; this.bonus();
       V.render();
@@ -1233,6 +1246,7 @@ export const E = {
     await this.checkKO(); V.render();
   },
   _showFinishModal(ok, rs, isPvp = false) {
+    Arena3D.sfx?.(ok ? 'victory' : 'defeat');
     const dk = S.d.decks.find(x => x.id === this.G?.pd?.id);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     V.modal(`<div style="text-align:center"><h2 style="font-size:21px;color:${ok ? 'var(--gold)' : '#fda4af'}">${ok ? '對戰勝利' : '對戰落敗'}</h2><div style="font-size:12px;color:var(--tx2);margin-top:3px">${esc(rs)}</div></div><div class="col" style="background:var(--s2);padding:9px;border-radius:8px;font-size:12px"><div class="btw"><span>回合 / 累計傷害</span><strong class="mono">${this.G.t} 回 / ${this.G.dmg} 傷</strong></div><div class="btw"><span>總勝率</span><strong class="mono">${S.wr(S.d.w, S.d.l)} · ${S.d.w}勝${S.d.l}負</strong></div><div class="btw"><span>${esc(this.G.pd?.n || '')}</span><strong class="mono" style="color:#6ee7b7">${dk ? S.wr(dk.w || 0, dk.l || 0) : '0%'}</strong></div></div><div id="rm-invite" style="display:none"></div><div class="g2"><button class="btn btn-p" id="btn-rematch" data-a="${isPvp ? 'rematchPvp' : 'rematch'}">再嚟一鋪</button><button class="btn" data-a="toLobby">離開回大廳</button></div><div id="rm-wait" style="text-align:center;font-size:11px;color:var(--tx3)"></div>`, 1);

@@ -1,5 +1,5 @@
-/* ptcg-v88 */
-const APP_VER = '88';
+/* ptcg-v89 */
+const APP_VER = '89';
 const VQ = '?v=' + APP_VER;
 const CACHE = 'ptcg-arena-v' + APP_VER;
 const ART_CACHE = 'ptcg-art-v1';
@@ -17,6 +17,13 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Prom
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   let u; try { u = new URL(e.request.url); } catch { return; }
+  if (u.origin === location.origin && u.pathname.includes('/assets/sfx/') && u.pathname.endsWith('.mp3')) {
+    e.respondWith(caches.open(CACHE).then(c => c.match(e.request).then(m => m || fetch(e.request).then(r => {
+      if (r && r.ok) c.put(e.request, r.clone());
+      return r;
+    }))));
+    return;
+  }
   if (u.origin === location.origin) {
     e.respondWith(fetch(e.request).then(r => {
       if (r && r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); }
