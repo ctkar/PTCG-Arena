@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=84';
-import { isOppPhase } from './fsm.js?v=84';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=84';
+import { Bus } from './bus.js?v=85';
+import { isOppPhase } from './fsm.js?v=85';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=85';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -18,7 +18,7 @@ const GX_POS   = { a:{x:3.42,z:-1.42}, p:{x:3.42,z:1.42} };
 const CAST_POS = { x:2.65,  z:0.00, w:2.35, h:1.85 };
 
 const CAMS = {
-  battle:   { pos:[0, 10.9, 11.7], tgt:[0, -0.06, 0.90], fov:42 },
+  battle:   { pos:[0, 9.8, 10.5], tgt:[0, -0.06, 0.88], fov:42 },
   overview: { pos:[0, 15.2, 3.4],  tgt:[0,  0.00, 0.45], fov:42 },
   closeup:  { pos:[3.5, 4.3, 5.5], tgt:[-0.15, 0.25, 0.15], fov:38 }
 };
@@ -1428,6 +1428,9 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
               slab.quaternion.slerpQuaternions(startQ, faceQuat, e);
             } else if (u < 0.80) {
               slab.position.copy(revPos); slab.quaternion.copy(faceQuat);
+              const bu = Math.min(1, (u - 0.24) / 0.26);
+              const sc = bu < 0.45 ? 1.38 + (1.44 - 1.38) * (bu / 0.45) : 1.44 - (1.44 - 1.0) * Math.min(1, (bu - 0.45) / 0.55);
+              slab.scale.setScalar(sc);
             } else {
               const e = (u - 0.78) / 0.22;
               slab.position.lerpVectors(revPos, handTgt, e * e);
