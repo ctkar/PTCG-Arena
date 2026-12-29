@@ -1,4 +1,5 @@
-import { isOppPhase } from './fsm.js?v=76';
+import { isOppPhase } from './fsm.js?v=77';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=77';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 if (typeof window !== 'undefined' && !window.PTCG_BUS) { const _ls = {}; window.PTCG_BUS = { on(e, f) { (_ls[e] ||= []).push(f); }, emit(e, d) { (_ls[e] || []).forEach(f => { try { f(d); } catch {} }); } }; }
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
@@ -179,7 +180,7 @@ export const Arena3D = {
   sleep() { this.setActive(false); },
   wake(ms = 1400) { /* ptcg-v68-wake */ this._wakeUntil = Math.max(this._wakeUntil || 0, performance.now() + ms); if (this._idleTm) { clearTimeout(this._idleTm); this._idleTm = 0; } if (this.active && this.enabled && this.ready && !this._raf && !document.hidden) { this._lastFrame = 0; this._raf = requestAnimationFrame(() => this._loop()); } },
   init() {},
-  setTurn(isOpp) { this._applyMood(isOpp ? 'opp' : 'mine'); this.wake(1000); },
+  setTurn(isOpp) { this._applyMood(isOpp ? 'opp' : 'mine', false); this.wake(1150); },
   burst(x, y, col = '#facc15', n = 14) {
     if (!this.ready || !this.active) return;
     this._setNdc(x, y); this._raycaster.setFromCamera(this._ndc, this.camera);
@@ -276,11 +277,11 @@ export const Arena3D = {
     const THREE = this.THREE, host = document.getElementById('ar-3d-host'); host.innerHTML = '';
     const rdr = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'low-power', alpha: false, stencil: false});
     rdr.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    rdr.outputColorSpace = THREE.SRGBColorSpace; rdr.toneMapping = THREE.ACESFilmicToneMapping; rdr.toneMappingExposure = 1.15;
+    rdr.outputColorSpace = THREE.SRGBColorSpace; rdr.toneMapping = THREE.ACESFilmicToneMapping; rdr.toneMappingExposure = 1.22;
     rdr.shadowMap.enabled = false; rdr.shadowMap.type = THREE.PCFSoftShadowMap;
     host.appendChild(rdr.domElement); this.renderer = rdr;
 
-    const scene = new THREE.Scene(); scene.background = new THREE.Color('#040917'); scene.fog = new THREE.FogExp2('#050b1d', 0.020); this.scene = scene;
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(BOARD_THEMES.blue.bg); scene.fog = new THREE.FogExp2(BOARD_THEMES.blue.fog, 0.014); this.scene = scene;
     const overlayScene = new THREE.Scene(); this.overlayScene = overlayScene;
     overlayScene.add(new THREE.AmbientLight('#dbeafe', 0.9));
     overlayScene.add(new THREE.HemisphereLight('#93c5fd', '#0f172a', 0.9));
@@ -289,24 +290,23 @@ export const Arena3D = {
     const cam = new THREE.PerspectiveCamera(42, 16 / 9, 0.2, 85); cam.position.set(...CAMS.battle.pos); cam.lookAt(...CAMS.battle.tgt); this.camera = cam;
     this._pGeo = new THREE.SphereGeometry(0.065, 6, 6);
 
-    this._hemi = new THREE.HemisphereLight('#93c5fd', '#0f172a', 1.1); scene.add(this._hemi);
-    const key = new THREE.DirectionalLight('#fff8eb', 1.85); key.position.set(4.5, 16.5, 8.5);
+    this._hemi = new THREE.HemisphereLight(BOARD_THEMES.blue.hemiSky, BOARD_THEMES.blue.hemiGnd, 1.45); scene.add(this._hemi);
+    const key = new THREE.DirectionalLight('#ffffff', 1.95); key.position.set(4.5, 16.5, 8.5);
     key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
     Object.assign(key.shadow.camera, { left:-9.5, right:9.5, top:7.5, bottom:-7.5, near:4, far:32 }); key.shadow.bias = -0.0005; scene.add(key);
-    const rim = new THREE.DirectionalLight('#60a5fa', 0.85); rim.position.set(-7, 6.5, -10); scene.add(rim);
+    const rim = new THREE.DirectionalLight('#bae6fd', 1.0); rim.position.set(-7, 6.5, -10); scene.add(rim);
     const tlL = new THREE.PointLight('#38bdf8', 3.4, 24, 1.4); tlL.position.set(-7.6, 1.9, 0);
     const tlR = new THREE.PointLight('#38bdf8', 3.4, 24, 1.4); tlR.position.set(7.6, 1.9, 0);
     scene.add(tlL, tlR); this._turnLights = [tlL, tlR];
 
-    this._floorMat = new THREE.MeshStandardMaterial({ color:'#060e20', roughness:0.9, metalness:0.15 });
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(64, 64), this._floorMat); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.95; scene.add(floor);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(64, 64), new THREE.MeshBasicMaterial({ color: BOARD_THEMES.blue.floorMid })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.95; scene.add(floor); this._floorMesh = floor;
 
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(MAT_W + 1.6, 0.92, MAT_D + 1.6), new THREE.MeshStandardMaterial({ color:'#0b1426', roughness:0.52, metalness:0.58 }));
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(MAT_W + 1.6, 0.92, MAT_D + 1.6), new THREE.MeshStandardMaterial({ color:'#cbd5e1', roughness:0.38, metalness:0.25 }));
     plinth.position.y = -0.49; plinth.receiveShadow = true; scene.add(plinth);
-    const bezelMat = new THREE.MeshStandardMaterial({ color:'#263449', roughness:0.32, metalness:0.84 });
+    const bezelMat = new THREE.MeshStandardMaterial({ color:'#f1f5f9', roughness:0.28, metalness:0.18 });
     [[MAT_W + .9, .26, .44, 0, .10, -(MAT_D / 2 + .22)], [MAT_W + .9, .26, .44, 0, .10, MAT_D / 2 + .22], [.44, .26, MAT_D, -(MAT_W / 2 + .22), .10, 0], [.44, .26, MAT_D, MAT_W / 2 + .22, .10, 0]]
       .forEach(([w, h, d, x, y, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bezelMat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); });
-    const brassMat = new THREE.MeshStandardMaterial({ color:'#d4a33b', roughness:0.26, metalness:0.9 });
+    const brassMat = new THREE.MeshStandardMaterial({ color:'#facc15', roughness:0.25, metalness:0.55 });
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const c = new THREE.Mesh(new THREE.BoxGeometry(.64, .32, .64), brassMat); c.position.set(sx * (MAT_W / 2 + .22), .13, sz * (MAT_D / 2 + .22)); c.castShadow = true; scene.add(c); });
 
     this._ledMat = new THREE.MeshStandardMaterial({ color:'#38bdf8', emissive:'#38bdf8', emissiveIntensity:2.3, roughness:0.2 });
@@ -317,13 +317,19 @@ export const Arena3D = {
     this._matTexBlue = this._makePlaymatTexture('blue');
     this._matTexRed  = this._makePlaymatTexture('red');
     this._matBump    = this._makeBumpTexture();
-    this._matMat = new THREE.MeshStandardMaterial({ map:this._matTexBlue, bumpMap:this._matBump, bumpScale:0.016, roughness:0.78, metalness:0.12 });
+    this._boardTheme = createBoardThemeController({
+      THREE, scene, hemi: this._hemi, ledMat: this._ledMat, turnLights: this._turnLights,
+      texBlue: this._matTexBlue, texRed: this._matTexRed, matD: MAT_D, matY: MAT_Y
+    });
+    this._floorMat = this._boardTheme.floorMaterial;
+    if (this._floorMesh) this._floorMesh.material = this._floorMat;
+    this._matMat = this._boardTheme.matMaterial;
     this._matMesh = new THREE.Mesh(new THREE.PlaneGeometry(MAT_W, MAT_D), this._matMat);
 this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this._matMesh.receiveShadow = true; this._matMesh.userData = { role:'mat' };
     scene.add(this._matMesh);
 
     this._wipePlane = new THREE.Mesh(new THREE.PlaneGeometry(MAT_W, 1.4), new THREE.MeshBasicMaterial({ color:'#38bdf8', transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false }));
-    this._wipePlane.rotation.x = -Math.PI / 2; this._wipePlane.position.y = MAT_Y + 0.012; scene.add(this._wipePlane);
+    this._wipePlane.rotation.x = -Math.PI / 2; this._wipePlane.position.y = MAT_Y + 0.012; this._wipePlane.visible = false; scene.add(this._wipePlane);
     this._backTex = this._makeCardBackTex();
 
     /* Full-Playmat Perimeter Glow for Global CAST / Stadium Cards (Drop Anywhere on Tabletop!) */
@@ -409,20 +415,10 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   },
 
-  _applyMood(st) {
-    if (!this.ready) return;
-    const isOpp = st === 'opp', isSet = st === 'setup';
-    this._matMat.map = isOpp ? this._matTexRed : this._matTexBlue;
-    this._matMat.needsUpdate = true;
-    const bgHex = isOpp ? '#1f0509' : '#040917';
-    const flHex = isOpp ? '#2c070c' : '#060e20';
-    const ledHex = isOpp ? '#ef4444' : isSet ? '#10b981' : '#38bdf8';
-    this.scene.background.set(bgHex);
-    this.scene.fog.color.set(bgHex);
-    this._floorMat.color.set(flHex);
-    this._hemi.color.set(isOpp ? '#fca5a5' : '#93c5fd');
-    this._ledMat.color.set(ledHex); this._ledMat.emissive.set(ledHex);
-    this._turnLights.forEach(l => l.color.set(ledHex));
+  _applyMood(st, instant = false) {
+    if (!this._boardTheme) return;
+    this._boardTheme.setTheme(st, instant);
+    if (!instant) this.wake(1150);
   },
 
   _makeBumpTexture() {
@@ -434,23 +430,20 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
   _makePlaymatTexture(theme = 'blue') {
     const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d');
     const g = ctx.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, W * 0.58);
-    if (theme === 'red') {
-      g.addColorStop(0, '#991b1b'); g.addColorStop(0.45, '#6b1019'); g.addColorStop(0.8, '#450a12'); g.addColorStop(1, '#260509');
-    } else {
-      g.addColorStop(0, '#1e4ea8'); g.addColorStop(0.45, '#133273'); g.addColorStop(0.8, '#0b1e4a'); g.addColorStop(1, '#07132f');
-    }
+    const mt = (BOARD_THEMES[theme === 'red' ? 'red' : 'blue'] || BOARD_THEMES.blue).mat;
+    g.addColorStop(0, mt.stops[0]); g.addColorStop(0.42, mt.stops[1]); g.addColorStop(0.78, mt.stops[2]); g.addColorStop(1, mt.stops[3]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = theme === 'red' ? 'rgba(252,165,165,0.06)' : 'rgba(147,197,253,0.055)'; ctx.lineWidth = 1.5;
+    ctx.strokeStyle = mt.grid; ctx.lineWidth = 1.6;
     for (let y = 0; y < H; y += 36) for (let x = 0; x < W; x += 48) ctx.strokeRect(x + ((y / 36) % 2) * 24, y, 22, 16);
     const lg = ctx.createLinearGradient(0, 0, W, 0);
     lg.addColorStop(0, 'rgba(250,204,21,0)'); lg.addColorStop(0.5, 'rgba(254,240,138,0.95)'); lg.addColorStop(1, 'rgba(250,204,21,0)');
     ctx.fillStyle = lg; ctx.fillRect(0, H / 2 - 4, W, 8);
     ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(1, (H / MAT_D) / (W / MAT_W));
     ctx.strokeStyle = 'rgba(250,204,21,0.45)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(0, 0, 150, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = 'rgba(239,68,68,0.18)'; ctx.beginPath(); ctx.arc(0, 0, 140, Math.PI, 0); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(248,250,252,0.12)'; ctx.beginPath(); ctx.arc(0, 0, 140, 0, Math.PI); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(239,68,68,0.28)'; ctx.beginPath(); ctx.arc(0, 0, 140, Math.PI, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.24)'; ctx.beginPath(); ctx.arc(0, 0, 140, 0, Math.PI); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(250,204,21,0.22)'; ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = 'rgba(254,240,138,0.7)'; ctx.lineWidth = 7; ctx.stroke(); ctx.restore();
-    ctx.strokeStyle = theme === 'red' ? 'rgba(248,113,113,0.75)' : 'rgba(250,204,21,0.65)'; ctx.lineWidth = 6; rrect(ctx, 26, 24, W - 52, H - 48, 28); ctx.stroke();
+    ctx.strokeStyle = mt.border; ctx.lineWidth = 7; rrect(ctx, 26, 24, W - 52, H - 48, 28); ctx.stroke();
 
     const wx = x => ((x + MAT_W / 2) / MAT_W) * W, wz = z => ((z + MAT_D / 2) / MAT_D) * H;
     const drawPad = (x, z, w, d, lbl, col) => {
@@ -868,11 +861,9 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     const isOppPromo = Boolean(g.pendingPromote && !isMyPromo);
     const st = g.ph === 'setup' ? 'setup' : ((isOpp || isOppPromo) && !isMyPromo ? 'opp' : 'mine');
     if (this._lastTurnFlag !== st) {
-      if (this._lastTurnFlag !== null) {
-        this._wipeProgress = 0; this._wipeColor = st === 'opp' ? '#ef4444' : st === 'setup' ? '#10b981' : '#38bdf8';
-        SFX.play('turn');
-      }
-      this._applyMood(st);
+      const instant = this._lastTurnFlag === null;
+      if (!instant) SFX.play('turn');
+      this._applyMood(st, instant);
       this._lastTurnFlag = st;
     }
 
@@ -1560,6 +1551,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     if (Math.abs(df) > 0.05) { this._camCur.fov += df * lr; _needFast = true; } else this._camCur.fov = tg.fov;
     const sx = this._shake > 0.005 ? (Math.random() - 0.5) * this._shake : 0, sy = this._shake > 0.005 ? (Math.random() - 0.5) * this._shake : 0; this._shake *= Math.pow(0.04, dt);
     this.camera.position.set(this._camCur.pos[0] + sx, this._camCur.pos[1] + sy, this._camCur.pos[2]);
+    if (this._boardTheme?.update(dt)) _needFast = true;
     this.camera.lookAt(this._camCur.tgt[0], this._camCur.tgt[1], this._camCur.tgt[2]);
     if (Math.abs(this.camera.fov - this._camCur.fov) > 0.05) { this.camera.fov = this._camCur.fov; this.camera.updateProjectionMatrix(); }
     this.renderer.autoClear = false;

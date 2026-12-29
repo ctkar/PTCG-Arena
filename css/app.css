@@ -357,7 +357,7 @@ body.mode-mobile .hcard{height:clamp(80px,28vh,114px)}
   --safe-r:env(safe-area-inset-right,0px);
   --safe-b:env(safe-area-inset-bottom,0px);
   --safe-l:env(safe-area-inset-left,0px);
-  --hud-bg:#0b1528;
+  --hud-bg:#1c4ea6;
   --dock-w:clamp(168px,24%,224px);
   --dock-r:calc(var(--safe-r) + 10px);
   --btn-h:38px;

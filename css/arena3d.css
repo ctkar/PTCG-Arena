@@ -1,7 +1,7 @@
 /* PTCG Arena v37 — Clean PBR 3D Stage UI (Zero Dashed Arc, Zero Blur) */
-body.ar3d-on #v-battle{position:relative;overflow:hidden;background:#040917}
-body.ar3d-on #ar-root{position:relative;width:100%;height:100%;overflow:hidden;background:#040917!important}
-#ar-3d-host{position:fixed;inset:0;z-index:1;background:#040917;display:none}
+body.ar3d-on #v-battle{position:relative;overflow:hidden;background:#1c4ea6}
+body.ar3d-on #ar-root{position:relative;width:100%;height:100%;overflow:hidden;background:#1c4ea6!important}
+#ar-3d-host{position:fixed;inset:0;z-index:1;background:#1c4ea6;display:none}
 body.ar3d-on #ar-3d-host{display:block}
 #ar-3d-host canvas{width:100%;height:100%;display:block;touch-action:none}
 body.ar3d-on #v-battle .arena-grid{position:fixed;inset:0;z-index:20;display:block;padding:0;pointer-events:none;background:transparent}
