@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=91';
-import { Arena3D } from './arena3d.js?v=91';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=91';
-import { Clock, E, bindView } from './engine.js?v=91';
-import { Net } from './net.js?v=91';
-import { Bus } from './bus.js?v=91';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=91';
-import { initMobileShell } from './mobile-shell.js?v=91';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=92';
+import { Arena3D } from './arena3d.js?v=92';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=92';
+import { Clock, E, bindView } from './engine.js?v=92';
+import { Net } from './net.js?v=92';
+import { Bus } from './bus.js?v=92';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=92';
+import { initMobileShell } from './mobile-shell.js?v=92';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),

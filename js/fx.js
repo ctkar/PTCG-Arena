@@ -1,5 +1,5 @@
-import { $, esc, ORB_COL, stCls } from './data.js?v=91';
-import { Arena3D } from './arena3d.js?v=91';
+import { $, esc, ORB_COL, stCls } from './data.js?v=92';
+import { Arena3D } from './arena3d.js?v=92';
 
 let _artFn = () => '';
 export const bindArtRenderer = fn => { _artFn = fn; };
@@ -199,7 +199,8 @@ export const FX = {
   },
   pop(el, txt, cls = '') {
     if (arguments[2] === 'heal') window.__A3D__?.sfx?.('heal');
-    if (window.__A3D__?.active && window.__A3D__?.ready && el?.dataset?.v) { window.__A3D__.fxPop(el.dataset.v, txt, cls === 'heal' ? '#6ee7b7' : cls === 'weak' ? '#fde047' : cls === 'poison' ? '#d8b4fe' : '#fda4af'); return; }
+    const sk = typeof el === 'string' ? el : el?.dataset?.v;
+    if (window.__A3D__?.active && window.__A3D__?.ready && sk) { window.__A3D__.fxPop(sk, txt, cls === 'heal' ? '#6ee7b7' : cls === 'weak' ? '#fde047' : cls === 'poison' ? '#d8b4fe' : '#fda4af'); return; }
     if (!el) return;
     const r = el.getBoundingClientRect();
     const d = this.node('fpop ' + cls, { left: (r.left + r.width / 2) + 'px', top: (r.top + r.height / 2) + 'px' });

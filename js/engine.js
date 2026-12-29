@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=91';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=91';
-import { Arena3D } from './arena3d.js?v=91';
-import { FX } from './fx.js?v=91';
-import { Net } from './net.js?v=91';
-import { Bus } from './bus.js?v=91';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=91';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=91';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=92';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=92';
+import { Arena3D } from './arena3d.js?v=92';
+import { FX } from './fx.js?v=92';
+import { Net } from './net.js?v=92';
+import { Bus } from './bus.js?v=92';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=92';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=92';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -113,7 +113,7 @@ export const E = {
     }, []);
   },
   searchDeck(opts) {
-    if (opts?.side === 'a') { Arena3D.sfx?.('oppSearchHand'); setTimeout(() => Arena3D.sfx?.('deckShuffle'), 420); }
+    if (opts?.side === 'a') { Arena3D.sfx?.('oppSearchHand'); (Arena3D._sched ? Arena3D._sched(() => Arena3D.sfx?.('deckShuffle'), 420) : setTimeout(() => Arena3D.sfx?.('deckShuffle'), 420)); }
     else { Arena3D.sfx?.('deckOpen'); }
     return searchZone({ E: this, V, DB, FX }, opts);
   },
@@ -514,7 +514,7 @@ export const E = {
           Arena3D.sfxAttackPre?.(ae.type); FX.lunge(V.slotEl('a-act'), V.slotEl('p-act'), `-${ae.dmg}${ae.wk ? ' ×2' : ''}`, ae.wk, { atkName: ae.atkName, card: ae.cid ? DB[ae.cid] : null, type: ae.type });
           if (ae.rec) FX.pop(V.slotEl('a-act'), `-${ae.rec}`, 'weak');
           if (ae.healed) FX.pop(V.slotEl('a-act'), `+${ae.healed}`, 'heal');
-          if (ae.al) ae.al.forEach((v, i) => { if (v > 0) FX.pop(V.slotEl(`p-ben-${i}`), `-${v}`); });
+          if (ae.al) { let _sd = 0; ae.al.forEach((v, i) => { if (v > 0) { const _d = _sd; _sd += 90; const _fn = () => { if (window.__A3D__?.active && window.__A3D__?.ready && window.__A3D__.fxSpreadHit) window.__A3D__.fxSpreadHit(`p-ben-${i}`, v); else FX.pop(V.slotEl(`p-ben-${i}`) || `p-ben-${i}`, `-${v}`); }; Arena3D._sched ? Arena3D._sched(_fn, 360 + _d) : setTimeout(_fn, 360 + _d); } }); }
         }, 280);
       }
     }
@@ -774,7 +774,7 @@ export const E = {
   },
   confirmSetup() {
     Arena3D.sfx?.('setupReady');
-    setTimeout(() => Arena3D.sfx?.('battleBegin'), 620);
+    (Arena3D._sched ? Arena3D._sched(() => Arena3D.sfx?.('battleBegin'), 620) : setTimeout(() => Arena3D.sfx?.('battleBegin'), 620));
     if (!this.G?.p?.act) return V.toast('請先放置基礎寶可夢到戰鬥場');
     if (this.G.mode === 'pvp') {
       if (!this.G.firstChosen) return V.toast('請先完成擲幣並選擇先後攻');
@@ -1056,8 +1056,11 @@ export const E = {
       if (s === 'p') { this.bonus(); if (!remote) this.emit('attack', { ai }); }
 
       const wk = dc.weak === ac.type;
-      let dmg = solveDamage({ base: atk.d, perE: atk.perE || 0, enCount: att.en.length, toolBonus: this.dmgBonus(att), auraBonus: this.elecBonus(s, att), prizeTaken: 6 - this.G[opp].prz.length, perPrize: atk.ps || 0, weak: wk });
-      const wasFull = def.dmg === 0; let endured = false; if (dc.ab?.endure && wasFull && !atk.ignoreEff && dmg >= dc.hp) { dmg = Math.max(0, dc.hp - 10); endured = true; }
+      const resType = dc.res || dc.resist || dc.resistance;
+      const resistVal = (resType && resType === ac.type) ? (Number(dc.resVal || dc.resistVal) || 30) : 0;
+      let dmg = solveDamage({ base: atk.d, perE: atk.perE || 0, enCount: att.en.length, toolBonus: this.dmgBonus(att), auraBonus: this.elecBonus(s, att), prizeTaken: 6 - this.G[opp].prz.length, perPrize: atk.ps || 0, weak: wk, resist: resistVal });
+      const defMaxHp = this.mHp(def);
+      const wasFull = def.dmg === 0; let endured = false; if (dc.ab?.endure && wasFull && !atk.ignoreEff && dmg >= defMaxHp) { dmg = Math.max(0, defMaxHp - 10); endured = true; }
       def.dmg += dmg; if (s === 'p') this.G.dmg += dmg;
       [...dis].sort((a, b) => b - a).forEach(k => this.G[s].dis.push(att.en.splice(k, 1)[0]));
       if (atk.rec) att.dmg += atk.rec;
@@ -1068,7 +1071,7 @@ export const E = {
       this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】${dmg}${wk ? ' 弱點×2' : ''}${atk.ignoreEff ? '（無視效果）' : ''}`, s);
       if (endured) this.log(`🛡 「${dc.n}」發動【${dc.ab.n}】：滿血抵擋致命傷，保留 10 HP！`, opp);
       if (healed) this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】回復 ${healed} HP`, s);
-      Arena3D.setCam(al ? 'overview' : 'closeup', 1950);
+      Arena3D.setCam(al ? 'overview' : 'closeup', al ? 2750 : 1950);
       Arena3D.sfxAttackPre?.(ac.type);
       if (s === 'p' && this.G.mode === 'pvp') { this.G.atkEvt = { id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, by: this._pvpRole, ai, dmg, wk, type: ac.type, atkName: atk.n, cid: ac.id, spread: Boolean(al), rec: atk.rec || 0, healed, al: al || null }; this.syncPvpState(); }
       if (window.__A3D__?.active && window.__A3D__?.ready) await this.wait(240);
@@ -1078,7 +1081,20 @@ export const E = {
       if (endured) FX.pop(V.slotEl(opp + '-act'), '堅毅 10HP!', 'heal');
       if (atk.rec) FX.pop(V.slotEl(s + '-act'), `-${atk.rec}`, 'weak');
       if (healed) { Arena3D.sfx?.('heal'); FX.pop(V.slotEl(s + '-act'), `+${healed}`, 'heal'); }
-      if (al) al.forEach((v, i) => { if (v > 0) FX.pop(V.slotEl(`${opp}-ben-${i}`), `-${v}`); });
+      if (al && al.some(v => v > 0)) {
+        let _sd = 0;
+        al.forEach((v, i) => {
+          if (v > 0) {
+            const sk = `${opp}-ben-${i}`, _d = _sd; _sd += 95;
+            const _fire = () => {
+              if (window.__A3D__?.active && window.__A3D__?.ready && window.__A3D__.fxSpreadHit) window.__A3D__.fxSpreadHit(sk, v);
+              else FX.pop(V.slotEl(sk) || sk, `-${v}`);
+            };
+            if (_d === 0) _fire(); else (Arena3D._sched ? Arena3D._sched(_fire, _d) : setTimeout(_fire, _d));
+          }
+        });
+        await this.wait(Math.min(720, 420 + _sd));
+      }
       if (atk.coinDisAllE && att.en.length) {
         const flip = fairCoin();
         if (s === 'p' && this.G.mode === 'pvp') {
@@ -1354,7 +1370,8 @@ export const E = {
       let bi = -1, bs = -1;
       (ac.atks || []).forEach((k, i) => {
         if ((k.gx && a.gxUsed) || !this.canPay(a.act.en, k.c)) return;
-        let dmg = solveDamage({ base: k.d, perE: k.perE || 0, enCount: a.act.en.length, toolBonus: this.dmgBonus(a.act), auraBonus: this.elecBonus('a', a.act), prizeTaken: 6 - g.p.prz.length, perPrize: k.ps || 0, weak: dc.weak === ac.type });
+        const _resT = dc.res || dc.resist || dc.resistance; const _resV = (_resT && _resT === ac.type) ? (Number(dc.resVal || dc.resistVal) || 30) : 0;
+      let dmg = solveDamage({ base: k.d, perE: k.perE || 0, enCount: a.act.en.length, toolBonus: this.dmgBonus(a.act), auraBonus: this.elecBonus('a', a.act), prizeTaken: 6 - g.p.prz.length, perPrize: k.ps || 0, weak: dc.weak === ac.type, resist: _resV });
         const sc = lv === 'easy' ? 1 : (dmg >= rem ? 10000 + dmg : dmg + (k.spread || 0) - (k.disE || 0) * 15);
         if (sc > bs) { bs = sc; bi = i; }
       });

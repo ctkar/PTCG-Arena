@@ -1,8 +1,9 @@
-/* ptcg-v91 */
-const APP_VER = '91';
+/* ptcg-v92 */
+const APP_VER = '92';
 const VQ = '?v=' + APP_VER;
 const CACHE = 'ptcg-arena-v' + APP_VER;
 const ART_CACHE = 'ptcg-art-v1';
+const SFX_CACHE = 'ptcg-sfx-v1';
 const ART_MAX = 200;
 const ART_HOSTS = ['assets.tcgdex.net', 'raw.githubusercontent.com', 'images.pokemontcg.io'];
 const CORE = [
@@ -13,13 +14,14 @@ const CORE = [
   './js/arena3d.js' + VQ, './js/fsm.js' + VQ, './js/board-theme.js' + VQ, './js/effects.js' + VQ, './js/mobile-shell.js' + VQ, './js/view.js' + VQ, './data/shards.json' + VQ, './data/cards_G.json' + VQ
 ].map(p => p.replace(/\?v=\d+/g, '?v=' + APP_VER));
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== ART_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== ART_CACHE && k !== SFX_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   let u; try { u = new URL(e.request.url); } catch { return; }
   if (u.origin === location.origin && u.pathname.includes('/assets/sfx/') && u.pathname.endsWith('.mp3')) {
-    e.respondWith(caches.open(CACHE).then(c => c.match(e.request).then(m => m || fetch(e.request).then(r => {
-      if (r && r.ok) c.put(e.request, r.clone());
+    const sfxKey = u.origin + u.pathname;
+    e.respondWith(caches.open(SFX_CACHE).then(c => c.match(sfxKey).then(m => m || fetch(e.request).then(r => {
+      if (r && r.ok) c.put(sfxKey, r.clone());
       return r;
     }))));
     return;

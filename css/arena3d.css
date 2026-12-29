@@ -356,3 +356,50 @@ body:not(.ar3d-on) #a3d-coin-hud,
 @keyframes a3dCiShine{0%{transform:translateX(-120%)}100%{transform:translateX(140%)}}
 @keyframes a3dCiSpin{0%{transform:rotate(0deg) scale(1)}100%{transform:rotate(14deg) scale(1.08)}}
 @media (max-height:520px){#a3d-cutin .a3d-ci-card{width:min(30vh,175px)}#a3d-cutin .a3d-ci-bar{padding:6px 18px}}
+/* ptcg-v92-hand-polish */
+body.ar3d-on #v-battle #hand-dock{
+  overflow:visible!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+  clip-path:none!important;
+  bottom:max(4px,var(--safe-b,env(safe-area-inset-bottom,0px)))!important;
+  z-index:46;
+}
+body.ar3d-on #v-battle #p-hand{
+  overflow:visible!important;
+  overflow-x:visible!important;
+  overflow-y:visible!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+  clip-path:none!important;
+  padding:8px 16px 4px!important;
+  align-items:flex-end!important;
+}
+body.ar3d-on #v-battle #hand-dock #p-hand .hcard,
+body.ar3d-on #v-battle #hand-dock:not(:hover):not(:focus-within) #p-hand .hcard{
+  height:clamp(104px,16.2vh,138px)!important;
+  border-radius:10px!important;
+  transform:translateY(calc(var(--fy,0px) + 16px)) rotate(var(--fa,0deg));
+  transform-origin:50% 100%;
+  transition:transform .16s cubic-bezier(.22,1,.36,1),box-shadow .16s,border-color .14s;
+}
+body.ar3d-on #v-battle #hand-dock #p-hand .hcard:hover,
+body.ar3d-on #v-battle #hand-dock #p-hand .hcard:focus-visible{
+  transform:translateY(-44px) scale(1.22) rotate(0deg)!important;
+  z-index:120!important;
+  border-color:#fef08a!important;
+  box-shadow:0 22px 44px rgba(0,0,0,.85),0 0 24px rgba(250,204,21,.58)!important;
+}
+@media (max-height:520px){
+  body.ar3d-on #v-battle #hand-dock #p-hand .hcard,
+  body.ar3d-on #v-battle #hand-dock:not(:hover):not(:focus-within) #p-hand .hcard{
+    height:clamp(74px,23vh,98px)!important;
+    transform:translateY(calc(var(--fy,0px) + 10px)) rotate(var(--fa,0deg));
+  }
+  body.ar3d-on #v-battle #hand-dock #p-hand .hcard:hover{
+    transform:translateY(-30px) scale(1.18) rotate(0deg)!important;
+  }
+}
