@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=86';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=86';
-import { Arena3D } from './arena3d.js?v=86';
-import { FX } from './fx.js?v=86';
-import { Net } from './net.js?v=86';
-import { Bus } from './bus.js?v=86';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=86';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=86';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=87';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=87';
+import { Arena3D } from './arena3d.js?v=87';
+import { FX } from './fx.js?v=87';
+import { Net } from './net.js?v=87';
+import { Bus } from './bus.js?v=87';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=87';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=87';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -582,7 +582,7 @@ export const E = {
     this._dealtSeed = g.seed;
     g.p.hand.forEach(o => V._flying.add(o.u));
     this.log(`${S.d.user || '訓練家'} 選擇${goFirst ? '先攻' : '後攻'}`, 'p');
-    V.closeM(); V.render();
+    V.closeCoinHud?.(); V.closeM(); V.render();
     V.toast(`你選擇了${goFirst ? '先攻' : '後攻'}`);
     setTimeout(() => { V.flyNewHand(g.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(g.a.hand.length, 'a'); }, 180);
     this.syncPvpState();
@@ -828,7 +828,12 @@ export const E = {
       p.hand.splice(idx, 1);
       if (tk === 'p-act') p.act = this.mon(o, 0);
       else p.ben[+tk.split('-')[2]] = this.mon(o, 0);
-      V.render(); FX.slap(V.slotEl(tk));
+      if (Arena3D?.active && Arena3D?.ready && typeof Arena3D.fxPlaceCard === 'function') {
+        Arena3D.fxPlaceCard(tk, c, pt, { faceDown: false, side: 'p' });
+        V.render();
+      } else {
+        V.render(); FX.slap(V.slotEl(tk));
+      }
       this.syncPvpState();
       return;
     }
@@ -844,7 +849,12 @@ export const E = {
         p.ben[bi] = this.mon(o, g.t);
         this.bonus();
         this.log(`放置「${c.n}」至備戰 #${bi + 1}`, 'p');
-        V.render(); FX.slap(V.slotEl(tk));
+        if (Arena3D?.active && Arena3D?.ready && typeof Arena3D.fxPlaceCard === 'function') {
+          Arena3D.fxPlaceCard(tk, c, pt, { side: 'p' });
+          V.render();
+        } else {
+          V.render(); FX.slap(V.slotEl(tk));
+        }
       } else if (c.cat === 'energy') {
         const m = this.byKey(tk);
         p.hand.splice(idx, 1); g.q.en = 1;
@@ -1226,7 +1236,13 @@ export const E = {
       if (DB[a.hand[i].id]?.st === 0) {
         a.ben[sl] = this.mon(a.hand.splice(i, 1)[0], g.t);
         this.log(`[電腦] 從手牌放置「${DB[a.ben[sl].id].n}」至備戰區`, 'a');
-        V.render(); FX.slap(V.slotEl(`a-ben-${sl}`)); await this.wait(200);
+        if (Arena3D?.active && Arena3D?.ready && typeof Arena3D.fxPlaceCard === 'function') {
+          V.render();
+          await Arena3D.fxPlaceCard(`a-ben-${sl}`, DB[a.ben[sl].id], null, { side: 'a' });
+          await this.wait(120);
+        } else {
+          V.render(); FX.slap(V.slotEl(`a-ben-${sl}`)); await this.wait(200);
+        }
       }
     }
     /* 1.5 Stadium Coin Flip (AI visible to player) */

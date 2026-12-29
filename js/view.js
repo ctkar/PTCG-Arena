@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=86';
-import { Arena3D } from './arena3d.js?v=86';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=86';
-import { Clock, E, bindView } from './engine.js?v=86';
-import { Net } from './net.js?v=86';
-import { Bus } from './bus.js?v=86';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=86';
-import { initMobileShell } from './mobile-shell.js?v=86';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=87';
+import { Arena3D } from './arena3d.js?v=87';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=87';
+import { Clock, E, bindView } from './engine.js?v=87';
+import { Net } from './net.js?v=87';
+import { Bus } from './bus.js?v=87';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=87';
+import { initMobileShell } from './mobile-shell.js?v=87';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1218,6 +1218,7 @@ export const V = {
           if (Math.hypot(dx, dy) < 7) return;
           if (E.busy || !E.canPlay(idx)) return;
           drag = 1; this.closePop(); tgs = E.targets(idx);
+          window.__A3D__?.sfx?.('pickup');
           cardEl.style.visibility = 'hidden';
           gh = document.createElement('div'); gh.className = 'd-ghost'; gh.innerHTML = this.card(DB[cid]);
           document.body.appendChild(gh);
@@ -1234,6 +1235,7 @@ export const V = {
           const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-drop]');
           const okHit = hit && hit.dataset.ok === '1' ? hit : null;
           if (hv && hv !== okHit) hv.classList.remove('drop-hv');
+          if (okHit && okHit !== hv) window.__A3D__?.sfx?.('hoverSlot');
           if (okHit) okHit.classList.add('drop-hv');
           hv = okHit;
         }
@@ -1294,6 +1296,7 @@ export const V = {
         if (!drag) {
           if (Math.hypot(pt.x - sx, pt.y - sy) < 8) return;
           drag = 1; this.closePop();
+          window.__A3D__?.sfx?.('pickup');
           const sb = FX.localBox(slotEl.getBoundingClientRect());
           gw = Math.max(76, sb.width); ghH = Math.max(92, sb.height);
           gh = document.createElement('div');
@@ -1316,6 +1319,7 @@ export const V = {
         const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-drop]');
         const okHit = hit && hit.dataset.ok === '1' ? hit : null;
         if (hv && hv !== okHit) hv.classList.remove('drop-hv');
+        if (okHit && okHit !== hv) window.__A3D__?.sfx?.('hoverSlot');
         if (okHit) okHit.classList.add('drop-hv');
         hv = okHit;
       };
@@ -1463,10 +1467,43 @@ export const V = {
       this.render();
     });
   },
+  _use3dCoin() {
+    return Boolean(Arena3D?.active && Arena3D?.ready && typeof Arena3D.fxCoinToss === 'function');
+  },
+  _coinHud(title, resHtml) {
+    let el = document.getElementById('a3d-coin-hud');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'a3d-coin-hud';
+      document.body.appendChild(el);
+    }
+    el.innerHTML = `<div class="a3d-coin-title">${esc(title)}</div><div class="a3d-coin-res" id="c-res">${resHtml}</div>`;
+    el.classList.add('open');
+    return el;
+  },
+  closeCoinHud() {
+    const el = document.getElementById('a3d-coin-hud');
+    if (el) el.classList.remove('open');
+    Arena3D?.clearCoin?.(220);
+  },
   coinBox(title, resHtml, lk = 1) {
+    if (this._use3dCoin()) {
+      if ($('modal')?.dataset?.tag === 'pvp-coin') this.closeM();
+      this._coinHud(title, resHtml);
+      return;
+    }
     this.modal(`<div style="text-align:center"><strong>${esc(title)}</strong><div class="coin-st"><div class="coin-3d" id="c3d"><div class="cface">${I.cF()}</div><div class="cface cback-coin">${I.cB()}</div></div></div><div id="c-res" style="min-height:38px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-weight:800;color:var(--gold)">${resHtml}</div></div>`, lk, { tag: 'pvp-coin' });
   },
   spinCoin(title, heads, onLand, lk = 1) {
+    if (this._use3dCoin()) {
+      if ($('modal')?.dataset?.tag === 'pvp-coin') this.closeM();
+      this._coinHud(title, '<span class="a3d-coin-spin">擲幣中...</span>');
+      Arena3D.fxCoinToss(Boolean(heads)).then(() => {
+        const r = document.querySelector('#a3d-coin-hud #c-res');
+        if (r) onLand(r);
+      });
+      return;
+    }
     Bus.emit('fx:coin', { heads });
     this.coinBox(title, '擲幣中...', lk);
     const c = $('c3d');
@@ -1487,11 +1524,11 @@ export const V = {
         this.spinCoin('開局擲幣決定先後攻', heads, r => {
           if (pickHeads === heads) {
             r.innerHTML = `<span style="width:100%;font-size:12px">擲出${face}（你猜中）· 請選先後攻</span><button class="btn btn-p" id="cf-1">我方先攻</button><button class="btn" id="cf-2">我方後攻</button>`;
-            $('cf-1').onclick = () => { this.closeM(); res('p'); };
-            $('cf-2').onclick = () => { this.closeM(); res('a'); };
+            $('cf-1').onclick = () => { this.closeCoinHud(); this.closeM(); res('p'); };
+            $('cf-2').onclick = () => { this.closeCoinHud(); this.closeM(); res('a'); };
           } else {
             r.innerHTML = `<span style="color:var(--tx2)">擲出${face} · 電腦獲得先攻</span><button class="btn btn-p" id="cf-go">開始擺陣</button>`;
-            $('cf-go').onclick = () => { this.closeM(); res('a'); };
+            $('cf-go').onclick = () => { this.closeCoinHud(); this.closeM(); res('a'); };
           }
         });
       };
@@ -1505,7 +1542,7 @@ export const V = {
       const heads = typeof forcedHeads === 'boolean' ? forcedHeads : fairCoin();
       this.spinCoin(title, heads, r => {
         r.textContent = heads ? '正面 · 成功' : '反面 · 未命中';
-        setTimeout(() => { this.closeM(); res(heads); }, 520);
+        setTimeout(() => { this.closeCoinHud(); this.closeM(); res(heads); }, 480);
       });
     });
   },
@@ -1517,7 +1554,10 @@ export const V = {
     }
     this.spinCoin(title, heads, r => {
       r.textContent = heads ? '正面 · 成功' : '反面 · 未命中';
-      setTimeout(() => { if ($('modal')?.dataset.tag === 'pvp-coin') this.closeM(); }, 760);
+      setTimeout(() => {
+        if (this._use3dCoin()) this.closeCoinHud();
+        else if ($('modal')?.dataset.tag === 'pvp-coin') this.closeM();
+      }, 680);
     }, 0);
   }
 };

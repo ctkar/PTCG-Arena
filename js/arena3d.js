@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=86';
-import { isOppPhase } from './fsm.js?v=86';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=86';
+import { Bus } from './bus.js?v=87';
+import { isOppPhase } from './fsm.js?v=87';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=87';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -77,41 +77,183 @@ function drawEnergyOrb(ctx, type, cx, cy, r) {
 }
 
 const SFX = {
-  ctx: null, muted: (() => { try { return localStorage.getItem('ptcg_mute') === '1'; } catch { return false; } })(),
-  unlock() { try { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); } catch {} },
-  toggle() { this.muted = !this.muted; try { localStorage.setItem('ptcg_mute', this.muted ? '1' : '0'); } catch {} if (!this.muted) this.play('tap'); return this.muted; },
-  tone(f, d, type = 'triangle', g = 0.08, to = null, dl = 0) {
-    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+  ctx: null,
+  _noiseBuf: null,
+  _lastHoverAt: 0,
+  _lastPlayAt: 0,
+  _lastKey: '',
+  muted: (() => { try { return localStorage.getItem('ptcg_mute') === '1'; } catch { return false; } })(),
+  unlock() {
     try {
-      const t = this.ctx.currentTime + dl, o = this.ctx.createOscillator(), gn = this.ctx.createGain();
-      o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(Math.max(40, to), t + d);
-      gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(g, t + 0.012); gn.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(gn); gn.connect(this.ctx.destination); o.start(t); o.stop(t + d + 0.02);
+      if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     } catch {}
   },
-  noise(d, g = 0.06, hp = 900) {
+  toggle() {
+    this.muted = !this.muted;
+    try { localStorage.setItem('ptcg_mute', this.muted ? '1' : '0'); } catch {}
+    if (!this.muted) this.play('uiTap');
+    return this.muted;
+  },
+  _jitter(pct = 0.06) { return 1 + (Math.random() * 2 - 1) * pct; },
+  _getNoiseBuf(dur) {
+    if (!this.ctx) return null;
+    const sr = this.ctx.sampleRate, len = Math.max(128, Math.floor(sr * dur));
+    const buf = this.ctx.createBuffer(1, len, sr), ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    return buf;
+  },
+  // Filtered noise transient with fast 4-6ms attack and exponential decay
+  noise(d, g = 0.06, freq = 1800, fType = 'bandpass', Q = 1.4, dl = 0, atk = 0.005) {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
     try {
-      const sr = this.ctx.sampleRate, len = Math.floor(sr * d), buf = this.ctx.createBuffer(1, len, sr), ch = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.42));
-      const src = this.ctx.createBufferSource(); src.buffer = buf;
-      const fl = this.ctx.createBiquadFilter(); fl.type = 'highpass'; fl.frequency.value = hp;
-      const gn = this.ctx.createGain(); gn.gain.value = g;
-      src.connect(fl); fl.connect(gn); gn.connect(this.ctx.destination); src.start(this.ctx.currentTime);
+      const t = this.ctx.currentTime + dl;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this._getNoiseBuf(d + 0.02);
+      const fl = this.ctx.createBiquadFilter();
+      fl.type = fType;
+      fl.frequency.setValueAtTime(Math.max(80, freq), t);
+      if (fType === 'bandpass' || fType === 'peaking') fl.Q.setValueAtTime(Q, t);
+      const gn = this.ctx.createGain();
+      gn.gain.setValueAtTime(0.0001, t);
+      gn.gain.linearRampToValueAtTime(g, t + Math.min(atk, d * 0.35));
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      src.connect(fl); fl.connect(gn); gn.connect(this.ctx.destination);
+      src.start(t); src.stop(t + d + 0.03);
+    } catch {}
+  },
+  // Fixed-pitch acoustic harmonic body (downward drop only for physical thuds)
+  tone(f, d, type = 'sine', g = 0.06, dl = 0, atk = 0.006, dropTo = null) {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    try {
+      const t = this.ctx.currentTime + dl;
+      const o = this.ctx.createOscillator(), gn = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f, t);
+      if (dropTo && dropTo < f) o.frequency.exponentialRampToValueAtTime(Math.max(36, dropTo), t + d);
+      gn.gain.setValueAtTime(0.0001, t);
+      gn.gain.linearRampToValueAtTime(g, t + Math.min(atk, d * 0.35));
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(gn); gn.connect(this.ctx.destination);
+      o.start(t); o.stop(t + d + 0.025);
     } catch {}
   },
   play(k) {
-    if (this.muted) return; this.unlock();
-    if (k === 'tap')   { this.noise(0.03, 0.04, 2400); this.tone(520, 0.055, 'sine', 0.055, 740); }
-    if (k === 'draw')  { this.noise(0.11, 0.075, 1900); this.tone(320, 0.09, 'triangle', 0.045, 540); this.tone(680, 0.06, 'sine', 0.025, 920, 0.02); }
-    if (k === 'slap')  { this.noise(0.09, 0.14, 380); this.tone(160, 0.11, 'triangle', 0.13, 66); this.tone(88, 0.09, 'sine', 0.09, 48); }
-    if (k === 'slide') { this.noise(0.15, 0.06, 1400); this.tone(240, 0.13, 'sine', 0.045, 150); }
-    if (k === 'en')    { this.noise(0.05, 0.045, 2600); this.tone(520, 0.16, 'sine', 0.085, 880); this.tone(780, 0.22, 'triangle', 0.065, 1170, 0.06); }
-    if (k === 'evo')   [392, 523, 659, 784].forEach((n, i) => this.tone(n, 0.22, 'triangle', 0.075, null, i * 0.055));
-    if (k === 'hit')   { this.noise(0.18, 0.16, 180); this.tone(140, 0.22, 'sawtooth', 0.12, 42); this.tone(90, 0.18, 'sine', 0.10, 38); }
-    if (k === 'weak')  { this.noise(0.24, 0.19, 160); this.tone(220, 0.28, 'sawtooth', 0.14, 52); this.tone(660, 0.18, 'square', 0.055, 990, 0.04); }
-    if (k === 'turn')  { this.noise(0.08, 0.05, 2200); this.tone(392, 0.22, 'triangle', 0.08, 523); this.tone(587.33, 0.28, 'sine', 0.07, 784, 0.06); }
-    if (k === 'cast')  { this.noise(0.12, 0.06, 2400); this.tone(420, 0.16, 'triangle', 0.07, 840); this.tone(840, 0.18, 'sine', 0.045, 1260, 0.03); }
+    if (this.muted) return;
+    this.unlock();
+    const now = performance.now();
+    if (k === 'hoverSlot') {
+      if (now - this._lastHoverAt < 65) return;
+      this._lastHoverAt = now;
+    } else {
+      this._lastPlayAt = now;
+      this._lastKey = k;
+    }
+    const j = (p = 0.06) => this._jitter(p);
+    switch (k) {
+      case 'pickup':
+        this.noise(0.028, 0.055, 2600 * j(0.05), 'highpass', 1.0, 0, 0.004);
+        this.tone(190 * j(0.04), 0.026, 'sine', 0.042, 0, 0.004);
+        break;
+      case 'hoverSlot':
+        this.noise(0.018, 0.018, 3100 * j(0.06), 'bandpass', 2.2, 0, 0.003);
+        this.tone(740 * j(0.03), 0.022, 'sine', 0.016, 0, 0.003);
+        break;
+      case 'draw':
+      case 'deal':
+        this.noise(0.075, 0.075, 1750 * j(0.06), 'bandpass', 1.4, 0, 0.006);
+        this.noise(0.068, 0.032, 3200 * j(0.06), 'highpass', 0.9, 0.012, 0.005);
+        break;
+      case 'place':
+      case 'slap':
+        this.tone(145 * j(0.04), 0.085, 'sine', 0.14, 0, 0.004, 58);
+        this.noise(0.032, 0.09, 2100 * j(0.05), 'bandpass', 1.3, 0.002, 0.004);
+        this.noise(0.048, 0.04, 520, 'lowpass', 0.8, 0.004, 0.005);
+        break;
+      case 'flip':
+        this.noise(0.042, 0.065, 2850 * j(0.05), 'highpass', 1.0, 0, 0.004);
+        this.noise(0.085, 0.045, 1550 * j(0.06), 'bandpass', 1.5, 0.02, 0.008);
+        this.tone(132 * j(0.04), 0.05, 'sine', 0.055, 0.068, 0.005, 64);
+        break;
+      case 'slide':
+        this.noise(0.11, 0.055, 980 * j(0.06), 'bandpass', 1.2, 0, 0.008);
+        this.noise(0.09, 0.028, 2200 * j(0.05), 'highpass', 0.8, 0.015, 0.008);
+        break;
+      case 'tap':
+      case 'uiTap':
+      case 'uiConfirm':
+        // Clean Pocket-style fixed-pitch glassy chime (C6 + G6)
+        this.tone(1046.5, 0.14, 'sine', 0.048, 0, 0.006);
+        this.tone(1568.0, 0.135, 'triangle', 0.022, 0.004, 0.006);
+        break;
+      case 'uiCancel':
+        // Subtle lower wooden tap
+        this.tone(280 * j(0.03), 0.058, 'triangle', 0.052, 0, 0.004);
+        this.tone(420 * j(0.03), 0.04, 'sine', 0.024, 0, 0.004);
+        this.noise(0.018, 0.028, 1250, 'bandpass', 1.6, 0, 0.003);
+        break;
+      case 'coinLaunch':
+        // Crisp metallic thumb-flick "TING!" (inharmonic silver/gold partials)
+        this.noise(0.022, 0.055, 3900, 'highpass', 1.0, 0, 0.002);
+        this.tone(2780 * j(0.01), 0.42, 'sine', 0.062, 0.002, 0.002);
+        this.tone(4190 * j(0.01), 0.34, 'sine', 0.038, 0.002, 0.002);
+        this.tone(5950 * j(0.01), 0.24, 'sine', 0.02, 0.002, 0.002);
+        break;
+      case 'coinLand':
+        // Tactile double metallic clink-settle on tabletop (105ms apart) + mat thud
+        this.tone(160, 0.075, 'sine', 0.095, 0, 0.004, 62);
+        this.tone(2960, 0.16, 'sine', 0.048, 0.002, 0.002);
+        this.tone(4480, 0.11, 'sine', 0.024, 0.002, 0.002);
+        this.tone(152, 0.055, 'sine', 0.05, 0.105, 0.004, 66);
+        this.tone(3120, 0.11, 'sine', 0.028, 0.105, 0.002);
+        this.tone(4660, 0.08, 'sine', 0.014, 0.105, 0.002);
+        break;
+      case 'turn':
+        // Warm two-chord stadium sting: G4+D5 -> B4+G5
+        this.noise(0.09, 0.035, 1650, 'bandpass', 1.2, 0, 0.01);
+        this.tone(392.0, 0.24, 'triangle', 0.052, 0, 0.008);
+        this.tone(587.33, 0.26, 'sine', 0.046, 0.008, 0.008);
+        this.tone(493.88, 0.34, 'triangle', 0.05, 0.13, 0.008);
+        this.tone(783.99, 0.36, 'sine', 0.048, 0.138, 0.008);
+        break;
+      case 'turnOpp':
+        // Opponent two-chord sting: D4+A4 -> F4+C5
+        this.noise(0.09, 0.032, 1200, 'bandpass', 1.2, 0, 0.01);
+        this.tone(293.66, 0.24, 'triangle', 0.05, 0, 0.008);
+        this.tone(440.0, 0.26, 'sine', 0.042, 0.008, 0.008);
+        this.tone(349.23, 0.34, 'triangle', 0.048, 0.13, 0.008);
+        this.tone(523.25, 0.36, 'sine', 0.044, 0.138, 0.008);
+        break;
+      case 'en':
+        // Crisp fixed-pitch harmonic chime + soft tuck
+        this.noise(0.04, 0.038, 2200 * j(0.05), 'bandpass', 1.4, 0, 0.004);
+        this.tone(659.25, 0.18, 'sine', 0.05, 0, 0.005);
+        this.tone(987.77, 0.24, 'triangle', 0.032, 0.045, 0.005);
+        break;
+      case 'evo':
+        [392.0, 493.88, 587.33, 783.99].forEach((n, i) => this.tone(n, 0.26, 'triangle', 0.055, i * 0.055, 0.006));
+        break;
+      case 'hit':
+        this.noise(0.14, 0.14, 340, 'lowpass', 0.9, 0, 0.004);
+        this.noise(0.06, 0.09, 1800, 'bandpass', 1.2, 0, 0.004);
+        this.tone(140, 0.18, 'triangle', 0.12, 0, 0.004, 45);
+        this.tone(86, 0.15, 'sine', 0.1, 0, 0.004, 38);
+        break;
+      case 'weak':
+        this.noise(0.19, 0.17, 290, 'lowpass', 0.9, 0, 0.004);
+        this.noise(0.09, 0.11, 2200, 'bandpass', 1.4, 0, 0.004);
+        this.tone(175, 0.22, 'triangle', 0.13, 0, 0.004, 48);
+        this.tone(880, 0.18, 'sine', 0.045, 0.025, 0.004);
+        break;
+      case 'cast':
+        this.noise(0.1, 0.048, 2000 * j(0.05), 'bandpass', 1.3, 0, 0.006);
+        this.tone(523.25, 0.22, 'sine', 0.046, 0.01, 0.006);
+        this.tone(783.99, 0.26, 'triangle', 0.032, 0.04, 0.006);
+        break;
+      default:
+        this.tone(1046.5, 0.12, 'sine', 0.042, 0, 0.006);
+        break;
+    }
   }
 };
 
@@ -125,6 +267,10 @@ export const Arena3D = {
   _lastTurnFlag: null, _lastFrame: 0, _clock: 0, _raf: null, _shake: 0, _wipeProgress: 1, _wipeColor: '#38bdf8',
   _camCur: { pos:[...CAMS.battle.pos], tgt:[...CAMS.battle.tgt], fov:CAMS.battle.fov },
   _hoverKey: null, _hoverDropKey: null, _last3dTap: { k:'', at:0 }, _dragSlotObj: null, _dragTarget: null, _lastDropRelease: null, _dragCamSaved: null, _boardCamSaved: null, _staAnimLock: false, _gxMarkers: {},
+  _slotPlaceLock: {}, _coinState: { grp: null, shadow: null, spinning: false, holding: false, token: 0 }, _shadowTex: null,
+
+  sfx(k) { SFX.play(k); },
+  unlockSfx() { SFX.unlock(); },
 
   async mount(root, V, E, DB, S) {
     this.V = V; this.E = E; this.DB = DB; this.S = S; window.__A3D__ = this; this.active = true;
@@ -189,7 +335,270 @@ export const Arena3D = {
     this._spawnParticles(p.x, Math.max(0.35, p.y + 0.25), p.z, col, Math.min(n, 20), 3.8);
   },
   beam(x1, y1, x2, y2, col = '#38bdf8', n = 14) { this.burst(x2, y2, col, n); },
-  fxCoin() { this.wake?.(1200);},
+  fxCoin(heads = true) { return this.fxCoinToss(Boolean(heads)); },
+
+  _getContactShadowTex() {
+    if (this._shadowTex) return this._shadowTex;
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+    g.addColorStop(0, 'rgba(2,6,23,0.62)');
+    g.addColorStop(0.55, 'rgba(2,6,23,0.28)');
+    g.addColorStop(1, 'rgba(2,6,23,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+    const tex = new this.THREE.CanvasTexture(c);
+    tex.generateMipmaps = false; tex.minFilter = this.THREE.LinearFilter;
+    this._shadowTex = tex;
+    return tex;
+  },
+
+  _makeCoinFaceTex(isHeads) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d'), cx = 256, cy = 256, r = 248;
+    if (isHeads) {
+      // Gold embossed Pokéball crest
+      const bg = ctx.createRadialGradient(180, 150, 24, cx, cy, r);
+      bg.addColorStop(0, '#fef9c3');
+      bg.addColorStop(0.32, '#facc15');
+      bg.addColorStop(0.76, '#ca8a04');
+      bg.addColorStop(1, '#713f12');
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      // Outer milled ring
+      ctx.lineWidth = 18; ctx.strokeStyle = '#fef08a'; ctx.beginPath(); ctx.arc(cx, cy, 224, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 6; ctx.strokeStyle = '#854d0e'; ctx.beginPath(); ctx.arc(cx, cy, 206, 0, Math.PI * 2); ctx.stroke();
+      // Radial sheen ticks
+      ctx.save(); ctx.translate(cx, cy);
+      for (let i = 0; i < 36; i++) {
+        ctx.rotate(Math.PI * 2 / 36);
+        ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.22)' : 'rgba(113,63,18,0.25)';
+        ctx.fillRect(-3, -214, 6, 16);
+      }
+      // Subtle sunburst rays
+      for (let i = 0; i < 12; i++) {
+        ctx.rotate(Math.PI * 2 / 12);
+        ctx.fillStyle = 'rgba(254,249,195,0.16)';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-18, -196); ctx.lineTo(18, -196); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      // Crisp Pokéball emblem
+      const pr = 128;
+      ctx.save(); ctx.translate(cx, cy);
+      ctx.beginPath(); ctx.arc(0, 0, pr, 0, Math.PI * 2); ctx.fillStyle = '#fef3c7'; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, pr, Math.PI, 0); ctx.closePath();
+      const topG = ctx.createLinearGradient(0, -pr, 0, 0);
+      topG.addColorStop(0, '#ef4444'); topG.addColorStop(1, '#991b1b');
+      ctx.fillStyle = topG; ctx.fill();
+      ctx.lineWidth = 22; ctx.strokeStyle = '#451a03'; ctx.beginPath(); ctx.arc(0, 0, pr, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#451a03'; ctx.fillRect(-pr, -13, pr * 2, 26);
+      ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2); ctx.fillStyle = '#451a03'; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fillStyle = '#fef9c3'; ctx.fill();
+      ctx.lineWidth = 4; ctx.strokeStyle = '#ca8a04'; ctx.stroke();
+      ctx.restore();
+    } else {
+      // Dark-platinum / silver embossed emblem (clean Pokéball silhouette + 8-point star)
+      const bg = ctx.createRadialGradient(184, 156, 20, cx, cy, r);
+      bg.addColorStop(0, '#e2e8f0');
+      bg.addColorStop(0.28, '#94a3b8');
+      bg.addColorStop(0.72, '#334155');
+      bg.addColorStop(1, '#0f172a');
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 18; ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(cx, cy, 224, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 6; ctx.strokeStyle = '#0f172a'; ctx.beginPath(); ctx.arc(cx, cy, 206, 0, Math.PI * 2); ctx.stroke();
+      // Milled notches
+      ctx.save(); ctx.translate(cx, cy);
+      for (let i = 0; i < 36; i++) {
+        ctx.rotate(Math.PI * 2 / 36);
+        ctx.fillStyle = i % 2 ? 'rgba(241,245,249,0.28)' : 'rgba(15,23,42,0.45)';
+        ctx.fillRect(-3, -214, 6, 16);
+      }
+      // Subtle geometric ring + 8-point platinum star
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(226,232,240,0.45)';
+      ctx.beginPath(); ctx.arc(0, 0, 156, 0, Math.PI * 2); ctx.stroke();
+      const drawStar = (pts, outer, inner, fill) => {
+        ctx.beginPath();
+        for (let i = 0; i < pts * 2; i++) {
+          const a = (i * Math.PI) / pts - Math.PI / 2, rad = i % 2 ? inner : outer;
+          if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+      };
+      drawStar(8, 146, 56, 'rgba(203,213,225,0.22)');
+      // Clean embossed Pokéball silhouette inside
+      ctx.lineWidth = 14; ctx.strokeStyle = '#e2e8f0';
+      ctx.beginPath(); ctx.arc(0, 0, 96, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-96, 0); ctx.lineTo(-28, 0); ctx.moveTo(28, 0); ctx.lineTo(96, 0); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fillStyle = '#0f172a'; ctx.fill(); ctx.stroke();
+      drawStar(4, 18, 6, '#e2e8f0');
+      ctx.restore();
+    }
+    return this._makeCrispTex(c);
+  },
+
+  _makeCoinRimTex() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 64;
+    const ctx = c.getContext('2d');
+    for (let x = 0; x < 512; x += 4) {
+      ctx.fillStyle = (x / 4) % 2 === 0 ? '#fef08a' : '#a16207';
+      ctx.fillRect(x, 0, 4, 64);
+    }
+    const tex = new this.THREE.CanvasTexture(c);
+    tex.colorSpace = this.THREE.SRGBColorSpace;
+    tex.wrapS = this.THREE.RepeatWrapping; tex.wrapT = this.THREE.ClampToEdgeWrapping;
+    tex.generateMipmaps = false; tex.minFilter = this.THREE.LinearFilter;
+    return tex;
+  },
+
+  _ensureCoinMesh() {
+    const THREE = this.THREE;
+    if (this._coinState.grp) return this._coinState;
+    const rimTex = this._makeCoinRimTex();
+    const headsTex = this._makeCoinFaceTex(true);
+    const tailsTex = this._makeCoinFaceTex(false);
+    const sideRimMat = new THREE.MeshStandardMaterial({
+      color: '#facc15', map: rimTex, bumpMap: rimTex, bumpScale: 0.04,
+      metalness: 0.85, roughness: 0.22
+    });
+    const headsFaceMat = new THREE.MeshStandardMaterial({
+      map: headsTex, metalness: 0.68, roughness: 0.22
+    });
+    const tailsFaceMat = new THREE.MeshStandardMaterial({
+      map: tailsTex, metalness: 0.78, roughness: 0.26
+    });
+    [sideRimMat, headsFaceMat, tailsFaceMat].forEach(m => { m.transparent = true; m.opacity = 1; });
+    const geo = new THREE.CylinderGeometry(0.68, 0.68, 0.095, 48);
+    const mesh = new THREE.Mesh(geo, [sideRimMat, headsFaceMat, tailsFaceMat]);
+    const grp = new THREE.Group(); grp.add(mesh); grp.visible = false;
+    this.overlayScene.add(grp);
+
+    const shGeo = new THREE.PlaneGeometry(1.72, 1.72);
+    const shMat = new THREE.MeshBasicMaterial({ map: this._getContactShadowTex(), transparent: true, opacity: 0.55, depthWrite: false });
+    const shadow = new THREE.Mesh(shGeo, shMat);
+    shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, MAT_Y + 0.014, 0.35); shadow.visible = false;
+    this.scene.add(shadow);
+
+    this._coinState = { grp, mesh, shadow, spinning: false, holding: false, token: 0 };
+    return this._coinState;
+  },
+
+  clearCoin(fadeMs = 200) {
+    const cs = this._coinState;
+    if (!cs?.grp) return;
+    cs.token++;
+    cs.spinning = false;
+    cs.holding = false;
+    const grp = cs.grp, mesh = cs.mesh, sh = cs.shadow;
+    if (!grp.visible) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const tok = cs.token;
+    this.wake(fadeMs + 120);
+    this._anims.push({
+      t: 0, dur: Math.max(0.08, fadeMs / 1000),
+      update: u => {
+        if (cs.token !== tok) return;
+        const a = 1 - u;
+        mats.forEach(m => { m.opacity = a; });
+        grp.scale.setScalar(1 - u * 0.16);
+        if (sh) sh.material.opacity = 0.5 * a;
+      },
+      done: () => {
+        if (cs.token !== tok) return;
+        grp.visible = false;
+        if (sh) sh.visible = false;
+        grp.scale.setScalar(1);
+        mats.forEach(m => { m.opacity = 1; });
+      }
+    });
+  },
+
+  fxCoinToss(heads = true) {
+    if (!this.ready || !this.active) return Promise.resolve(heads);
+    const cs = this._ensureCoinMesh();
+    const tok = ++cs.token;
+    cs.spinning = true; cs.holding = false;
+    const { grp, mesh, shadow } = cs;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    mats.forEach(m => { m.opacity = 1; });
+    grp.visible = true; grp.scale.setScalar(1);
+    if (shadow) shadow.visible = true;
+
+    const startY = 0.2, startZ = 3.15;
+    const apexY = 3.35, landY = MAT_Y + 0.06, landZ = 0.35;
+    const targetRotX = heads ? Math.PI * 12 : Math.PI * 13; // exact 6.0 (heads) or 6.5 (tails) turns
+    const totalDur = 1.43; // 0.42 launch + 0.32 fall + 0.24 bounce/settle + 0.45 hold
+    let landed = false;
+
+    this.wake(2400);
+    SFX.play('coinLaunch');
+    return new Promise(res => {
+      this._anims.push({
+        t: 0, dur: totalDur,
+        update: u => {
+          if (cs.token !== tok) return;
+          const t = u * totalDur;
+          let y = landY, z = landZ, rotX = targetRotX, rotZ = 0;
+
+          if (t < 0.42) {
+            // Phase 1: Launch (0 - 0.42s)
+            const p = t / 0.42;
+            const ep = 1 - Math.pow(1 - p, 2.1);
+            y = startY + (apexY - startY) * ep;
+            z = startZ + (0.62 - startZ) * ep;
+            rotX = targetRotX * (p * 0.62);
+            rotZ = Math.sin(p * Math.PI * 3) * 0.14;
+          } else if (t < 0.74) {
+            // Phase 2: Apex & Gravity Fall (0.42 - 0.74s)
+            const p = (t - 0.42) / 0.32;
+            y = apexY + (landY - apexY) * (p * p);
+            z = 0.62 + (landZ - 0.62) * p;
+            rotX = targetRotX * (0.62 + p * 0.38);
+            rotZ = Math.sin((1 - p) * Math.PI * 2) * 0.12 * (1 - p);
+          } else if (t < 0.98) {
+            // Phase 3: Micro-Bounce & Settle (0.74 - 0.98s)
+            if (!landed) {
+              landed = true;
+              SFX.play('coinLand');
+              this._spawnRing(0, MAT_Y + 0.08, landZ, '#fde047', 2.8);
+              this._spawnParticles(0, MAT_Y + 0.14, landZ, heads ? '#facc15' : '#cbd5e1', 16, 3.2);
+            }
+            const p = (t - 0.74) / 0.24;
+            if (p < 0.56) {
+              const bp = p / 0.56;
+              y = landY + Math.sin(bp * Math.PI) * 0.34;
+              rotX = targetRotX + Math.sin(bp * Math.PI) * 0.16;
+              rotZ = Math.sin(bp * Math.PI) * 0.08;
+            } else {
+              const bp = (p - 0.56) / 0.44;
+              y = landY + Math.sin(bp * Math.PI) * 0.1;
+              rotX = targetRotX + Math.sin(bp * Math.PI) * 0.06;
+              rotZ = Math.sin(bp * Math.PI) * -0.04;
+            }
+          } else {
+            // Hold readable face clearly (0.45s)
+            y = landY; z = landZ; rotX = targetRotX; rotZ = 0;
+          }
+
+          grp.position.set(0, y, z);
+          grp.rotation.set(rotX, 0, rotZ);
+
+          if (shadow) {
+            const hNorm = Math.max(0, Math.min(1, (y - landY) / (apexY - landY)));
+            shadow.position.set(0, MAT_Y + 0.014, z);
+            const sc = 0.95 - hNorm * 0.45;
+            shadow.scale.setScalar(sc);
+            shadow.material.opacity = 0.58 - hNorm * 0.38;
+          }
+        },
+        done: () => {
+          if (cs.token !== tok) { res(heads); return; }
+          cs.spinning = false; cs.holding = true;
+          grp.position.set(0, landY, landZ);
+          grp.rotation.set(targetRotX, 0, 0);
+          res(heads);
+        }
+      });
+    });
+  },
 
   _clearGrp(grp) {
     while (grp.children.length) {
@@ -218,17 +627,35 @@ export const Arena3D = {
       root.append(hud);
       hud.querySelectorAll('[data-a3d-cam]').forEach(b => b.onclick = () => this.setCamera(b.dataset.a3dCam));
       document.getElementById('a3d-sfx').onclick = e => { e.currentTarget.textContent = SFX.toggle() ? '靜音' : '音效'; };
-      document.getElementById('a3d-drawer-btn').onclick = () => { document.body.classList.toggle('ar3d-drawer-open'); SFX.play('tap'); };
+      document.getElementById('a3d-drawer-btn').onclick = () => { const open = document.body.classList.toggle('ar3d-drawer-open'); SFX.play(open ? 'uiTap' : 'uiCancel'); };
       document.getElementById('a3d-dis-btn')?.addEventListener?.('click', () => document.querySelector('[data-a="disView"][data-v="p"]')?.click());
-      document.getElementById('a3d-primary-btn').onclick = () => { const g = this.E?.G; if (!g) return; SFX.unlock(); if (g.ph === 'setup') this.E.confirmSetup(); else if (g.ph === 'main' && !g.pendingPromote) document.getElementById('btn-end')?.click(); };
+      document.getElementById('a3d-primary-btn').onclick = () => { const g = this.E?.G; if (!g) return; SFX.unlock(); SFX.play('uiConfirm'); if (g.ph === 'setup') this.E.confirmSetup(); else if (g.ph === 'main' && !g.pendingPromote) document.getElementById('btn-end')?.click(); };
     });
+    if (!document.body.dataset.a3dSfxDeleg) {
+      document.body.dataset.a3dSfxDeleg = '1';
+      document.addEventListener('click', e => {
+        const el = e.target?.closest?.('button, [data-a], [data-a3d-cam], .a3d-btn, .a3d-end-btn, .btn, .m-close, .close');
+        if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true' || el.classList.contains('disabled')) return;
+        if (el.id === 'a3d-sfx') return;
+        if (performance.now() - SFX._lastPlayAt < 55) return;
+        const a = el.dataset?.a || '';
+        const isCancel = el.classList.contains('btn-err') || el.classList.contains('btn-cancel') || ['closePop', 'bsCancel', 'cancelSwap', 'toLobby', 'closeM'].includes(a) || el.matches('.m-close, .close');
+        SFX.play(isCancel ? 'uiCancel' : (el.classList.contains('btn-p') || el.classList.contains('a3d-end-btn') || a === 'atk' || a === 'confirm') ? 'uiConfirm' : 'uiTap');
+      }, true);
+    }
     const hand = document.getElementById('p-hand');
     if (hand && !hand.dataset.a3dFx) {
       hand.dataset.a3dFx = '1';
       hand.addEventListener('pointermove', e => { const hc = e.target.closest('.hcard'); if (!hc) return; const r = hc.getBoundingClientRect(); if (r.width) { hc.style.setProperty('--mx', Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100)) + '%'); hc.style.setProperty('--my', Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100)) + '%'); } });
-      hand.addEventListener('pointerover', e => { const hc = e.target.closest('.hcard'); if (hc && innerHeight > 520 && innerWidth >= 900) this.showLens(hc.dataset.cid); });
+      hand.addEventListener('pointerover', e => {
+        const hc = e.target.closest('.hcard');
+        if (hc) {
+          if (hc.classList.contains('can') || this.E?.canPlay?.(+hc.dataset.hi)) SFX.play('hoverSlot');
+          if (innerHeight > 520 && innerWidth >= 900) this.showLens(hc.dataset.cid);
+        }
+      });
       hand.addEventListener('pointerout', e => { if (!e.relatedTarget?.closest?.('.hcard')) this.hideLens(); });
-      hand.addEventListener('pointerdown', () => { SFX.unlock(); this.hideLens(); });
+      hand.addEventListener('pointerdown', e => { SFX.unlock(); if (e.target.closest('.hcard')) SFX.play('pickup'); this.hideLens(); });
     }
   },
   showLens(cid) { const ln = document.getElementById('a3d-lens'); if (ln && cid && this.V && this.DB?.[cid]) { ln.innerHTML = this.V.cardDetail(cid, 0, ''); ln.classList.add('open'); } },
@@ -862,7 +1289,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     const st = g.ph === 'setup' ? 'setup' : ((isOpp || isOppPromo) && !isMyPromo ? 'opp' : 'mine');
     if (this._lastTurnFlag !== st) {
       const instant = this._lastTurnFlag === null;
-      if (!instant) { SFX.play('turn'); try { const b = document.createElement('div'); b.className = 'v85-turn-ban ' + (st === 'opp' ? 'opp' : 'mine'); b.textContent = st === 'opp' ? '對手回合' : '我方回合'; document.body.appendChild(b); setTimeout(() => b.remove(), 650); } catch {} /* v86-turn-ban */ }
+      if (!instant) { SFX.play(st === 'opp' ? 'turnOpp' : 'turn'); try { const b = document.createElement('div'); b.className = 'v85-turn-ban ' + (st === 'opp' ? 'opp' : 'mine'); b.textContent = st === 'opp' ? '對手回合' : '我方回合'; document.body.appendChild(b); setTimeout(() => b.remove(), 650); } catch {} /* v86-turn-ban */ }
       this._applyMood(st, instant);
       this._lastTurnFlag = st;
     }
@@ -942,26 +1369,55 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     else if (!bsOpp && this._boardCamSaved) { const pv = this._boardCamSaved; this._boardCamSaved = null; if (!this._camTimer && this.camKey === 'overview' && pv !== 'overview') this.setCamera(pv); }
   },
 
-  _flipRevealSlot(so) {
+  _flipRevealSlot(so, staggerMs = 0) {
     if (!so?.topGrp || so.flipping) return;
     so.flipping = true;
     const baseY = so.topGrp.position.y;
-    SFX.play('slap');
-    this._anims.push({
-      t: 0, dur: 0.46,
-      update: u => {
-        const e = 1 - Math.pow(1 - u, 2.2);
-        so.topGrp.position.y = baseY + Math.sin(u * Math.PI) * 0.92;
-        so.topGrp.rotation.z = Math.PI * (1 - e);
-      },
-      done: () => {
-        so.topGrp.position.y = baseY;
-        so.topGrp.rotation.z = 0;
-        so.flipping = false;
-        if (so.hudSprite) so.hudSprite.visible = true;
-        this._spawnRing(so.pos.x, MAT_Y + 0.08, so.pos.z, '#fde047', 1.8);
-      }
-    });
+    const startFlip = () => {
+      if (!so?.topGrp) { if (so) so.flipping = false; return; }
+      this.wake(620);
+      let flippedSfx = false, landedSfx = false;
+      this._anims.push({
+        t: 0, dur: 0.36, // 0.11s lift + 0.16s 180° flip + 0.09s slap
+        update: u => {
+          const t = u * 0.36;
+          if (t < 0.11) {
+            const p = t / 0.11;
+            const ep = 1 - Math.pow(1 - p, 2);
+            so.topGrp.position.y = baseY + 0.55 * ep;
+            so.topGrp.rotation.z = Math.PI;
+          } else if (t < 0.27) {
+            if (!flippedSfx) { flippedSfx = true; SFX.play('flip'); }
+            const p = (t - 0.11) / 0.16;
+            const ep = 1 - Math.pow(1 - p, 2.1);
+            so.topGrp.position.y = baseY + 0.55 + Math.sin(p * Math.PI) * 0.16;
+            so.topGrp.rotation.z = Math.PI * (1 - ep);
+          } else {
+            const p = (t - 0.27) / 0.09;
+            so.topGrp.position.y = baseY + 0.55 * (1 - p * p);
+            so.topGrp.rotation.z = 0;
+            if (!landedSfx && p > 0.8) { landedSfx = true; SFX.play('place'); }
+          }
+        },
+        done: () => {
+          if (so.topGrp) {
+            so.topGrp.position.y = baseY;
+            so.topGrp.rotation.z = 0;
+            so.topGrp.scale.setScalar(1.035);
+            this._anims.push({
+              t: 0, dur: 0.07,
+              update: u => { if (so.topGrp) so.topGrp.scale.setScalar(1.035 - 0.035 * u); },
+              done: () => { if (so.topGrp) so.topGrp.scale.setScalar(1); }
+            });
+          }
+          so.flipping = false;
+          if (so.hudSprite) so.hudSprite.visible = true;
+          this._spawnRing(so.pos.x, MAT_Y + 0.08, so.pos.z, '#fde047', 1.8);
+        }
+      });
+    };
+    if (staggerMs > 0) setTimeout(startFlip, staggerMs);
+    else startFlip();
   },
   _syncSlot(so, m, g, V, E, DB) {
     const THREE = this.THREE;
@@ -969,6 +1425,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       if (so.uid) { this._clearGrp(so.unitGrp); so.uid = so.cid = null; so.topGrp = so.enGrp = so.hudSprite = so.condGrp = so.spreadSprite = so.spreadSubSprite = null; so.enSig = so.toolId = ''; so.cond = null; }
       return;
     }
+    so.unitGrp.visible = !this._slotPlaceLock[so.key];
     const c = DB[m.id];
     if (so.uid !== m.u || so.cid !== m.id) {
       this._clearGrp(so.unitGrp); so.uid = m.u; so.cid = m.id;
@@ -1041,7 +1498,8 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     } else if (so.faceDown) {
       so.faceDown = false;
       if (so.hudSprite) so.hudSprite.visible = false;
-      this._flipRevealSlot(so);
+      const _stIdx = Math.max(0, Object.keys(SLOT_POS).indexOf(so.key));
+      this._flipRevealSlot(so, _stIdx * 60);
     } else if (!so.flipping) {
       if (so.topGrp) so.topGrp.rotation.z = 0;
       if (so.hudSprite) so.hudSprite.visible = true;
@@ -1084,7 +1542,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
           dragging = true;
           this._dragSlotObj = this._slotObjs[downSlot];
           this.setDropTargets(inSet ? ['p-act','p-ben-0','p-ben-1','p-ben-2','p-ben-3','p-ben-4'].filter(k => k !== downSlot) : ['p-act']);
-          SFX.play('tap');
+          SFX.play('pickup');
         }
         if (dragging && this._dragSlotObj) {
           this._setNdc(ev.clientX, ev.clientY);
@@ -1092,7 +1550,9 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
           if (this._raycaster.ray.intersectPlane(this._dragPlane, this._dragHit)) {
             this._dragTarget = { x: this._dragHit.x, y: MAT_Y + 1.15, z: this._dragHit.z };
           }
-          this._hoverDropKey = this.hitDrop(ev.clientX, ev.clientY, [...this._dropTgs]);
+          const _nh = this.hitDrop(ev.clientX, ev.clientY, [...this._dropTgs]);
+          if (_nh && _nh !== this._hoverDropKey) SFX.play('hoverSlot');
+          this._hoverDropKey = _nh;
           return;
         }
       }
@@ -1195,7 +1655,10 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     if (tgs.includes('CAST') && this._raycaster.intersectObject(this._matMesh, false).length) return 'CAST';
     return null;
   },
-  drawDragArc(sx, sy, tx, ty, hitKey) { this._hoverDropKey = hitKey || null; },
+  drawDragArc(sx, sy, tx, ty, hitKey) {
+    if (hitKey && hitKey !== this._hoverDropKey) SFX.play('hoverSlot');
+    this._hoverDropKey = hitKey || null;
+  },
   clearDragArc() { this._hoverDropKey = null; if (this._matCastGlow) this._matCastGlow.visible = false; this.wake?.(260); },
 
   /* ---------- Full 3D Choreography: Swap, Energy Rear-Tuck, Dissolve Cast, Deal Prizes, Center Reveal ---------- */
@@ -1387,7 +1850,86 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     });
   },
 
-  /* Orthonormal Front-Center Reveal (Deck Draw / Prize Take -> Hold Side-by-Side -> Swoop to Hand) */
+  /* Unified Screen-to-3D Card Placement (Zero Ghosting, Banking Tilt, Contact Shadow, Touchdown Settle) */
+  fxPlaceCard(slotKey, cardData, fromScreenPt = null, opts = {}) {
+    const so = this._slotObjs[slotKey];
+    if (!this.ready || !this.active || !so || !cardData) return Promise.resolve();
+    const THREE = this.THREE;
+    this._slotPlaceLock[slotKey] = true;
+    so.unitGrp.visible = false;
+
+    const targetX = so.pos.x, targetY = MAT_Y + 0.03 + (opts.yOffset || 0), targetZ = so.pos.z;
+    const startP = new THREE.Vector3();
+    if (fromScreenPt && Number.isFinite(fromScreenPt.x) && Number.isFinite(fromScreenPt.y)) {
+      this._setNdc(fromScreenPt.x, fromScreenPt.y);
+      this._raycaster.setFromCamera(this._ndc, this.camera);
+      const hitP = new THREE.Vector3();
+      if (this._raycaster.ray.intersectPlane(this._dragPlane, hitP)) startP.copy(hitP);
+      else startP.set(0, MAT_Y + 1.15, opts.side === 'a' ? -4.85 : 4.4);
+    } else if (opts.side === 'a') {
+      startP.set(0, MAT_Y + 1.35, -4.85);
+    } else {
+      startP.set(0, MAT_Y + 1.15, 4.4);
+    }
+
+    const slab = this._makeCardSlab(cardData, so.w, so.h);
+    slab.position.copy(startP);
+    if (opts.faceDown) slab.rotation.z = Math.PI;
+    this.scene.add(slab);
+
+    const shGeo = new THREE.PlaneGeometry(so.w * 1.18, so.h * 1.12);
+    const shMat = new THREE.MeshBasicMaterial({ map: this._getContactShadowTex(), transparent: true, opacity: 0.25, depthWrite: false });
+    const shadow = new THREE.Mesh(shGeo, shMat);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.set(startP.x, MAT_Y + 0.014, startP.z);
+    this.scene.add(shadow);
+
+    const dur = Math.max(0.14, (opts.dur || 230) / 1000);
+    const dx = targetX - startP.x, dz = targetZ - startP.z;
+    const maxH = Math.max(0.2, startP.y - targetY);
+    this.wake(Math.round(dur * 1000) + 260);
+
+    return new Promise(res => {
+      this._anims.push({
+        t: 0, dur,
+        update: u => {
+          const e = 1 - Math.pow(1 - u, 3); // cubic-out
+          const x = startP.x + dx * e;
+          const z = startP.z + dz * e;
+          const y = startP.y + (targetY - startP.y) * Math.pow(u, 1.55);
+          slab.position.set(x, y, z);
+          const bank = Math.sin(u * Math.PI);
+          slab.rotation.z = (opts.faceDown ? Math.PI : 0) + Math.max(-0.22, Math.min(0.22, -dx * 0.045)) * bank;
+          slab.rotation.x = Math.max(-0.2, Math.min(0.2, dz * 0.045)) * bank;
+
+          const hNorm = Math.max(0, Math.min(1, (y - targetY) / maxH));
+          shadow.position.set(x, MAT_Y + 0.014, z);
+          shadow.scale.setScalar(1.22 - (1 - hNorm) * 0.26);
+          shadow.material.opacity = 0.2 + (1 - hNorm) * 0.36;
+        },
+        done: () => {
+          this.scene.remove(slab);
+          this.scene.remove(shadow);
+          shGeo.dispose(); shMat.dispose();
+          delete this._slotPlaceLock[slotKey];
+          so.unitGrp.visible = true;
+          so.unitGrp.position.set(targetX, MAT_Y + 0.03, targetZ);
+          so.unitGrp.rotation.set(0, 0, 0);
+          so.unitGrp.scale.setScalar(1.035);
+          SFX.play('place');
+          this._spawnRing(targetX, MAT_Y + 0.08, targetZ, opts.side === 'a' ? '#fb7185' : '#fde047', 1.9);
+          this._anims.push({
+            t: 0, dur: 0.07,
+            update: u => { so.unitGrp.scale.setScalar(1.035 - 0.035 * u); },
+            done: () => { so.unitGrp.scale.setScalar(1); }
+          });
+          res();
+        }
+      });
+    });
+  },
+
+  /* Orthonormal Front-Center Reveal (Deck Draw / Prize Take -> Hold Side-by-Side -> Curved Swoop to Hand) */
   fxRevealToHand(cardObjs = [], fromType = 'deck', prizeIdxs = [], onCardLand = null) {
     /* v51-reveal-top */
     // v47: elevate reveal group above all 3D HP bars & badges
@@ -1405,13 +1947,27 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     const stepX = 0.92 * cardSc * 1.14;
     const basis = new THREE.Matrix4().makeBasis(right, fwd.clone().negate(), up.clone().negate());
     const faceQuat = new THREE.Quaternion().setFromRotationMatrix(basis);
+
+    // Project actual bottom hand-dock screen coordinates into overlay 3D space
     const handTgt = camP.clone().addScaledVector(fwd, dist * 0.88).addScaledVector(up, -2.55);
+    try {
+      const dockEl = document.getElementById('p-hand') || document.getElementById('hand-dock');
+      if (dockEl) {
+        const r = dockEl.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          this._setNdc(r.left + r.width / 2, r.top + r.height * 0.65);
+          this._raycaster.setFromCamera(this._ndc, this.camera);
+          handTgt.copy(camP).addScaledVector(this._raycaster.ray.direction.clone().normalize(), dist * 0.9);
+        }
+      }
+    } catch {}
 
     cardObjs.slice(0, n).forEach((o, i) => {
       const srcP = fromType === 'prize'
         ? (this._prizeMeshFor('p', prizeIdxs[i])?.position || new THREE.Vector3(-5.65, 0.2, 2.48))
         : new THREE.Vector3(DECK_POS.p.x, MAT_Y + 0.42, DECK_POS.p.z);
       const revPos = center.clone().addScaledVector(right, (i - (n - 1) / 2) * stepX);
+      const ctrlPos = revPos.clone().lerp(handTgt, 0.42).addScaledVector(up, 0.65).addScaledVector(right, (i - (n - 1) / 2) * 0.18);
       setTimeout(() => {
         SFX.play(fromType === 'prize' ? 'en' : 'draw');
         if (fromType === 'prize') this._spawnParticles(srcP.x, 0.3, srcP.z, '#fde047', 12, 3.2);
@@ -1419,27 +1975,36 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
         slab.position.copy(srcP);
         const startQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0));
         this.overlayScene.add(slab);
+        const swoopQ = faceQuat.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.28, 0, (i - (n - 1) / 2) * -0.06)));
         this._anims.push({
-          t: 0, dur: n > 3 ? 1.48 : 1.30,
+          t: 0, dur: n > 3 ? 1.38 : 1.22,
           update: u => {
-            if (u < 0.24) {
-              const e = 1 - Math.pow(1 - u / 0.24, 2.4);
+            if (u < 0.22) {
+              const e = 1 - Math.pow(1 - u / 0.22, 2.4);
               slab.position.lerpVectors(srcP, revPos, e);
               slab.quaternion.slerpQuaternions(startQ, faceQuat, e);
-            } else if (u < 0.80) {
+            } else if (u < 0.70) {
               slab.position.copy(revPos); slab.quaternion.copy(faceQuat);
-              const bu = Math.min(1, (u - 0.24) / 0.26);
-              const sc = bu < 0.45 ? 1.38 + (1.44 - 1.38) * (bu / 0.45) : 1.44 - (1.44 - 1.0) * Math.min(1, (bu - 0.45) / 0.55);
+              const bu = Math.min(1, (u - 0.22) / 0.24);
+              const sc = bu < 0.45 ? 1.32 + (1.38 - 1.32) * (bu / 0.45) : 1.38 - (1.38 - 1.0) * Math.min(1, (bu - 0.45) / 0.55);
               slab.scale.setScalar(sc);
             } else {
-              const e = (u - 0.78) / 0.22;
-              slab.position.lerpVectors(revPos, handTgt, e * e);
-              slab.scale.setScalar(1 - e * 0.35);
+              // Curved quadratic bezier swoop into actual bottom hand-dock projection (70% phase overlap)
+              const t = Math.min(1, (u - 0.70) / 0.30);
+              const et = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+              const inv = 1 - et;
+              slab.position.set(
+                inv * inv * revPos.x + 2 * inv * et * ctrlPos.x + et * et * handTgt.x,
+                inv * inv * revPos.y + 2 * inv * et * ctrlPos.y + et * et * handTgt.y,
+                inv * inv * revPos.z + 2 * inv * et * ctrlPos.z + et * et * handTgt.z
+              );
+              slab.quaternion.slerpQuaternions(faceQuat, swoopQ, et);
+              slab.scale.setScalar(1 - et * 0.28);
             }
           },
           done: () => { this.overlayScene.remove(slab); onCardLand?.(o.u); }
         });
-      }, i * 80);
+      }, i * 55);
     });
     if (cardObjs.length > n) cardObjs.slice(n).forEach(o => onCardLand?.(o.u));
   },
