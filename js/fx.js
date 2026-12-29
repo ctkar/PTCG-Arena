@@ -1,10 +1,10 @@
-import { $, esc, ORB_COL, stCls } from './data.js?v=69';
-import { Arena3D } from './arena3d.js?v=69';
+import { $, esc, ORB_COL, stCls } from './data.js?v=70';
+import { Arena3D } from './arena3d.js?v=70';
 
 let _artFn = () => '';
 export const bindArtRenderer = fn => { _artFn = fn; };
-export const isRot = () => innerWidth < innerHeight && innerWidth <= 950;
-export const toRotPt = (x, y) => isRot() ? { x: y, y: innerWidth - x } : { x, y };
+export const isRot = () => false;
+export const toRotPt = (x, y) => ({ x, y });
 const rotDelta = (dx, dy) => isRot() ? { x: dy, y: -dx } : { x: dx, y: dy };
 
 export const FX = {

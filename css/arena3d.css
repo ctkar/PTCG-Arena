@@ -79,18 +79,7 @@ body.ar3d-on .d-ghost{border-color:#fde047;box-shadow:0 20px 44px rgba(0,0,0,.85
   .a3d-pill,.a3d-btn.ico{min-height:24px;padding:2px 7px;font-size:9.5px}
   .a3d-btn{min-height:21px;padding:2px 6px;font-size:9.5px}
 }
-@media(max-width:950px) and (orientation:portrait){
-  body.ar3d-on #ar-3d-host,
-  body.ar3d-on #a3d-hud,
-  body.ar3d-on #v-battle .arena-grid,
-  body.ar3d-on #v-battle .playmat,
-  body.ar3d-on #v-battle #hand-dock,
-  body.ar3d-on #v-battle #act-dock,
-  body.ar3d-on .a3d-primary-wrap,
-  body.ar3d-on #v-battle .right-rail,
-  body.ar3d-on #a3d-lens,
-  body.ar3d-on #a3d-drawer-mask{position:absolute}
-}
+
 body.ar3d-on #v-battle #p-hand .hcard.is-flying{display:none!important}
 
 

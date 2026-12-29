@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts } from './data.js?v=69';
-import { Arena3D } from './arena3d.js?v=69';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=69';
-import { Clock, E, bindView } from './engine.js?v=69';
-import { Net } from './net.js?v=69';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts } from './data.js?v=70';
+import { Arena3D } from './arena3d.js?v=70';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=70';
+import { Clock, E, bindView } from './engine.js?v=70';
+import { Net } from './net.js?v=70';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1355,58 +1355,67 @@ export const V = {
   },
   deckPick({ title, deck, filterFn, maxPick = 1, minPick = 1, cancel = 0, tag = 'sta' }) {
     return new Promise(res => {
-      const map = new Map();
+      const map = new Map(), picked = new Map();
       deck.forEach(o => {
-        const ok = Boolean(filterFn(o));
-        if (!map.has(o.id)) map.set(o.id, { id: o.id, o, ok, uids: [] });
-        map.get(o.id).uids.push(o.u);
+        const g = map.get(o.id) || { id: o.id, ok: Boolean(filterFn(o)), uids: [] };
+        g.uids.push(o.u); map.set(o.id, g);
       });
-      const groups = [...map.values()].sort((a, b) => Number(b.ok) - Number(a.ok));
-      const picked = new Map(), tot = () => [...picked.values()].reduce((s, a) => s + a.length, 0);
+      const groups = [...map.values()].sort((a, b) => b.ok - a.ok);
+      const tot = () => [...picked.values()].reduce((s, a) => s + a.length, 0);
       const done = out => { this.closeM(); res(out); };
-      const draw = () => {
+      const cards = groups.map(g => {
+        const n = g.uids.length, gh = Math.min(n - 1, 3);
+        const ghosts = Array.from({ length: gh }, (_, k) => `<div class="dk-ghost" style="left:${(k + 1) * 8}px;z-index:${5 - k}"></div>`).join('');
+        return `<div class="dk-grp ${g.ok ? '' : 'dk-dis'}" style="--st:${gh}"><div class="dk-stk">${ghosts}<button type="button" class="m-card-btn dk-top" ${g.ok ? `data-dpid="${esc(g.id)}"` : 'disabled'}>${this.card(DB[g.id])}<span class="dk-qty mono">×${n}</span><span class="dk-sel-tag mono" hidden></span></button></div></div>`;
+      }).join('');
+      const foot = `${cancel ? '<button class="btn" id="dp-can">取消</button>' : ''}${minPick === 0 ? '<button class="btn" id="dp-skip">不選擇</button>' : ''}<button class="btn btn-p" id="dp-ok" ${minPick === 0 ? '' : 'disabled'}>確認 0/${maxPick}</button>`;
+      this.sheet(title, `0/${maxPick}`, `<div class="dk-row-grid">${cards}</div>`, foot, tag);
+      const box = $('mbox'), btns = [...box.querySelectorAll('[data-dpid]')], bg = box.querySelector('.m-drag .badge'), ok = $('dp-ok');
+      const sync = () => {
         const cnt = tot();
-        const cards = groups.map(g => {
-          const n = g.uids.length, pCnt = (picked.get(g.id) || []).length, gh = Math.min(n - 1, 3);
-          const ghosts = Array.from({ length: gh }, (_, k) => `<div class="dk-ghost" style="left:${(k + 1) * 8}px;z-index:${5 - k}"></div>`).join('');
-          return `<div class="dk-grp ${g.ok ? '' : 'dk-dis'}" style="--st:${gh}"><div class="dk-stk">${ghosts}<button type="button" class="m-card-btn dk-top ${pCnt ? 'sel' : ''}" ${g.ok ? `data-dpid="${esc(g.id)}"` : 'disabled'}>${this.card(DB[g.id])}<span class="dk-qty mono">×${n}</span>${pCnt ? `<span class="dk-sel-tag mono">已選 ${pCnt}</span>` : ''}</button></div></div>`;
-        }).join('');
-        const foot = `${cancel ? '<button class="btn" id="dp-can">取消</button>' : ''}${minPick === 0 ? '<button class="btn" id="dp-skip">不選擇</button>' : ''}<button class="btn btn-p" id="dp-ok" ${cnt >= minPick && cnt <= maxPick ? '' : 'disabled'}>確認 ${cnt}/${maxPick}</button>`;
-        this.sheet(title, `${cnt}/${maxPick}`, `<div class="dk-row-grid">${cards}</div>`, foot, tag);
-        $('mbox').querySelectorAll('[data-dpid]').forEach(b => b.onclick = () => {
-          const grp = map.get(b.dataset.dpid); if (!grp?.ok) return;
-          if (maxPick === 1 && minPick === 1) return done([grp.uids[0]]);
-          const cur = picked.get(grp.id) || [];
-          if (cur.length < grp.uids.length && tot() < maxPick) picked.set(grp.id, [...cur, grp.uids[cur.length]]);
-          else picked.delete(grp.id);
-          draw();
+        btns.forEach(b => {
+          const c = (picked.get(b.dataset.dpid) || []).length, tg = b.querySelector('.dk-sel-tag');
+          b.classList.toggle('sel', c > 0);
+          if (tg) { tg.hidden = !c; if (c) tg.textContent = '已選 ' + c; }
         });
-        if ($('dp-can')) $('dp-can').onclick = () => done(null);
-        if ($('dp-skip')) $('dp-skip').onclick = () => done([]);
-        if ($('dp-ok')) $('dp-ok').onclick = () => done([...picked.values()].flat());
+        if (bg) bg.textContent = `${cnt}/${maxPick}`;
+        if (ok) { ok.disabled = !(cnt >= minPick && cnt <= maxPick); ok.textContent = `確認 ${cnt}/${maxPick}`; }
       };
-      draw();
+      box.querySelector('.dk-row-grid').onclick = e => {
+        const b = e.target.closest('[data-dpid]'); if (!b) return;
+        const grp = map.get(b.dataset.dpid); if (!grp?.ok) return;
+        if (maxPick === 1 && minPick === 1) return done([grp.uids[0]]);
+        const cur = picked.get(grp.id) || [];
+        if (maxPick === 1) { picked.clear(); if (!cur.length) picked.set(grp.id, [grp.uids[0]]); }
+        else if (cur.length < grp.uids.length && tot() < maxPick) picked.set(grp.id, [...cur, grp.uids[cur.length]]);
+        else picked.delete(grp.id);
+        sync();
+      };
+      if ($('dp-can')) $('dp-can').onclick = () => done(null);
+      if ($('dp-skip')) $('dp-skip').onclick = () => done([]);
+      if (ok) ok.onclick = () => done([...picked.values()].flat());
     });
   },
   pick({ title, items, need = 1, cancel = 0, sec = 0, tag = 'pick' }) {
     return new Promise(res => {
       const sel = new Set(); let left = sec;
       const done = out => { clearInterval(Clock.a); Clock.a = null; this.closeM(); res(out); };
-      const draw = () => {
-        const cards = items.map((it, i) => `<button type="button" class="m-card-btn ${sel.has(i) ? 'sel' : ''}" data-pi="${i}">${this.card(DB[it.o.id], it.sub || '', true)}</button>`).join('');
-        const foot = `${cancel ? '<button class="btn" id="pk-can">取消</button>' : ''}${need > 1 ? `<button class="btn btn-p" id="pk-ok" ${sel.size === need ? '' : 'disabled'}>確認 ${sel.size}/${need}</button>` : ''}`;
-        this.sheet(title, left ? `${left}秒` : `${sel.size}/${need}`, `<div class="m-cards">${cards}</div>`, foot, tag);
-        $('mbox').querySelectorAll('[data-pi]').forEach(b => b.onclick = () => {
-          const i = +b.dataset.pi;
-          if (need === 1) return done([items[i].val]);
-          sel.has(i) ? sel.delete(i) : sel.size < need && sel.add(i);
-          draw();
-        });
-        if ($('pk-can')) $('pk-can').onclick = () => done(null);
-        if ($('pk-ok')) $('pk-ok').onclick = () => done([...sel].map(i => items[i].val));
+      const cards = items.map((it, i) => `<button type="button" class="m-card-btn" data-pi="${i}">${this.card(DB[it.o.id], it.sub || '', true)}</button>`).join('');
+      const foot = `${cancel ? '<button class="btn" id="pk-can">取消</button>' : ''}${need > 1 ? `<button class="btn btn-p" id="pk-ok" disabled>確認 0/${need}</button>` : ''}`;
+      this.sheet(title, left ? `${left}秒` : `0/${need}`, `<div class="m-cards">${cards}</div>`, foot, tag);
+      const box = $('mbox'), bg = box.querySelector('.m-drag .badge'), ok = $('pk-ok');
+      box.querySelector('.m-cards').onclick = e => {
+        const b = e.target.closest('[data-pi]'); if (!b) return;
+        const i = +b.dataset.pi;
+        if (need === 1) return done([items[i].val]);
+        if (sel.has(i)) sel.delete(i); else if (sel.size < need) sel.add(i); else return;
+        b.classList.toggle('sel', sel.has(i));
+        if (bg && !sec) bg.textContent = `${sel.size}/${need}`;
+        if (ok) { ok.disabled = sel.size !== need; ok.textContent = `確認 ${sel.size}/${need}`; }
       };
-      draw();
-      if (sec > 0) Clock.aux(() => { left--; const b = $('mbox')?.querySelector('.m-drag .badge'); if (b) b.textContent = left + '秒'; if (left <= 0) done(items.slice(0, need).map(x => x.val)); });
+      if ($('pk-can')) $('pk-can').onclick = () => done(null);
+      if (ok) ok.onclick = () => done([...sel].map(i => items[i].val));
+      if (sec > 0) Clock.aux(() => { left--; if (bg) bg.textContent = left + '秒'; if (left <= 0) done(items.slice(0, need).map(x => x.val)); });
     });
   },
   ePick(mon, need, title) {
@@ -1414,14 +1423,19 @@ export const V = {
       const sel = new Set(), types = new Set(mon.en.map(e => DB[e.id]?.type || 'colorless'));
       if (types.size <= 1 || mon.en.length === need) for (let i = 0; i < Math.min(need, mon.en.length); i++) sel.add(i);
       const done = out => { this.closeM(); res(out); };
-      const draw = () => {
-        const btns = mon.en.map((e, i) => { const c = DB[e.id], on = sel.has(i); return `<button class="btn" data-ei="${i}" style="padding:7px 11px;border-color:${on ? '#f43f5e' : 'var(--bds)'};box-shadow:${on ? '0 0 0 2px #f43f5e' : 'none'}">${orb(c.type, 20)}<span>${esc(c.n)}</span></button>`; }).join('');
-        this.sheet(title, `${sel.size}/${need}`, `<div class="row" style="flex-wrap:wrap;justify-content:center;gap:8px;padding:6px 0">${btns}</div><div class="g2"><button class="btn" id="ep-c">取消</button><button class="btn btn-p" id="ep-ok" ${sel.size === need ? '' : 'disabled'}>確認棄置</button></div>`, '', 'ep');
-        $('mbox').querySelectorAll('[data-ei]').forEach(b => b.onclick = () => { const i = +b.dataset.ei; sel.has(i) ? sel.delete(i) : sel.size < need && sel.add(i); draw(); });
-        $('ep-c').onclick = () => done(null);
-        $('ep-ok').onclick = () => done([...sel]);
+      const btns = mon.en.map((e, i) => `<button type="button" class="btn ep-btn ${sel.has(i) ? 'sel' : ''}" data-ei="${i}">${orb(DB[e.id].type, 20)}<span>${esc(DB[e.id].n)}</span></button>`).join('');
+      this.sheet(title, `${sel.size}/${need}`, `<div class="row" id="ep-g" style="flex-wrap:wrap;justify-content:center;gap:8px;padding:6px 0">${btns}</div><div class="g2"><button class="btn" id="ep-c">取消</button><button class="btn btn-p" id="ep-ok" ${sel.size === need ? '' : 'disabled'}>確認棄置</button></div>`, '', 'ep');
+      const box = $('mbox'), bg = box.querySelector('.m-drag .badge'), ok = $('ep-ok');
+      $('ep-g').onclick = e => {
+        const b = e.target.closest('[data-ei]'); if (!b) return;
+        const i = +b.dataset.ei;
+        if (sel.has(i)) sel.delete(i); else if (sel.size < need) sel.add(i); else return;
+        b.classList.toggle('sel', sel.has(i));
+        if (bg) bg.textContent = `${sel.size}/${need}`;
+        if (ok) ok.disabled = sel.size !== need;
       };
-      draw();
+      $('ep-c').onclick = () => done(null);
+      ok.onclick = () => done([...sel]);
     });
   },
   boardPick({ title, keys = [], cancel = 1 }) {
@@ -1511,475 +1525,162 @@ if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () =
 else V.init();
 
 
-/* ptcg-mobile-runtime-v1 */
+/* ptcg-mobile-runtime-v3 (unified IDB 250 LRU + RAM blob + Dynamic DPR + native lock + hand peek) */
 (() => {
-  if (window.__ptcgMobRT) return;
-  window.__ptcgMobRT = 1;
-
-  // 1. 3-tier image retry -> high.webp -> fallback DOM/SVG (zero broken icon)
-  window.__ptcgImgErr = img => {
-    if (!img) return;
-    const step = Number(img.dataset.rstep || 0);
-    const cur = img.currentSrc || img.src;
-    if (step === 0 && cur && !cur.startsWith('data:')) {
-      img.dataset.rstep = '1';
-      setTimeout(() => { img.src = cur; }, 650);
-      return;
-    }
-    const hi = img.dataset.hi;
-    if (step === 1 && hi && hi !== cur) {
-      img.dataset.rstep = '2';
-      img.src = hi;
-      return;
-    }
-    const nxt = img.nextElementSibling;
-    if (nxt && nxt.classList?.contains('card-fb')) {
-      img.style.display = 'none';
-      nxt.style.display = 'flex';
-      return;
-    }
-    if (img.dataset.fb && !img.src.startsWith('data:')) {
-      img.dataset.rstep = '3';
-      img.src = img.dataset.fb;
-    }
-  };
-
-  // 2. Match deck preloader (deduped across both players, 4 concurrent, 4.5s max, zero hard-pack)
-  const seen = new Set();
-  let pill = null, pillTm = null;
-  const showPill = (txt, fadeMs = 0) => {
-    if (!pill) { pill = document.createElement('div'); pill.className = 'ptcg-preload-pill'; document.body.appendChild(pill); }
-    pill.textContent = txt; pill.style.opacity = '1';
-    clearTimeout(pillTm);
-    if (fadeMs) pillTm = setTimeout(() => { if (pill) pill.style.opacity = '0'; }, fadeMs);
-  };
-  window.__ptcgPreloadReset = () => { seen.clear(); if (pill) pill.style.opacity = '0'; };
-  window.__ptcgPreloadMatch = (g, db) => {
-    if (!g || !db) return;
-    const fresh = [];
-    for (const side of ['p', 'a']) {
-      const sd = g[side]; if (!sd) continue;
-      const pool = [...(sd.dk || []), ...(sd.hand || []), ...(sd.pz || []), ...(sd.ben || []), ...(sd.dis || [])];
-      if (sd.act) pool.push(sd.act);
-      for (const o of pool) {
-        const id = o?.id; if (!id || seen.has(id) || !db[id]) continue;
-        seen.add(id); fresh.push(db[id]);
-      }
-    }
-    if (!fresh.length) return;
-    const loud = fresh.length >= 6;
-    if (loud) showPill('載入卡圖 0/' + fresh.length);
-    preloadDeckArts(fresh, (d, t) => { if (loud) showPill('載入卡圖 ' + d + '/' + t); }, 4500)
-      .then(res => { if (loud) showPill('卡圖就緒 ' + res.ok + '/' + res.total, 900); });
-  };
-
-  // 3. Zero-visual-loss Dynamic DPR (2x crisp idle <-> 1.25x moving) + visibilitychange freeze + WebGL context guard
-  const dprIdle = Math.min(window.devicePixelRatio || 1, 2);
-  const dprMove = Math.min(window.devicePixelRatio || 1, 1.25);
-  let curDpr = dprIdle, settleTm = null, boundCanvas = null;
-  const applyDpr = target => {
-    const ren = window.__A3D__?.renderer;
-    if (!ren || Math.abs(curDpr - target) < 0.01) return;
-    curDpr = target;
-    try { ren.setPixelRatio(target); window.__A3D__?.wake?.(160); } catch (_) {}
-  };
-  const onActiveMotion = e => {
-    if (document.hidden || !window.__A3D__?.active) return;
-    const isHeavy = e?.type === 'touchmove' || e?.type === 'wheel' || (e?.type === 'pointermove' && (e.buttons > 0 || document.body.classList.contains('ptcg-dragging')));
-    if (!isHeavy) { window.__A3D__?.wake?.(260); return; }
-    if (!boundCanvas) {
-      const cv = document.querySelector('#ar-3d-host canvas');
-      if (cv) {
-        boundCanvas = cv;
-        cv.addEventListener('webglcontextlost', e => e.preventDefault(), { passive: false });
-        cv.addEventListener('webglcontextrestored', () => window.__A3D__?.wake?.(600));
-      }
-    }
-    applyDpr(dprMove);
-    clearTimeout(settleTm);
-    settleTm = setTimeout(() => {
-      applyDpr(dprIdle);
-      window.__A3D__?.wake?.(80);
-    }, 260);
-  };
-  ['pointerdown', 'pointermove', 'touchmove', 'wheel'].forEach(ev =>
-    document.addEventListener(ev, onActiveMotion, { passive: true })
-  );
-  document.addEventListener('visibilitychange', () => {
-    clearTimeout(settleTm);
-    if (document.hidden) {
-      if (window.__A3D__?._idleTm) { clearTimeout(window.__A3D__._idleTm); window.__A3D__._idleTm = 0; }
-      if (window.__A3D__?._raf) { cancelAnimationFrame(window.__A3D__._raf); window.__A3D__._raf = null; }
-    } else if (window.__A3D__?.active) {
-      applyDpr(dprIdle);
-      window.__A3D__?.wake?.(500);
-    }
-  });
-
-  // 4. Native App Lock (double-tap/pinch/long-press/contextmenu guard; preserves double-click abilities)
-  const isForm = t => Boolean(t?.closest?.('input,textarea,select'));
-  ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev =>
-    document.addEventListener(ev, e => e.preventDefault(), { passive: false })
-  );
-  document.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });
-  ['contextmenu', 'selectstart', 'dragstart'].forEach(ev =>
-    document.addEventListener(ev, e => { if (!isForm(e.target)) e.preventDefault(); })
-  );
-
-  // 5. Hand dock half-collapse toggle & swipe up/down
-  let hSy = 0;
-  document.addEventListener('pointerdown', e => {
-    const hd = document.getElementById('hand-dock');
-    if (!hd || !document.body.classList.contains('ar3d-on')) return;
-    if (e.target.closest('#hand-dock')) {
-      hSy = e.clientY;
-      const hc = e.target.closest('.hcard');
-      if (hc) { hc.classList.add('hand-touch'); setTimeout(() => hc.classList.remove('hand-touch'), 1600); }
-      if (!hd.classList.contains('hand-open')) {
-        hd.classList.add('hand-open');
-        hd.dataset.justOpen = String(Date.now());
-      }
-    } else if (!e.target.closest('#pop,.modal-card,.ptcg-sel-ov')) {
-      hd.classList.remove('hand-open');
-    }
-  }, true);
-  document.addEventListener('pointerup', e => {
-    const hd = document.getElementById('hand-dock');
-    if (!hd || !hSy) return;
-    const dy = e.clientY - hSy; hSy = 0;
-    if (Math.abs(dy) > 36) hd.classList.toggle('hand-open', dy < 0);
-  }, true);
-  document.addEventListener('click', e => {
-    const hd = document.getElementById('hand-dock');
-    if (!hd || !e.target.closest('#hand-dock')) return;
-    const jo = Number(hd.dataset.justOpen || 0);
-    if (jo && Date.now() - jo < 320 && Math.min(innerWidth, innerHeight) <= 520) {
-      hd.dataset.justOpen = '0';
-      e.preventDefault(); e.stopPropagation();
-    }
-  }, true);
-
-  // 6. Portrait-rotated custom HTML <select> replacement (only when CSS rotates iOS portrait)
-  const portMq = window.matchMedia?.('(max-width: 950px) and (orientation: portrait)');
-  document.addEventListener('pointerdown', e => {
-    if (!portMq?.matches) return;
-    const sel = e.target.closest('select');
-    if (!sel || sel.disabled) return;
-    e.preventDefault(); e.stopPropagation();
-    document.querySelector('.ptcg-sel-ov')?.remove();
-    const ov = document.createElement('div'); ov.className = 'ptcg-sel-ov';
-    const box = document.createElement('div'); box.className = 'ptcg-sel-box';
-    [...sel.options].forEach(op => {
-      const btn = document.createElement('button'); btn.type = 'button';
-      btn.className = 'ptcg-sel-opt' + (op.value === sel.value ? ' is-cur' : '');
-      btn.textContent = op.textContent; btn.disabled = op.disabled;
-      btn.onclick = () => {
-        sel.value = op.value;
-        sel.dispatchEvent(new Event('input', { bubbles: true }));
-        sel.dispatchEvent(new Event('change', { bubbles: true }));
-        ov.remove();
-      };
-      box.appendChild(btn);
-    });
-    ov.onclick = ev => { if (ev.target === ov) ov.remove(); };
-    ov.appendChild(box);
-    (sel.closest('.view.on, #ar-root') || document.body).appendChild(ov);
-  }, true);
-})();
-
-
-/* ptcg-mobile-runtime-v2 */
-(() => {
-  if (window.__ptcgMobRT2) return;
-  window.__ptcgMobRT2 = 1;
-
-  // Remove any stale pill created before runtime v2
-  document.querySelectorAll('.ptcg-preload-pill').forEach(el => el.remove());
-
-  const IDB_NAME = 'ptcg-art-idb';
-  const STORE = 'arts';
-  const IDB_MAX = 250;
+  if (window.__ptcgMobRT3) return;
+  window.__ptcgMobRT3 = 1;
   const blobMap = (window.__ptcgBlobMap = window.__ptcgBlobMap || new Map());
-  const inFlight = new Map();
-  const queued = new Set();
+  const inFlight = new Map(), queued = new Set();
+  const HOSTS = ['https://assets.tcgdex.net/', 'https://raw.githubusercontent.com/', 'https://images.pokemontcg.io/'];
+  const isRem = u => { const s = String(u || ''); return HOSTS.some(h => s.startsWith(h)) && !s.startsWith('blob:') && !s.startsWith('data:'); };
+  const toLow = u => { const s = String(u || ''); return s.startsWith(HOSTS[0]) && s.includes('/high.') ? s.replace('/high.', '/low.') : s; };
+  const toHi = u => { const s = String(u || ''); return s.startsWith(HOSTS[0]) && s.includes('/low.') ? s.replace('/low.', '/high.') : s; };
   let dbRef = null;
 
-  const isRemoteArt = u => {
-    const s = String(u || '');
-    return (s.startsWith('https://assets.tcgdex.net/') || s.startsWith('https://raw.githubusercontent.com/') || s.startsWith('https://images.pokemontcg.io/'))
-      && !s.startsWith('blob:') && !s.startsWith('data:');
-  };
-  const toLow = u => {
-    const s = String(u || '');
-    return s.startsWith('https://assets.tcgdex.net/') && s.includes('/high.')
-      ? s.replace('/high.', '/low.')
-      : s;
-  };
-  const toHigh = u => {
-    const s = String(u || '');
-    return s.startsWith('https://assets.tcgdex.net/') && s.includes('/low.')
-      ? s.replace('/low.', '/high.')
-      : s;
-  };
-
-  // 1. IndexedDB persistent cache (250 images LRU ~5-7MB) + warm all into RAM Map on startup
-  const idbReady = new Promise(resolve => {
+  const idbReady = new Promise(res => {
     try {
-      if (!window.indexedDB) return resolve(null);
-      const req = indexedDB.open(IDB_NAME, 1);
-      req.onupgradeneeded = () => {
-        const db = req.result;
-        if (!db.objectStoreNames.contains(STORE)) {
-          const st = db.createObjectStore(STORE, { keyPath: 'u' });
-          st.createIndex('ts', 'ts', { unique: false });
-        }
-      };
+      if (!window.indexedDB) return res(null);
+      const req = indexedDB.open('ptcg-art-idb', 1);
+      req.onupgradeneeded = () => { const d = req.result; if (!d.objectStoreNames.contains('arts')) d.createObjectStore('arts', { keyPath: 'u' }).createIndex('ts', 'ts'); };
       req.onsuccess = () => {
         dbRef = req.result;
-        try {
-          const tx = dbRef.transaction(STORE, 'readonly');
-          const all = tx.objectStore(STORE).getAll();
-          all.onsuccess = () => {
-            const rows = all.result || [];
-            for (const rec of rows) {
-              if (rec?.u && rec?.b && rec.b.size > 200 && !blobMap.has(rec.u)) {
-                try { blobMap.set(rec.u, URL.createObjectURL(rec.b)); } catch (_) {}
-              }
-            }
-            resolve(dbRef);
-          };
-          all.onerror = () => resolve(dbRef);
-        } catch (_) { resolve(dbRef); }
+        const all = dbRef.transaction('arts', 'readonly').objectStore('arts').getAll();
+        all.onsuccess = () => { (all.result || []).forEach(r => { if (r?.u && r?.b?.size > 200 && !blobMap.has(r.u)) try { blobMap.set(r.u, URL.createObjectURL(r.b)); } catch (_) {} }); res(dbRef); };
+        all.onerror = () => res(dbRef);
       };
-      req.onerror = () => resolve(null);
-    } catch (_) { resolve(null); }
+      req.onerror = () => res(null);
+    } catch (_) { res(null); }
   });
 
   const saveIdb = (u, b) => {
     if (!dbRef || !b || b.size <= 200) return;
     try {
-      const tx = dbRef.transaction(STORE, 'readwrite');
-      const st = tx.objectStore(STORE);
+      const st = dbRef.transaction('arts', 'readwrite').objectStore('arts');
       st.put({ u, b, ts: Date.now() });
-      const cntReq = st.count();
-      cntReq.onsuccess = () => {
-        const over = (cntReq.result || 0) - IDB_MAX;
-        if (over <= 0) return;
-        let del = 0;
-        const curReq = st.index('ts').openCursor();
-        curReq.onsuccess = () => {
-          const cur = curReq.result;
-          if (!cur || del >= over) return;
-          st.delete(cur.primaryKey);
-          del++;
-          cur.continue();
-        };
+      st.count().onsuccess = e => {
+        let over = (e.target.result || 0) - 250; if (over <= 0) return;
+        st.index('ts').openCursor().onsuccess = ev => { const c = ev.target.result; if (!c || over-- <= 0) return; st.delete(c.primaryKey); c.continue(); };
       };
     } catch (_) {}
   };
 
-  // 2. Patch live <img> elements with RAM blob URL (never leaves black or broken icon)
-  const patchImgs = (origUrl, blobUrl) => {
-    document.querySelectorAll('img').forEach(im => {
-      const dOrig = im.dataset?.orig;
-      const cur = im.getAttribute('src') || '';
-      if (dOrig === origUrl || cur === origUrl) {
-        if (cur !== blobUrl) {
-          im.removeAttribute('crossorigin');
-          im.style.display = '';
-          im.style.opacity = '1';
-          im.src = blobUrl;
-        }
-      }
-    });
-  };
-
-  // 3. Deduplicated CORS fetch -> IndexedDB -> RAM ObjectURL
-  window.__ptcgGetArtBlob = (rawUrl, tries = 2) => {
-    if (!isRemoteArt(rawUrl)) return Promise.resolve(null);
-    if (blobMap.has(rawUrl)) return Promise.resolve(blobMap.get(rawUrl));
-    if (inFlight.has(rawUrl)) return inFlight.get(rawUrl);
-
+  const applyBlob = (im, bl) => { im.removeAttribute('crossorigin'); im.style.display = ''; im.style.opacity = '1'; im.src = bl; };
+  window.__ptcgGetArtBlob = (u, tries = 2) => {
+    if (!isRem(u)) return Promise.resolve(null);
+    if (blobMap.has(u)) return Promise.resolve(blobMap.get(u));
+    if (inFlight.has(u)) return inFlight.get(u);
     const p = (async () => {
       await idbReady;
-      if (blobMap.has(rawUrl)) return blobMap.get(rawUrl);
+      if (blobMap.has(u)) return blobMap.get(u);
       for (let i = 0; i < tries; i++) {
-        let ac = null, tm = null;
+        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
         try {
-          ac = new AbortController();
-          tm = setTimeout(() => ac.abort(), 8000);
-          const r = await fetch(rawUrl, { mode: 'cors', credentials: 'omit', signal: ac.signal });
+          const r = await fetch(u, { mode: 'cors', credentials: 'omit', signal: ac.signal });
           clearTimeout(tm);
-          const ct = r.headers.get('content-type') || '';
-          if (r.ok && r.type !== 'opaque' && ct.startsWith('image/')) {
+          if (r.ok && r.type !== 'opaque' && (r.headers.get('content-type') || '').startsWith('image/')) {
             const b = await r.blob();
-            if (b && b.size > 200) {
+            if (b.size > 200) {
               const obj = URL.createObjectURL(b);
-              blobMap.set(rawUrl, obj);
-              saveIdb(rawUrl, b);
-              patchImgs(rawUrl, obj);
+              blobMap.set(u, obj); saveIdb(u, b);
+              document.querySelectorAll('img').forEach(im => { if ((im.dataset?.orig === u || im.getAttribute('src') === u) && im.getAttribute('src') !== obj) applyBlob(im, obj); });
               return obj;
             }
           }
         } catch (_) { clearTimeout(tm); }
-        if (i + 1 < tries) await new Promise(res => setTimeout(res, 600));
+        if (i + 1 < tries) await new Promise(r => setTimeout(r, 550));
       }
       return null;
-    })().finally(() => inFlight.delete(rawUrl));
-
-    inFlight.set(rawUrl, p);
-    return p;
+    })().finally(() => inFlight.delete(u));
+    inFlight.set(u, p); return p;
   };
 
-  // 4. Non-black 3-tier error recovery (exposes .card-fb cleanly underneath during retry)
-  window.__ptcgImgErr = img => {
-    if (!img) return;
-    const step = Number(img.dataset.rstep || 0);
-    const orig = img.dataset.orig || img.getAttribute('src') || '';
-    const hi = img.dataset.hi || toHigh(orig);
-    img.style.opacity = '0';
-
-    if (step === 0 && isRemoteArt(orig)) {
-      img.dataset.rstep = '1';
-      window.__ptcgGetArtBlob(orig, 2).then(bl => {
-        if (bl) { img.removeAttribute('crossorigin'); img.style.display = ''; img.style.opacity = '1'; img.src = bl; }
-        else { window.__ptcgImgErr(img); }
-      });
-      return;
+  window.__ptcgImgErr = im => {
+    if (!im) return;
+    const step = Number(im.dataset.rstep || 0), orig = im.dataset.orig || im.getAttribute('src') || '', hi = im.dataset.hi || toHi(orig);
+    im.style.opacity = '0';
+    if (step < 2) {
+      im.dataset.rstep = String(step + 1);
+      const nxt = step === 0 ? orig : (hi !== orig ? hi : '');
+      if (isRem(nxt)) return window.__ptcgGetArtBlob(nxt, step === 0 ? 2 : 1).then(bl => bl ? applyBlob(im, bl) : window.__ptcgImgErr(im));
     }
-    if (step === 1 && hi && hi !== orig && isRemoteArt(hi)) {
-      img.dataset.rstep = '2';
-      window.__ptcgGetArtBlob(hi, 1).then(bl => {
-        if (bl) { img.removeAttribute('crossorigin'); img.style.display = ''; img.style.opacity = '1'; img.src = bl; }
-        else { window.__ptcgImgErr(img); }
-      });
-      return;
-    }
-    img.style.display = 'none';
+    im.style.display = 'none';
   };
 
-  // 5. Bulletproof preloader pill (runId + 8s auto-close cap, background keeps caching all 27 cards!)
-  let pill = null, pillTm = null, pillCapTm = null, activeRun = 0, pillClosed = false;
-  const hidePill = (delay = 0) => {
-    clearTimeout(pillTm);
-    if (!delay) {
-      clearTimeout(pillCapTm);
-      pillClosed = true;
-      if (pill) { pill.classList.add('is-done'); pill.style.opacity = '0'; }
-      return;
-    }
-    pillTm = setTimeout(() => {
-      clearTimeout(pillCapTm);
-      pillClosed = true;
-      if (pill) { pill.classList.add('is-done'); pill.style.opacity = '0'; }
-    }, delay);
-  };
-  const showPill = txt => {
-    if (!pill) {
-      pill = document.createElement('div');
-      pill.className = 'ptcg-preload-pill';
-      document.body.appendChild(pill);
-    }
-    pill.classList.remove('is-done');
-    pill.textContent = txt;
-    pill.style.opacity = '1';
-  };
-
-  window.__ptcgPreloadReset = () => {
-    activeRun++;
-    clearTimeout(pillTm);
-    clearTimeout(pillCapTm);
-    pillClosed = true;
-    if (pill) { pill.classList.add('is-done'); pill.style.opacity = '0'; }
-  };
-
+  let pill = null, pTm = null, pCap = null, runId = 0, closed = false;
+  const hidePill = (ms = 0) => { clearTimeout(pTm); const fn = () => { clearTimeout(pCap); closed = true; if (pill) { pill.classList.add('is-done'); pill.style.opacity = '0'; } }; ms ? (pTm = setTimeout(fn, ms)) : fn(); };
+  const showPill = txt => { if (!pill) { pill = document.createElement('div'); pill.className = 'ptcg-preload-pill'; document.body.appendChild(pill); } pill.classList.remove('is-done'); pill.textContent = txt; pill.style.opacity = '1'; };
+  window.__ptcgPreloadReset = () => { runId++; hidePill(0); };
   window.__ptcgPreloadMatch = async (g, db) => {
     if (!g || !db) return;
     await idbReady;
-    const missing = [];
-    const seenNow = new Set();
-    for (const side of ['p', 'a']) {
-      const sd = g[side]; if (!sd) continue;
-      const pool = [...(sd.dk || []), ...(sd.hand || []), ...(sd.pz || []), ...(sd.ben || []), ...(sd.dis || [])];
-      if (sd.act) pool.push(sd.act);
-      for (const o of pool) {
+    const miss = [], loc = new Set();
+    for (const s of ['p', 'a']) {
+      const sd = g[s]; if (!sd) continue;
+      for (const o of [...(sd.dk || []), ...(sd.hand || []), ...(sd.pz || []), ...(sd.ben || []), ...(sd.dis || []), sd.act]) {
         const c = db[o?.id]; if (!c) continue;
-        let raw = '';
-        try { raw = (window.S?.d?.art?.[c.id]?.url) || c.artUrl || ''; } catch (_) { raw = c.artUrl || ''; }
-        const lo = toLow(raw);
-        if (!isRemoteArt(lo) || seenNow.has(lo) || blobMap.has(lo) || queued.has(lo)) continue;
-        seenNow.add(lo);
-        queued.add(lo);
-        missing.push(lo);
+        const lo = toLow((window.S?.d?.art?.[c.id]?.url) || c.artUrl || '');
+        if (!isRem(lo) || loc.has(lo) || blobMap.has(lo) || queued.has(lo)) continue;
+        loc.add(lo); queued.add(lo); miss.push(lo);
       }
     }
-    if (!missing.length) return;
-
-    const run = ++activeRun;
-    const loud = missing.length >= 4;
-    pillClosed = false;
-    clearTimeout(pillTm);
-    clearTimeout(pillCapTm);
-    if (loud) {
-      showPill('載入卡圖 0/' + missing.length);
-      pillCapTm = setTimeout(() => { if (run === activeRun) hidePill(0); }, 8000);
-    }
-
+    if (!miss.length) return;
+    const run = ++runId, loud = miss.length >= 4;
+    closed = false; clearTimeout(pTm); clearTimeout(pCap);
+    if (loud) { showPill('載入卡圖 0/' + miss.length); pCap = setTimeout(() => { if (run === runId) hidePill(0); }, 8000); }
     let idx = 0, done = 0, ok = 0;
-    const work = async () => {
-      while (idx < missing.length) {
-        const u = missing[idx++];
-        const bl = await window.__ptcgGetArtBlob(u, 2);
-        if (bl) ok++;
-        else queued.delete(u);
-        done++;
-        if (loud && run === activeRun && !pillClosed) {
-          showPill('載入卡圖 ' + done + '/' + missing.length);
-        }
-      }
-    };
-    const workers = Array.from({ length: Math.min(6, missing.length) }, () => work());
-    Promise.all(workers).then(() => {
-      if (loud && run === activeRun && !pillClosed) {
-        showPill('卡圖就緒 ' + ok + '/' + missing.length);
-        hidePill(900);
-      }
-    });
+    const wk = async () => { while (idx < miss.length) { const u = miss[idx++], bl = await window.__ptcgGetArtBlob(u, 2); bl ? ok++ : queued.delete(u); done++; if (loud && run === runId && !closed) showPill('載入卡圖 ' + done + '/' + miss.length); } };
+    Promise.all(Array.from({ length: Math.min(6, miss.length) }, wk)).then(() => { if (loud && run === runId && !closed) { showPill('卡圖就緒 ' + ok + '/' + miss.length); hidePill(900); } });
   };
 
-  // 6. Auto-swap any newly rendered remote <img> to RAM blob: (0 re-download, 0 black flash)
-  const swapImgs = root => {
-    if (!root || root.nodeType !== 1) return;
-    const list = root.tagName === 'IMG' ? [root] : root.querySelectorAll?.('img');
-    if (!list || !list.length) return;
-    list.forEach(im => {
+  const swap = r => {
+    if (!r || r.nodeType !== 1) return;
+    (r.tagName === 'IMG' ? [r] : r.querySelectorAll('img')).forEach(im => {
       const raw = im.dataset?.orig || im.getAttribute('src') || '';
-      if (!isRemoteArt(raw)) return;
-      const target = im.classList.contains('det-scan') ? raw : toLow(raw);
-      if (!im.dataset.orig) im.dataset.orig = target;
-      const hit = blobMap.get(target);
-      if (hit) {
-        if (im.getAttribute('src') !== hit) {
-          im.removeAttribute('crossorigin');
-          im.style.display = '';
-          im.style.opacity = '1';
-          im.src = hit;
-        }
-      } else {
-        window.__ptcgGetArtBlob(target, 2);
-      }
+      if (!isRem(raw)) return;
+      const t = im.classList.contains('det-scan') ? raw : toLow(raw);
+      if (!im.dataset.orig) im.dataset.orig = t;
+      const hit = blobMap.get(t);
+      hit ? (im.getAttribute('src') !== hit && applyBlob(im, hit)) : window.__ptcgGetArtBlob(t, 2);
     });
   };
+  idbReady.then(() => { swap(document.body); try { new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(swap))).observe(document.body, { childList: true, subtree: true }); } catch (_) {} });
 
-  idbReady.then(() => {
-    swapImgs(document.body);
-    try {
-      const mo = new MutationObserver(muts => {
-        for (const m of muts) {
-          for (const n of m.addedNodes) swapImgs(n);
-        }
-      });
-      mo.observe(document.body, { childList: true, subtree: true });
-    } catch (_) {}
+  // Dynamic DPR (2x idle <-> 1.25x drag/touchmove) + visibilitychange hard sleep + WebGL restore
+  const dIdle = Math.min(devicePixelRatio || 1, 2), dMove = Math.min(devicePixelRatio || 1, 1.25);
+  let curD = dIdle, sTm = null, cvBound = 0;
+  const setD = d => { const ren = window.__A3D__?.renderer; if (!ren || Math.abs(curD - d) < 0.01) return; curD = d; try { ren.setPixelRatio(d); window.__A3D__?.wake?.(160); } catch (_) {} };
+  const onMove = e => {
+    if (document.hidden || !window.__A3D__?.active) return;
+    if (!cvBound) { const cv = document.querySelector('#ar-3d-host canvas'); if (cv) { cvBound = 1; cv.addEventListener('webglcontextlost', ev => ev.preventDefault(), { passive: false }); cv.addEventListener('webglcontextrestored', () => window.__A3D__?.wake?.(600)); } }
+    const heavy = e.type === 'touchmove' || e.type === 'wheel' || (e.type === 'pointermove' && (e.buttons > 0 || document.body.classList.contains('ptcg-dragging')));
+    if (!heavy) return window.__A3D__?.wake?.(260);
+    setD(dMove); clearTimeout(sTm); sTm = setTimeout(() => { setD(dIdle); window.__A3D__?.wake?.(80); }, 260);
+  };
+  ['pointerdown', 'pointermove', 'touchmove', 'wheel'].forEach(ev => document.addEventListener(ev, onMove, { passive: true }));
+  document.addEventListener('visibilitychange', () => {
+    clearTimeout(sTm);
+    if (document.hidden) { if (window.__A3D__?._idleTm) { clearTimeout(window.__A3D__._idleTm); window.__A3D__._idleTm = 0; } if (window.__A3D__?._raf) { cancelAnimationFrame(window.__A3D__._raf); window.__A3D__._raf = null; } }
+    else if (window.__A3D__?.active) { setD(dIdle); window.__A3D__?.wake?.(500); }
   });
+
+  // Native App lock + collapsible mobile hand dock
+  const isForm = t => Boolean(t?.closest?.('input,textarea,select'));
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+  document.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });
+  ['contextmenu', 'selectstart', 'dragstart'].forEach(ev => document.addEventListener(ev, e => { if (!isForm(e.target)) e.preventDefault(); }));
+  let hSy = 0;
+  document.addEventListener('pointerdown', e => {
+    const hd = document.getElementById('hand-dock'); if (!hd || !document.body.classList.contains('ar3d-on')) return;
+    if (e.target.closest('#hand-dock')) {
+      hSy = e.clientY;
+      const hc = e.target.closest('.hcard'); if (hc) { hc.classList.add('hand-touch'); setTimeout(() => hc.classList.remove('hand-touch'), 1600); }
+      if (!hd.classList.contains('hand-open')) { hd.classList.add('hand-open'); hd.dataset.justOpen = String(Date.now()); }
+    } else if (!e.target.closest('#pop,.modal-card')) hd.classList.remove('hand-open');
+  }, true);
+  document.addEventListener('pointerup', e => { const hd = document.getElementById('hand-dock'); if (!hd || !hSy) return; const dy = e.clientY - hSy; hSy = 0; if (Math.abs(dy) > 36) hd.classList.toggle('hand-open', dy < 0); }, true);
+  document.addEventListener('click', e => {
+    const hd = document.getElementById('hand-dock'); if (!hd || !e.target.closest('#hand-dock')) return;
+    const jo = Number(hd.dataset.justOpen || 0);
+    if (jo && Date.now() - jo < 320 && Math.min(innerWidth, innerHeight) <= 520) { hd.dataset.justOpen = '0'; e.preventDefault(); e.stopPropagation(); }
+  }, true);
 })();
