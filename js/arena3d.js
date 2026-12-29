@@ -273,10 +273,10 @@ export const Arena3D = {
 
   _buildScene() {
     const THREE = this.THREE, host = document.getElementById('ar-3d-host'); host.innerHTML = '';
-    const rdr = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default', alpha: false });
-    rdr.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    const rdr = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'low-power', alpha: false, stencil: false});
+    rdr.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     rdr.outputColorSpace = THREE.SRGBColorSpace; rdr.toneMapping = THREE.ACESFilmicToneMapping; rdr.toneMappingExposure = 1.15;
-    rdr.shadowMap.enabled = true; rdr.shadowMap.type = THREE.PCFSoftShadowMap;
+    rdr.shadowMap.enabled = false; rdr.shadowMap.type = THREE.PCFSoftShadowMap;
     host.appendChild(rdr.domElement); this.renderer = rdr;
 
     const scene = new THREE.Scene(); scene.background = new THREE.Color('#040917'); scene.fog = new THREE.FogExp2('#050b1d', 0.020); this.scene = scene;

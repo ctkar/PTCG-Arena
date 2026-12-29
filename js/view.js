@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards } from './data.js?v=66';
-import { Arena3D } from './arena3d.js?v=66';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=66';
-import { Clock, E, bindView } from './engine.js?v=66';
-import { Net } from './net.js?v=66';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts } from './data.js?v=67';
+import { Arena3D } from './arena3d.js?v=67';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=67';
+import { Clock, E, bindView } from './engine.js?v=67';
+import { Net } from './net.js?v=67';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -21,7 +21,7 @@ export const V = {
     const scanUrl = safeUrl(cu?.url) || safeUrl(c.artUrl);
     if (mode === 'detail' && scanUrl && !(cu?.url && cu.crop)) {
       const fb = this.art(c, foil, 'slot');
-      return `<img class="det-scan" src="${esc(scanUrl)}" referrerpolicy="no-referrer" alt="${esc(c.n)}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"/><div style="display:none">${fb}</div>`;
+      return `<img class="det-scan" src="${esc(toHighArt(scanUrl))}" ${corsAttr(scanUrl)} referrerpolicy="no-referrer" alt="${esc(c.n)}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"/><div style="display:none">${fb}</div>`;
     }
     const url = (mode === 'slot' && c.cat === 'pokemon' && !cu?.url && pokeApi) ? pokeApi : (scanUrl || pokeApi);
     const isScan = /pokemon-card\.com|pokemontcg\.io/i.test(url);
@@ -30,7 +30,7 @@ export const V = {
       ? `if(!this.dataset.fbk){this.dataset.fbk='1';this.removeAttribute('data-crop');this.src='${pokeApi}';return;}this.style.display='none';this.nextElementSibling.style.display='flex'`
       : `this.style.display='none';this.nextElementSibling.style.display='flex'`;
     const inn = url
-      ? `<img src="${esc(url)}" referrerpolicy="no-referrer" ${doCrop ? 'data-crop="1"' : ''} alt="${esc(c.n)}" loading="lazy" onerror="${onErr}"/><div class="tr-ph" style="display:none">${esc(c.n)}</div>`
+      ? `<img src="${esc(mode === 'detail' ? toHighArt(url) : toLowArt(url))}" ${corsAttr(url)} referrerpolicy="no-referrer" ${doCrop ? 'data-crop="1"' : ''} alt="${esc(c.n)}" loading="lazy" onerror="${onErr}"/><div class="tr-ph" style="display:none">${esc(c.n)}</div>`
       : c.cat === 'energy' ? orb(c.type, 32) : `<div class="tr-ph">${SUB[c.sub] || ''}<br/>${esc(c.n)}</div>`;
     return `<div class="art ${c.cat === 'trainer' ? 'aw-' + c.sub : 'aw-' + (c.type || 'colorless')} ${foil && c.ex ? 'foil' : ''}">${inn}</div>`;
   },
@@ -81,7 +81,7 @@ export const V = {
     if (scanUrl && !(cu?.url && cu.crop)) {
       const ov = mu ? `<div class="card-ov"><span style="background:rgba(9,19,38,.86);border-radius:4px;padding:1px 3px;display:inline-flex;gap:1px">${mu}</span></div>` : '';
       const subEl = sub ? `<div class="card-sub">${esc(sub)}</div>` : '';
-      return `<div class="card-full ${c.ex ? 'foil' : ''}"><img class="full-scan" src="${esc(scanUrl)}" referrerpolicy="no-referrer" alt="${esc(c.n)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/><div class="card-fb">${fb}</div>${ov}${subEl}</div>`;
+      return `<div class="card-full ${c.ex ? 'foil' : ''}"><img class="full-scan" src="${esc(toLowArt(scanUrl))}" data-hi="${esc(toHighArt(scanUrl))}" data-fb="${esc(makeArtFbSvg(c))}" ${corsAttr(scanUrl)} referrerpolicy="no-referrer" alt="${esc(c.n)}" decoding="async" onerror="window.__ptcgImgErr?.(this)"/><div class="card-fb">${fb}</div>${ov}${subEl}</div>`;
     }
     return fb;
   },
@@ -241,7 +241,7 @@ export const V = {
     qAll('.fslot.dragging-src').forEach(s => s.classList.remove('dragging-src'));
     qAll('[data-drop]').forEach(e => { e.classList.remove('drop-ok', 'drop-hv'); e.dataset.ok = '0'; });
     $('cast-zone')?.classList.remove('show', 'drop-hv');
-    window.__A3D__?.clearDragArc?.(); window.__A3D__?.setDropTargets?.([]);
+    document.body.classList.remove('ptcg-dragging'); document.getElementById('hand-dock')?.classList.remove('hand-open'); window.__A3D__?.clearDragArc?.(); window.__A3D__?.setDropTargets?.([]);
   },
   cancelBoardSel() {
     if (!this.boardSel) return;
@@ -263,7 +263,7 @@ export const V = {
     qAll('.view').forEach(x => x.classList.remove('on'));
     $('v-' + v).classList.add('on');
     if (v === 'battle') document.body.classList.add('ar3d-on');
-    Arena3D.setActive(v === 'battle');
+    Arena3D.setActive(v === 'battle'); if (v !== 'battle') window.__ptcgPreloadReset?.();
     if (v === 'lobby') this.renLobby();
   },
   toast(m) {
@@ -1091,7 +1091,7 @@ export const V = {
       const top = g[s].dis[g[s].dis.length - 1];
       const topScan = top ? (safeUrl(S.d?.art?.[top.id]?.url) || safeUrl(DB[top.id]?.artUrl)) : '';
       const oppH = s === 'a' ? `<div class="pile-item"><div class="cback pile-card"><span class="pile-cnt">${g.a.hand.length}</span></div><span style="font-size:9px;color:var(--gold);font-weight:900">敵手</span></div>` : '';
-      $(`pile-${s}`).innerHTML = `${oppH}<div class="pile-item"><div class="cback deck-3d pile-card" id="dk-p-${s}"><span class="pile-cnt">${g[s].dk.length}</span></div><span style="font-size:9px;color:var(--tx2)">牌庫</span></div><div class="pile-item"><div class="pile-dis" data-a="disView" data-v="${s}">${top ? (topScan ? `<img class="full-scan" src="${esc(topScan)}" referrerpolicy="no-referrer" alt=""/>` : `<div style="width:100%;padding:2px">${this.art(DB[top.id])}</div>`) : '棄牌'}<span class="pile-cnt">${g[s].dis.length}</span></div><span style="font-size:9px;color:var(--tx2)">棄牌</span></div>`;
+      $(`pile-${s}`).innerHTML = `${oppH}<div class="pile-item"><div class="cback deck-3d pile-card" id="dk-p-${s}"><span class="pile-cnt">${g[s].dk.length}</span></div><span style="font-size:9px;color:var(--tx2)">牌庫</span></div><div class="pile-item"><div class="pile-dis" data-a="disView" data-v="${s}">${top ? (topScan ? `<img class="full-scan" src="${esc(toLowArt(topScan))}" ${corsAttr(topScan)} referrerpolicy="no-referrer" alt=""/>` : `<div style="width:100%;padding:2px">${this.art(DB[top.id])}</div>`) : '棄牌'}<span class="pile-cnt">${g[s].dis.length}</span></div><span style="font-size:9px;color:var(--tx2)">棄牌</span></div>`;
     });
     this.patchSlot('a-act', g.a.act, '對手出戰');
     this.patchSlot('p-act', g.p.act, '我方出戰');
@@ -1181,7 +1181,7 @@ export const V = {
         `<button class="btn ${isRetMode ? 'btn-warn' : canRet ? '' : 'is-off'}" style="min-height:26px;font-size:10.5px" data-a="ret">${isRetMode ? '取消撤退' : act.cond === 'paralyzed' ? '⚡ 麻痺無法撤退' : act.cond === 'asleep' ? '💤 睡眠無法撤退' : '撤退'} ${Array.from({ length: rCost }, () => orb('colorless', 11)).join('') || '0'}</button>`;
     }
     this.syncTimer(); this.syncLog();
-    try { const _ph2 = $('p-hand'); Arena3D.layoutHand(_ph2); if (_ph2) { void _ph2.offsetWidth; _ph2.classList.remove('no-tr'); } Arena3D.sync(g, this, E, DB, S); } catch (_) {}
+    try { const _ph2 = $('p-hand'); Arena3D.layoutHand(_ph2); if (_ph2) { void _ph2.offsetWidth; _ph2.classList.remove('no-tr'); } window.__ptcgPreloadMatch?.(g, DB); Arena3D.sync(g, this, E, DB, S); } catch (_) {}
   },
   syncTimer(bonus = 0) {
     const g = E.G; if (!g) return;
@@ -1218,7 +1218,7 @@ export const V = {
           cardEl.style.visibility = 'hidden';
           gh = document.createElement('div'); gh.className = 'd-ghost'; gh.innerHTML = this.card(DB[cid]);
           document.body.appendChild(gh);
-          if (window.__A3D__?.active && window.__A3D__?.ready) { window.__A3D__.setDropTargets(tgs); } else { tgs.forEach(k => { if (k === 'CAST') { cz.textContent = `拖放至此中央區發動「${DB[cid].n}」`; cz.classList.add('show'); cz.dataset.ok = '1'; } else { const s = this.slotEl(k); if (s) { s.classList.add('drop-ok'); s.dataset.ok = '1'; } } }); }
+          if (window.__A3D__?.active && window.__A3D__?.ready) { document.body.classList.add('ptcg-dragging'); window.__A3D__.setDropTargets(tgs); } else { tgs.forEach(k => { if (k === 'CAST') { cz.textContent = `拖放至此中央區發動「${DB[cid].n}」`; cz.classList.add('show'); cz.dataset.ok = '1'; } else { const s = this.slotEl(k); if (s) { s.classList.add('drop-ok'); s.dataset.ok = '1'; } } }); }
         }
         const vx = Math.max(-20, Math.min(20, (pt.x - lx) * 1.3));
         const vy = Math.max(-18, Math.min(18, (ly - pt.y) * 1.1));
@@ -1241,7 +1241,7 @@ export const V = {
         const pt = toRotPt(e.clientX, e.clientY);
         if (!drag) { if (Math.hypot(pt.x - sx, pt.y - sy) < 7) this.openPop(cid); return; }
         const tkDrop = (window.__A3D__?.active && window.__A3D__?.ready) ? hv3d : hv?.dataset?.drop;
-        window.__A3D__?.clearDragArc?.(); window.__A3D__?.setDropTargets?.([]);
+        document.body.classList.remove('ptcg-dragging'); document.getElementById('hand-dock')?.classList.remove('hand-open'); window.__A3D__?.clearDragArc?.(); window.__A3D__?.setDropTargets?.([]);
         if (tkDrop && e.type !== 'pointercancel') {
           this.cleanDrag();
           E.execDrop(idx, tkDrop, { x: pt.x, y: pt.y });
@@ -1509,3 +1509,177 @@ bindArtRenderer((c, foil = 0, mode = 'slot') => mode === 'card' ? V.card(c) : V.
 bindView(V);
 if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => V.init());
 else V.init();
+
+
+/* ptcg-mobile-runtime-v1 */
+(() => {
+  if (window.__ptcgMobRT) return;
+  window.__ptcgMobRT = 1;
+
+  // 1. 3-tier image retry -> high.webp -> fallback DOM/SVG (zero broken icon)
+  window.__ptcgImgErr = img => {
+    if (!img) return;
+    const step = Number(img.dataset.rstep || 0);
+    const cur = img.currentSrc || img.src;
+    if (step === 0 && cur && !cur.startsWith('data:')) {
+      img.dataset.rstep = '1';
+      setTimeout(() => { img.src = cur; }, 650);
+      return;
+    }
+    const hi = img.dataset.hi;
+    if (step === 1 && hi && hi !== cur) {
+      img.dataset.rstep = '2';
+      img.src = hi;
+      return;
+    }
+    const nxt = img.nextElementSibling;
+    if (nxt && nxt.classList?.contains('card-fb')) {
+      img.style.display = 'none';
+      nxt.style.display = 'flex';
+      return;
+    }
+    if (img.dataset.fb && !img.src.startsWith('data:')) {
+      img.dataset.rstep = '3';
+      img.src = img.dataset.fb;
+    }
+  };
+
+  // 2. Match deck preloader (deduped across both players, 4 concurrent, 4.5s max, zero hard-pack)
+  const seen = new Set();
+  let pill = null, pillTm = null;
+  const showPill = (txt, fadeMs = 0) => {
+    if (!pill) { pill = document.createElement('div'); pill.className = 'ptcg-preload-pill'; document.body.appendChild(pill); }
+    pill.textContent = txt; pill.style.opacity = '1';
+    clearTimeout(pillTm);
+    if (fadeMs) pillTm = setTimeout(() => { if (pill) pill.style.opacity = '0'; }, fadeMs);
+  };
+  window.__ptcgPreloadReset = () => { seen.clear(); if (pill) pill.style.opacity = '0'; };
+  window.__ptcgPreloadMatch = (g, db) => {
+    if (!g || !db) return;
+    const fresh = [];
+    for (const side of ['p', 'a']) {
+      const sd = g[side]; if (!sd) continue;
+      const pool = [...(sd.dk || []), ...(sd.hand || []), ...(sd.pz || []), ...(sd.ben || []), ...(sd.dis || [])];
+      if (sd.act) pool.push(sd.act);
+      for (const o of pool) {
+        const id = o?.id; if (!id || seen.has(id) || !db[id]) continue;
+        seen.add(id); fresh.push(db[id]);
+      }
+    }
+    if (!fresh.length) return;
+    const loud = fresh.length >= 6;
+    if (loud) showPill('載入卡圖 0/' + fresh.length);
+    preloadDeckArts(fresh, (d, t) => { if (loud) showPill('載入卡圖 ' + d + '/' + t); }, 4500)
+      .then(res => { if (loud) showPill('卡圖就緒 ' + res.ok + '/' + res.total, 900); });
+  };
+
+  // 3. Zero-visual-loss Dynamic DPR (2x crisp idle <-> 1.25x moving) + visibilitychange freeze + WebGL context guard
+  const dprIdle = Math.min(window.devicePixelRatio || 1, 2);
+  const dprMove = Math.min(window.devicePixelRatio || 1, 1.25);
+  let curDpr = dprIdle, settleTm = null, boundCanvas = null;
+  const applyDpr = target => {
+    const ren = window.__A3D__?.renderer;
+    if (!ren || Math.abs(curDpr - target) < 0.01) return;
+    curDpr = target;
+    try { ren.setPixelRatio(target); ren.render?.(window.__A3D__.scene, window.__A3D__.camera); } catch (_) {}
+  };
+  const onActiveMotion = () => {
+    if (document.hidden || !window.__A3D__?.active) return;
+    if (!boundCanvas) {
+      const cv = document.querySelector('#ar-3d-host canvas');
+      if (cv) {
+        boundCanvas = cv;
+        cv.addEventListener('webglcontextlost', e => e.preventDefault(), { passive: false });
+        cv.addEventListener('webglcontextrestored', () => window.__A3D__?.wake?.(600));
+      }
+    }
+    applyDpr(dprMove);
+    clearTimeout(settleTm);
+    settleTm = setTimeout(() => {
+      applyDpr(dprIdle);
+      window.__A3D__?.wake?.(80);
+    }, 260);
+  };
+  ['pointerdown', 'pointermove', 'touchmove', 'wheel'].forEach(ev =>
+    document.addEventListener(ev, onActiveMotion, { passive: true })
+  );
+  document.addEventListener('visibilitychange', () => {
+    clearTimeout(settleTm);
+    if (document.hidden) {
+      if (window.__A3D__?._raf) { cancelAnimationFrame(window.__A3D__._raf); window.__A3D__._raf = 0; }
+    } else if (window.__A3D__?.active) {
+      applyDpr(dprIdle);
+      window.__A3D__?.wake?.(500);
+    }
+  });
+
+  // 4. Native App Lock (double-tap/pinch/long-press/contextmenu guard; preserves double-click abilities)
+  const isForm = t => Boolean(t?.closest?.('input,textarea,select'));
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev =>
+    document.addEventListener(ev, e => e.preventDefault(), { passive: false })
+  );
+  document.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });
+  ['contextmenu', 'selectstart', 'dragstart'].forEach(ev =>
+    document.addEventListener(ev, e => { if (!isForm(e.target)) e.preventDefault(); })
+  );
+
+  // 5. Hand dock half-collapse toggle & swipe up/down
+  let hSy = 0;
+  document.addEventListener('pointerdown', e => {
+    const hd = document.getElementById('hand-dock');
+    if (!hd || !document.body.classList.contains('ar3d-on')) return;
+    if (e.target.closest('#hand-dock')) {
+      hSy = e.clientY;
+      const hc = e.target.closest('.hcard');
+      if (hc) { hc.classList.add('hand-touch'); setTimeout(() => hc.classList.remove('hand-touch'), 1600); }
+      if (!hd.classList.contains('hand-open')) {
+        hd.classList.add('hand-open');
+        hd.dataset.justOpen = String(Date.now());
+      }
+    } else if (!e.target.closest('#pop,.modal-card,.ptcg-sel-ov')) {
+      hd.classList.remove('hand-open');
+    }
+  }, true);
+  document.addEventListener('pointerup', e => {
+    const hd = document.getElementById('hand-dock');
+    if (!hd || !hSy) return;
+    const dy = e.clientY - hSy; hSy = 0;
+    if (Math.abs(dy) > 36) hd.classList.toggle('hand-open', dy < 0);
+  }, true);
+  document.addEventListener('click', e => {
+    const hd = document.getElementById('hand-dock');
+    if (!hd || !e.target.closest('#hand-dock')) return;
+    const jo = Number(hd.dataset.justOpen || 0);
+    if (jo && Date.now() - jo < 320 && Math.min(innerWidth, innerHeight) <= 520) {
+      hd.dataset.justOpen = '0';
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
+
+  // 6. Portrait-rotated custom HTML <select> replacement (only when CSS rotates iOS portrait)
+  const portMq = window.matchMedia?.('(max-width: 950px) and (orientation: portrait)');
+  document.addEventListener('pointerdown', e => {
+    if (!portMq?.matches) return;
+    const sel = e.target.closest('select');
+    if (!sel || sel.disabled) return;
+    e.preventDefault(); e.stopPropagation();
+    document.querySelector('.ptcg-sel-ov')?.remove();
+    const ov = document.createElement('div'); ov.className = 'ptcg-sel-ov';
+    const box = document.createElement('div'); box.className = 'ptcg-sel-box';
+    [...sel.options].forEach(op => {
+      const btn = document.createElement('button'); btn.type = 'button';
+      btn.className = 'ptcg-sel-opt' + (op.value === sel.value ? ' is-cur' : '');
+      btn.textContent = op.textContent; btn.disabled = op.disabled;
+      btn.onclick = () => {
+        sel.value = op.value;
+        sel.dispatchEvent(new Event('input', { bubbles: true }));
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        ov.remove();
+      };
+      box.appendChild(btn);
+    });
+    ov.onclick = ev => { if (ev.target === ov) ov.remove(); };
+    ov.appendChild(box);
+    (sel.closest('.view.on, #ar-root') || document.body).appendChild(ov);
+  }, true);
+})();

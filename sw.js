@@ -1,7 +1,8 @@
-/* ptcg-v66 — Single-Source Version Controller */
-const APP_VER = '66';
-const CACHE = 'ptcg-arena-v' + APP_VER;
-const VQ = '?v=' + APP_VER;
+/* ptcg-v67 */
+const CACHE = 'ptcg-arena-v67';
+const ART_CACHE = 'ptcg-art-v1';
+const ART_MAX = 200;
+const ART_HOSTS = ['assets.tcgdex.net', 'raw.githubusercontent.com', 'images.pokemontcg.io'];
 const CORE = [
   './', './index.html', './manifest.json',
   './css/app.css' + VQ, './css/arena3d.css' + VQ,
@@ -10,11 +11,30 @@ const CORE = [
   './js/arena3d.js' + VQ, './js/view.js' + VQ, './data/shards.json' + VQ, './data/cards_G.json' + VQ
 ];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== ART_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => {
-    if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); }
-    return r;
-  }).catch(() => caches.match(e.request)));
+  if (e.request.method !== 'GET') return;
+  let u; try { u = new URL(e.request.url); } catch { return; }
+  if (u.origin === location.origin) {
+    e.respondWith(fetch(e.request).then(r => {
+      if (r && r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); }
+      return r;
+    }).catch(() => caches.match(e.request).then(m => m || Response.error())));
+    return;
+  }
+  if (ART_HOSTS.includes(u.hostname) && /\.(webp|png|jpe?g)$/i.test(u.pathname)) {
+    e.respondWith(caches.open(ART_CACHE).then(async c => {
+      const key = u.href;
+      const hit = await c.match(key);
+      if (hit) return hit;
+      const req = new Request(key, { mode: 'cors', credentials: 'omit' });
+      const r = await fetch(req);
+      if (r && r.ok && r.type !== 'opaque') {
+        await c.put(key, r.clone());
+        const ks = await c.keys();
+        if (ks.length > ART_MAX) await Promise.all(ks.slice(0, ks.length - ART_MAX).map(k => c.delete(k)));
+      }
+      return r;
+    }).catch(() => caches.open(ART_CACHE).then(c => c.match(u.href)).then(m => m || Response.error())));
+  }
 });

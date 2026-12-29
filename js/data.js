@@ -38,8 +38,8 @@ export const orbs = (a, s = 14) => {
   return `<span class="e-stk">${Object.entries(m).map(([k, v]) => `${orb(k, s)}${v > 1 ? `<span class="e-cnt">×${v}</span>` : ''}`).join('')}</span>`;
 };
 export const stCls = c => c.cat === 'trainer' ? `st-${c.sub}` : `st-${c.type || 'colorless'}`;
-export { CAT_TAGS, SUB_TAGS, STANDARD_ERAS, REPRINT_LEGAL, RULE_TAGS, TRAIT_TAGS, TYPE_NAMES, getCardRule, isRot, getCardSub, stampCardTags, validateDeck } from './tags.js?v=66';
-import { isRot, validateDeck } from './tags.js?v=66';
+export { CAT_TAGS, SUB_TAGS, STANDARD_ERAS, REPRINT_LEGAL, RULE_TAGS, TRAIT_TAGS, TYPE_NAMES, getCardRule, isRot, getCardSub, stampCardTags, validateDeck } from './tags.js?v=67';
+import { isRot, validateDeck } from './tags.js?v=67';
 
 export const DB = {};
 [
@@ -150,7 +150,7 @@ export async function loadExternalCards() {
   try {
     let shards = ['cards_G.json'];
     try {
-      const mRes = await fetch('./data/shards.json?v=66', { cache: 'no-store' });
+      const mRes = await fetch('./data/shards.json?v=67', { cache: 'no-store' });
       if (mRes.ok) {
         const mf = await mRes.json();
         if (Array.isArray(mf?.shards) && mf.shards.length) shards = mf.shards;
@@ -158,7 +158,7 @@ export async function loadExternalCards() {
     } catch {}
     const results = await Promise.all(shards.map(async f => {
       try {
-        const r = await fetch('./data/' + f + '?v=66', { cache: 'no-store' });
+        const r = await fetch('./data/' + f + '?v=67', { cache: 'no-store' });
         return r.ok ? await r.json() : null;
       } catch { return null; }
     }));
@@ -191,4 +191,78 @@ export const S = {
   },
   wr: (w, l) => (w + l ? ((w / (w + l)) * 100).toFixed(1) + '%' : '0.0%'),
   val(dk) { return validateDeck(dk, DB); }
+};
+
+
+/* ptcg-mobile-art-helpers */
+export const toLowArt = u => {
+  const s = String(u || '');
+  return /^https:\/\/assets\.tcgdex\.net\/[^?#]+\/high\.(webp|png|jpg)(\?[^#]*)?$/i.test(s)
+    ? s.replace(/\/high\.(webp|png|jpg)(\?[^#]*)?$/i, '/low.$1$2')
+    : s;
+};
+export const toHighArt = u => {
+  const s = String(u || '');
+  return /^https:\/\/assets\.tcgdex\.net\/[^?#]+\/low\.(webp|png|jpg)(\?[^#]*)?$/i.test(s)
+    ? s.replace(/\/low\.(webp|png|jpg)(\?[^#]*)?$/i, '/high.$1$2')
+    : s;
+};
+export const isCorsArt = u => {
+  const s = String(u || '');
+  if (!s || /^data:/i.test(s)) return false;
+  if (/^assets\/arts\//i.test(s)) return true;
+  try {
+    const h = new URL(s, location.href);
+    return h.origin === location.origin || ['assets.tcgdex.net', 'raw.githubusercontent.com', 'images.pokemontcg.io'].includes(h.hostname);
+  } catch (_) { return false; }
+};
+export const corsAttr = u => isCorsArt(u) ? 'crossorigin="anonymous"' : '';
+export const makeArtFbSvg = c => {
+  const col = { fire: '#ef4444', psychic: '#a855f7', lightning: '#eab308', grass: '#22c55e', water: '#0ea5e9', colorless: '#64748b' }[c?.type] || '#334155';
+  const nm = String(c?.n || '卡牌').replace(/[<>&"']/g, '').slice(0, 12);
+  const hp = c?.hp ? 'HP ' + String(c.hp).replace(/[<>&"']/g, '') : (c?.cat === 'energy' ? '能量' : '訓練家');
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350"><rect width="250" height="350" rx="18" fill="#0b1528" stroke="' + col + '" stroke-width="10"/><rect x="18" y="18" width="214" height="314" rx="12" fill="#13223f" stroke="rgba(255,255,255,.2)"/><text x="125" y="155" fill="#f8fafc" font-size="24" font-weight="900" text-anchor="middle" font-family="sans-serif">' + nm + '</text><text x="125" y="200" fill="' + col + '" font-size="20" font-weight="800" text-anchor="middle" font-family="sans-serif">' + hp + '</text></svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+};
+export const preloadDeckArts = (cards, onProg, maxMs = 4500) => {
+  const uniq = new Map();
+  for (const c of cards || []) {
+    if (!c) continue;
+    const raw = safeUrl(S?.d?.art?.[c.id]?.url) || safeUrl(c.artUrl);
+    if (!raw) continue;
+    const lo = toLowArt(raw);
+    if (!uniq.has(lo)) uniq.set(lo, { lo, hi: toHighArt(raw), dex: Number(c.dex) > 0 ? Math.floor(Number(c.dex)) : 0 });
+  }
+  const list = [...uniq.values()];
+  if (!list.length) return Promise.resolve({ ok: 0, total: 0 });
+  let idx = 0, done = 0, ok = 0, settled = false;
+  const loadOne = (url, tMs = 3000) => new Promise(res => {
+    const img = new Image();
+    img.decoding = 'async';
+    if (isCorsArt(url)) img.crossOrigin = 'anonymous';
+    img.referrerPolicy = 'no-referrer';
+    let fin = false;
+    const end = v => { if (fin) return; fin = true; clearTimeout(tm); res(v); };
+    const tm = setTimeout(() => { img.src = ''; end(false); }, tMs);
+    img.onload = () => { (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).finally(() => end(true)); };
+    img.onerror = () => end(false);
+    img.src = url;
+  });
+  const work = async () => {
+    while (idx < list.length && !settled) {
+      const it = list[idx++];
+      let got = await loadOne(it.lo, 2800);
+      if (!got && !settled) { await new Promise(r => setTimeout(r, 450)); got = await loadOne(it.lo, 2800); }
+      if (!got && it.hi !== it.lo && !settled) got = await loadOne(it.hi, 3000);
+      if (!got && it.dex && !settled) got = await loadOne('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/' + it.dex + '.png', 2800);
+      if (got) ok++;
+      done++;
+      try { onProg?.(done, list.length); } catch (_) {}
+    }
+  };
+  const workers = Array.from({ length: Math.min(4, list.length) }, () => work());
+  return new Promise(res => {
+    const cap = setTimeout(() => { settled = true; res({ ok, total: list.length }); }, maxMs);
+    Promise.all(workers).finally(() => { clearTimeout(cap); if (!settled) { settled = true; res({ ok, total: list.length }); } });
+  });
 };
