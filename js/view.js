@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=73';
-import { Arena3D } from './arena3d.js?v=73';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=73';
-import { Clock, E, bindView } from './engine.js?v=73';
-import { Net } from './net.js?v=73';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=74';
+import { Arena3D } from './arena3d.js?v=74';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=74';
+import { Clock, E, bindView } from './engine.js?v=74';
+import { Net } from './net.js?v=74';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1650,7 +1650,12 @@ else V.init();
       const rem = Math.max(0, mx - (m.dmg || 0));
       const enT = typeof E?.enTypes === 'function' ? E.enTypes(m) : (m.en || []).map(e => db[e.id]?.type || 'colorless');
       const canAb = side === 'p' && typeof E?.canUseAbility === 'function' && E.canUseAbility(k);
-      const tl = m.tool && db[m.tool.id] ? String(db[m.tool.id].n || '').slice(0, 2) : '';
+      const tlObj = m.tool || (Array.isArray(m.tools) ? m.tools[0] : null);
+      const tlC = tlObj ? (db[tlObj.id] || tlObj) : null;
+      const tlHp = tlC?.tags?.find?.(t => /^hp_bonus:/.test(t));
+      const tlDmg = tlC?.tags?.find?.(t => /^dmg_bonus:/.test(t));
+      const tlExt = tlHp ? (' +' + tlHp.split(':')[1] + 'HP') : tlDmg ? (' +' + tlDmg.split(':')[1] + '傷') : '';
+      const tl = tlC ? ((tlC.n || tlObj.id) + tlExt) : '';
       return { k, m, c, isAct, mx, rem, enT, canAb, cond: m.cond || '', tl };
     });
 
@@ -1675,13 +1680,15 @@ else V.init();
       const imgHtml = src
         ? '<img src="' + esc(src) + '" data-orig="' + esc(rawUrl) + '" referrerpolicy="no-referrer" alt=""/>'
         : '';
-      const dots = r.enT.slice(0, 5).map(t => '<span class="ptcg-edot" style="background:' + (ECOL[t] || '#94a3b8') + '"></span>').join('') +
-        (r.enT.length > 5 ? '<span class="ptcg-emini">+' + (r.enT.length - 5) + '</span>' : '');
+      const orbs = r.enT.length
+        ? '<span class="ptcg-en-wrap">' + r.enT.slice(0, 6).map(t => orb(t, 14)).join('') +
+          (r.enT.length > 6 ? '<span class="ptcg-emini">+' + (r.enT.length - 6) + '</span>' : '') + '</span>'
+        : '';
       const badges =
         (r.cond && CLBL[r.cond] ? '<span class="ptcg-tbadge cond">' + CLBL[r.cond] + '</span>' : '') +
-        (r.tl ? '<span class="ptcg-tbadge">' + esc(r.tl) + '</span>' : '') +
         (r.canAb ? '<span class="ptcg-tbadge ab">特性</span>' : '');
-      const metaHtml = (dots || badges) ? '<div class="ptcg-tmeta">' + dots + badges + '</div>' : '';
+      const toolHtml = r.tl ? '<div class="ptcg-ttool"><span>🛡</span><b>' + esc(r.tl) + '</b></div>' : '';
+      const metaHtml = (orbs || badges ? '<div class="ptcg-tmeta">' + orbs + badges + '</div>' : '') + toolHtml;
       return '<button type="button" class="ptcg-trow is-' + side + (r.isAct ? ' is-act' : '') + '" data-tk="' + esc(r.k) + '" data-cid="' + esc(r.m.id) + '">' +
         '<div class="ptcg-tav" style="border-color:' + (ECOL[r.c.type] || '#64748b') + '">' + imgHtml + '</div>' +
         '<div class="ptcg-tinfo">' +
