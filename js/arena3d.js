@@ -509,7 +509,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 716; const ctx = cv.getContext('2d');
     this._drawCardCanvas(ctx, c); const tex = new this.THREE.CanvasTexture(cv); tex.colorSpace = this.THREE.SRGBColorSpace; tex.anisotropy = 8; this._texCache.set(key, tex);
     const load = (u, full, fb) => {
-      if (!u) return; const img = new Image(); if (/^https?:\/\//i.test(u)) img.crossOrigin = 'anonymous'; img.referrerPolicy = 'no-referrer';
+      if (!u) return; const _bl = window.__ptcgBlobMap?.get(u); if (_bl) u = _bl; const img = new Image(); if (/^https?:\/\//i.test(u)) img.crossOrigin = 'anonymous'; img.referrerPolicy = 'no-referrer';
       img.onload = () => { try { this._drawCardCanvas(ctx, c, img, full); tex.needsUpdate = true; this.wake?.(250); } catch { if (fb && fb !== u) load(fb, false, ''); } };
       img.onerror = () => { if (fb && fb !== u) load(fb, false, ''); }; img.src = u;
     };

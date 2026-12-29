@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts } from './data.js?v=68';
-import { Arena3D } from './arena3d.js?v=68';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=68';
-import { Clock, E, bindView } from './engine.js?v=68';
-import { Net } from './net.js?v=68';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts } from './data.js?v=69';
+import { Arena3D } from './arena3d.js?v=69';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=69';
+import { Clock, E, bindView } from './engine.js?v=69';
+import { Net } from './net.js?v=69';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -81,7 +81,7 @@ export const V = {
     if (scanUrl && !(cu?.url && cu.crop)) {
       const ov = mu ? `<div class="card-ov"><span style="background:rgba(9,19,38,.86);border-radius:4px;padding:1px 3px;display:inline-flex;gap:1px">${mu}</span></div>` : '';
       const subEl = sub ? `<div class="card-sub">${esc(sub)}</div>` : '';
-      return `<div class="card-full ${c.ex ? 'foil' : ''}"><img class="full-scan" src="${esc(toLowArt(scanUrl))}" data-hi="${esc(toHighArt(scanUrl))}" data-fb="${esc(makeArtFbSvg(c))}" ${corsAttr(scanUrl)} referrerpolicy="no-referrer" alt="${esc(c.n)}" decoding="async" onerror="window.__ptcgImgErr?.(this)"/><div class="card-fb">${fb}</div>${ov}${subEl}</div>`;
+      return `<div class="card-full ${c.ex ? 'foil' : ''}"><img class="full-scan" src="${esc(window.__ptcgBlobMap?.get(toLowArt(scanUrl)) || toLowArt(scanUrl))}" data-orig="${esc(toLowArt(scanUrl))}" data-hi="${esc(toHighArt(scanUrl))}" data-fb="${esc(makeArtFbSvg(c))}" ${window.__ptcgBlobMap?.has(toLowArt(scanUrl)) ? '' : corsAttr(scanUrl)} referrerpolicy="no-referrer" alt="${esc(c.n)}" loading="eager" decoding="sync" onload="this.style.opacity='1'" onerror="window.__ptcgImgErr?.(this)"/><div class="card-fb">${fb}</div>${ov}${subEl}</div>`;
     }
     return fb;
   },
@@ -1685,4 +1685,301 @@ else V.init();
     ov.appendChild(box);
     (sel.closest('.view.on, #ar-root') || document.body).appendChild(ov);
   }, true);
+})();
+
+
+/* ptcg-mobile-runtime-v2 */
+(() => {
+  if (window.__ptcgMobRT2) return;
+  window.__ptcgMobRT2 = 1;
+
+  // Remove any stale pill created before runtime v2
+  document.querySelectorAll('.ptcg-preload-pill').forEach(el => el.remove());
+
+  const IDB_NAME = 'ptcg-art-idb';
+  const STORE = 'arts';
+  const IDB_MAX = 250;
+  const blobMap = (window.__ptcgBlobMap = window.__ptcgBlobMap || new Map());
+  const inFlight = new Map();
+  const queued = new Set();
+  let dbRef = null;
+
+  const isRemoteArt = u => {
+    const s = String(u || '');
+    return (s.startsWith('https://assets.tcgdex.net/') || s.startsWith('https://raw.githubusercontent.com/') || s.startsWith('https://images.pokemontcg.io/'))
+      && !s.startsWith('blob:') && !s.startsWith('data:');
+  };
+  const toLow = u => {
+    const s = String(u || '');
+    return s.startsWith('https://assets.tcgdex.net/') && s.includes('/high.')
+      ? s.replace('/high.', '/low.')
+      : s;
+  };
+  const toHigh = u => {
+    const s = String(u || '');
+    return s.startsWith('https://assets.tcgdex.net/') && s.includes('/low.')
+      ? s.replace('/low.', '/high.')
+      : s;
+  };
+
+  // 1. IndexedDB persistent cache (250 images LRU ~5-7MB) + warm all into RAM Map on startup
+  const idbReady = new Promise(resolve => {
+    try {
+      if (!window.indexedDB) return resolve(null);
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE)) {
+          const st = db.createObjectStore(STORE, { keyPath: 'u' });
+          st.createIndex('ts', 'ts', { unique: false });
+        }
+      };
+      req.onsuccess = () => {
+        dbRef = req.result;
+        try {
+          const tx = dbRef.transaction(STORE, 'readonly');
+          const all = tx.objectStore(STORE).getAll();
+          all.onsuccess = () => {
+            const rows = all.result || [];
+            for (const rec of rows) {
+              if (rec?.u && rec?.b && rec.b.size > 200 && !blobMap.has(rec.u)) {
+                try { blobMap.set(rec.u, URL.createObjectURL(rec.b)); } catch (_) {}
+              }
+            }
+            resolve(dbRef);
+          };
+          all.onerror = () => resolve(dbRef);
+        } catch (_) { resolve(dbRef); }
+      };
+      req.onerror = () => resolve(null);
+    } catch (_) { resolve(null); }
+  });
+
+  const saveIdb = (u, b) => {
+    if (!dbRef || !b || b.size <= 200) return;
+    try {
+      const tx = dbRef.transaction(STORE, 'readwrite');
+      const st = tx.objectStore(STORE);
+      st.put({ u, b, ts: Date.now() });
+      const cntReq = st.count();
+      cntReq.onsuccess = () => {
+        const over = (cntReq.result || 0) - IDB_MAX;
+        if (over <= 0) return;
+        let del = 0;
+        const curReq = st.index('ts').openCursor();
+        curReq.onsuccess = () => {
+          const cur = curReq.result;
+          if (!cur || del >= over) return;
+          st.delete(cur.primaryKey);
+          del++;
+          cur.continue();
+        };
+      };
+    } catch (_) {}
+  };
+
+  // 2. Patch live <img> elements with RAM blob URL (never leaves black or broken icon)
+  const patchImgs = (origUrl, blobUrl) => {
+    document.querySelectorAll('img').forEach(im => {
+      const dOrig = im.dataset?.orig;
+      const cur = im.getAttribute('src') || '';
+      if (dOrig === origUrl || cur === origUrl) {
+        if (cur !== blobUrl) {
+          im.removeAttribute('crossorigin');
+          im.style.display = '';
+          im.style.opacity = '1';
+          im.src = blobUrl;
+        }
+      }
+    });
+  };
+
+  // 3. Deduplicated CORS fetch -> IndexedDB -> RAM ObjectURL
+  window.__ptcgGetArtBlob = (rawUrl, tries = 2) => {
+    if (!isRemoteArt(rawUrl)) return Promise.resolve(null);
+    if (blobMap.has(rawUrl)) return Promise.resolve(blobMap.get(rawUrl));
+    if (inFlight.has(rawUrl)) return inFlight.get(rawUrl);
+
+    const p = (async () => {
+      await idbReady;
+      if (blobMap.has(rawUrl)) return blobMap.get(rawUrl);
+      for (let i = 0; i < tries; i++) {
+        let ac = null, tm = null;
+        try {
+          ac = new AbortController();
+          tm = setTimeout(() => ac.abort(), 8000);
+          const r = await fetch(rawUrl, { mode: 'cors', credentials: 'omit', signal: ac.signal });
+          clearTimeout(tm);
+          const ct = r.headers.get('content-type') || '';
+          if (r.ok && r.type !== 'opaque' && ct.startsWith('image/')) {
+            const b = await r.blob();
+            if (b && b.size > 200) {
+              const obj = URL.createObjectURL(b);
+              blobMap.set(rawUrl, obj);
+              saveIdb(rawUrl, b);
+              patchImgs(rawUrl, obj);
+              return obj;
+            }
+          }
+        } catch (_) { clearTimeout(tm); }
+        if (i + 1 < tries) await new Promise(res => setTimeout(res, 600));
+      }
+      return null;
+    })().finally(() => inFlight.delete(rawUrl));
+
+    inFlight.set(rawUrl, p);
+    return p;
+  };
+
+  // 4. Non-black 3-tier error recovery (exposes .card-fb cleanly underneath during retry)
+  window.__ptcgImgErr = img => {
+    if (!img) return;
+    const step = Number(img.dataset.rstep || 0);
+    const orig = img.dataset.orig || img.getAttribute('src') || '';
+    const hi = img.dataset.hi || toHigh(orig);
+    img.style.opacity = '0';
+
+    if (step === 0 && isRemoteArt(orig)) {
+      img.dataset.rstep = '1';
+      window.__ptcgGetArtBlob(orig, 2).then(bl => {
+        if (bl) { img.removeAttribute('crossorigin'); img.style.display = ''; img.style.opacity = '1'; img.src = bl; }
+        else { window.__ptcgImgErr(img); }
+      });
+      return;
+    }
+    if (step === 1 && hi && hi !== orig && isRemoteArt(hi)) {
+      img.dataset.rstep = '2';
+      window.__ptcgGetArtBlob(hi, 1).then(bl => {
+        if (bl) { img.removeAttribute('crossorigin'); img.style.display = ''; img.style.opacity = '1'; img.src = bl; }
+        else { window.__ptcgImgErr(img); }
+      });
+      return;
+    }
+    img.style.display = 'none';
+  };
+
+  // 5. Bulletproof preloader pill (runId + 8s auto-close cap, background keeps caching all 27 cards!)
+  let pill = null, pillTm = null, pillCapTm = null, activeRun = 0, pillClosed = false;
+  const hidePill = (delay = 0) => {
+    clearTimeout(pillTm);
+    if (!delay) {
+      clearTimeout(pillCapTm);
+      pillClosed = true;
+      if (pill) { pill.classList.add('is-done'); pill.style.opacity = '0'; }
+      return;
+    }
+    pillTm = setTimeout(() => {
+      clearTimeout(pillCapTm);
+      pillClosed = true;
+      if (pill) { pill.classList.add('is-done'); pill.style.opacity = '0'; }
+    }, delay);
+  };
+  const showPill = txt => {
+    if (!pill) {
+      pill = document.createElement('div');
+      pill.className = 'ptcg-preload-pill';
+      document.body.appendChild(pill);
+    }
+    pill.classList.remove('is-done');
+    pill.textContent = txt;
+    pill.style.opacity = '1';
+  };
+
+  window.__ptcgPreloadReset = () => {
+    activeRun++;
+    clearTimeout(pillTm);
+    clearTimeout(pillCapTm);
+    pillClosed = true;
+    if (pill) { pill.classList.add('is-done'); pill.style.opacity = '0'; }
+  };
+
+  window.__ptcgPreloadMatch = async (g, db) => {
+    if (!g || !db) return;
+    await idbReady;
+    const missing = [];
+    const seenNow = new Set();
+    for (const side of ['p', 'a']) {
+      const sd = g[side]; if (!sd) continue;
+      const pool = [...(sd.dk || []), ...(sd.hand || []), ...(sd.pz || []), ...(sd.ben || []), ...(sd.dis || [])];
+      if (sd.act) pool.push(sd.act);
+      for (const o of pool) {
+        const c = db[o?.id]; if (!c) continue;
+        let raw = '';
+        try { raw = (window.S?.d?.art?.[c.id]?.url) || c.artUrl || ''; } catch (_) { raw = c.artUrl || ''; }
+        const lo = toLow(raw);
+        if (!isRemoteArt(lo) || seenNow.has(lo) || blobMap.has(lo) || queued.has(lo)) continue;
+        seenNow.add(lo);
+        queued.add(lo);
+        missing.push(lo);
+      }
+    }
+    if (!missing.length) return;
+
+    const run = ++activeRun;
+    const loud = missing.length >= 4;
+    pillClosed = false;
+    clearTimeout(pillTm);
+    clearTimeout(pillCapTm);
+    if (loud) {
+      showPill('載入卡圖 0/' + missing.length);
+      pillCapTm = setTimeout(() => { if (run === activeRun) hidePill(0); }, 8000);
+    }
+
+    let idx = 0, done = 0, ok = 0;
+    const work = async () => {
+      while (idx < missing.length) {
+        const u = missing[idx++];
+        const bl = await window.__ptcgGetArtBlob(u, 2);
+        if (bl) ok++;
+        else queued.delete(u);
+        done++;
+        if (loud && run === activeRun && !pillClosed) {
+          showPill('載入卡圖 ' + done + '/' + missing.length);
+        }
+      }
+    };
+    const workers = Array.from({ length: Math.min(6, missing.length) }, () => work());
+    Promise.all(workers).then(() => {
+      if (loud && run === activeRun && !pillClosed) {
+        showPill('卡圖就緒 ' + ok + '/' + missing.length);
+        hidePill(900);
+      }
+    });
+  };
+
+  // 6. Auto-swap any newly rendered remote <img> to RAM blob: (0 re-download, 0 black flash)
+  const swapImgs = root => {
+    if (!root || root.nodeType !== 1) return;
+    const list = root.tagName === 'IMG' ? [root] : root.querySelectorAll?.('img');
+    if (!list || !list.length) return;
+    list.forEach(im => {
+      const raw = im.dataset?.orig || im.getAttribute('src') || '';
+      if (!isRemoteArt(raw)) return;
+      const target = im.classList.contains('det-scan') ? raw : toLow(raw);
+      if (!im.dataset.orig) im.dataset.orig = target;
+      const hit = blobMap.get(target);
+      if (hit) {
+        if (im.getAttribute('src') !== hit) {
+          im.removeAttribute('crossorigin');
+          im.style.display = '';
+          im.style.opacity = '1';
+          im.src = hit;
+        }
+      } else {
+        window.__ptcgGetArtBlob(target, 2);
+      }
+    });
+  };
+
+  idbReady.then(() => {
+    swapImgs(document.body);
+    try {
+      const mo = new MutationObserver(muts => {
+        for (const m of muts) {
+          for (const n of m.addedNodes) swapImgs(n);
+        }
+      });
+      mo.observe(document.body, { childList: true, subtree: true });
+    } catch (_) {}
+  });
 })();

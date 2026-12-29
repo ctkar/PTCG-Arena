@@ -504,3 +504,25 @@ body.ar3d-on #v-battle #hand-dock {
     height: 100% !important;
   }
 }
+
+
+/* ptcg-mobile-pack-v3 */
+body.ar3d-on #v-battle #hand-dock::before {
+  display: none !important;
+  content: none !important;
+}
+.card-full .card-fb {
+  display: flex !important;
+  position: relative;
+  z-index: 1;
+}
+.card-full > img.full-scan {
+  z-index: 2;
+  background: transparent;
+  color: transparent;
+  transition: opacity 0.14s ease;
+}
+.ptcg-preload-pill.is-done {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
