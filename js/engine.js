@@ -1,8 +1,9 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=74';
-import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=74';
-import { Arena3D } from './arena3d.js?v=74';
-import { FX } from './fx.js?v=74';
-import { Net } from './net.js?v=74';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=75';
+import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=75';
+import { Arena3D } from './arena3d.js?v=75';
+import { FX } from './fx.js?v=75';
+import { Net } from './net.js?v=75';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=75';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -109,6 +110,9 @@ export const E = {
       return acc;
     }, []);
   },
+  searchDeck(opts) {
+    return searchZone({ E: this, V, DB, FX }, opts);
+  },
   _phMsg(g, act) {
     if (!g) return '對戰尚未開始';
     if (g.ph === 'setup') return '擺陣階段：請先按「準備完成」開戰';
@@ -147,33 +151,19 @@ export const E = {
     this.setBusy(true); g.candy = null; V.swapMode = null;
     try {
       if (c.abAct === 'tandem') {
-        const free = this.benFree('p');
-        const okFn = o => DB[o.id]?.cat === 'pokemon' && DB[o.id]?.st === 0 && DB[o.id]?.type === 'lightning';
-        const picks = await V.deckPick({ title: '聯合隊伍：最多選 2 隻基礎雷屬性寶可夢放上備戰區', deck: g.p.dk, filterFn: okFn, maxPick: Math.min(2, free.length), minPick: 0, cancel: 1, tag: 'ab' });
-        if (picks !== null) {
-          m.abUsed = true;
-          const chosen = this.takeDeck(g.p.dk, picks, okFn);
-          chosen.forEach((o, idx) => { const bi = +free[idx].split('-')[2]; g.p.ben[bi] = this.mon(o, g.t); FX.slap(V.slotEl(free[idx])); });
-          g.p.dk = this.shuf(g.p.dk); this.bonus();
-          this.log(chosen.length ? `聯合隊伍：放置 ${chosen.map(x => DB[x.id].n).join('、')}` : '聯合隊伍：已重洗牌庫', 'p');
-          V.render(); this.syncPvpState();
-        }
+        const res = await this.searchDeck({
+          title: '聯合隊伍：最多選 2 隻基礎雷屬性寶可夢放上備戰區',
+          filter: 'basic_lightning', max: Math.min(2, this.benFree('p').length), min: 0, cancel: 1,
+          dest: 'bench', tag: 'ab', label: '聯合隊伍', emptyLog: '聯合隊伍：已重洗牌庫', bonus: true
+        });
+        if (!res.cancelled) { m.abUsed = true; V.render(); this.syncPvpState(); }
       } else if (c.abAct === 'recon') {
-        const topN = Math.min(2, g.p.dk.length);
-        const topCards = g.p.dk.slice(0, topN);
-        let pickIdx = 0;
-        if (topCards.length > 1) {
-          const res = await V.pick({ title: '偵查指令：選 1 張加入手牌（另 1 張放回牌庫底）', items: topCards.map((o, i) => ({ o, sub: `牌庫頂第 ${i + 1} 張`, val: i })), need: 1, cancel: 0, tag: 'ab' });
-          pickIdx = res?.length ? res[0] : 0;
-        }
-        const pulled = g.p.dk.splice(0, topN);
-        const got = pulled.splice(pickIdx, 1)[0];
-        g.p.hand.push(got);
-        if (pulled.length) g.p.dk.push(...pulled);
-        m.abUsed = true; this.bonus();
-        this.log(`偵查指令：選取「${DB[got.id]?.n || ''}」入手${pulled.length ? '，其餘放回牌庫底' : ''}`, 'p');
-        V._flying.add(got.u); V.render(); V.flyNewHand(1, V.pileEl('p'), 0);
-        this.syncPvpState();
+        const res = await this.searchDeck({
+          from: 'top', topN: 2, restTo: 'bottom', shuffle: false,
+          title: '偵查指令：選 1 張加入手牌（另 1 張放回牌庫底）',
+          max: 1, min: 1, dest: 'hand', tag: 'ab', label: '偵查指令', bonus: true
+        });
+        if (!res.cancelled) { m.abUsed = true; this.syncPvpState(); }
       } else if (c.abAct === 'embrace') {
         const tgs = this.mons('p').filter(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20);
         const tk = tgs.length === 1 ? tgs[0].k : await V.boardPick({ title: '精神擁抱：直接點擊我方超屬性寶可夢填超能 (-20 HP)', keys: tgs.map(x => x.k) });
@@ -285,7 +275,12 @@ export const E = {
     if (c.id === 'ultra_ball' || getTag(c, 'discard') === '2') return g.p.hand.length >= 3 ? ['CAST'] : [];
     if (c.sub === 'supporter') return (g.q.sup || (g.t === 1 && g.f === 'p')) ? [] : ['CAST'];
     if (c.sub === 'stadium') return (g.q.sta || g.sta === c.n) ? [] : ['CAST'];
-    if (c.sub === 'item' && getTag(c, 'draw')) return ['CAST'];
+    if (c.sub === 'item' && (getTag(c, 'draw') || getTag(c, 'search') || getTag(c, 'recover') || getTag(c, 'shuf_draw') || getTag(c, 'discard_hand'))) {
+      const sr = getTag(c, 'search');
+      if (sr && String(sr).includes(':bench') && !this.benFree('p').length) return [];
+      if (getTag(c, 'recover') && !g.p.dis.length) return [];
+      return ['CAST'];
+    }
     return [];
   },
   canPlay(i) { return this.targets(i).length > 0; },
@@ -813,15 +808,7 @@ export const E = {
     } else V.render();
     try {
       if (await V.coin(`發動競技場「${this.G.sta}」`, heads)) {
-        const okFn = o => DB[o.id]?.cat === 'pokemon';
-        const res = await V.deckPick({ title: '桌台市正面：選擇 1 隻寶可夢加入手牌', deck: this.G.p.dk, filterFn: okFn, maxPick: 1, minPick: 0, tag: 'sta' });
-        const got = this.takeDeck(this.G.p.dk, res, okFn);
-        if (got.length) {
-          this.G.p.hand.push(got[0]);
-          this.log(`桌台市正面：檢索「${DB[got[0].id].n}」`, 'p');
-          V._flying.add(got[0].u); V.render(); V.flyNewHand(1, V.pileEl('p'), 0);
-        } else this.log('桌台市正面：未選擇寶可夢，已重洗牌庫', 'p');
-        this.G.p.dk = this.shuf(this.G.p.dk);
+        await this.searchDeck({ title: '桌台市正面：選擇 1 隻寶可夢加入手牌', filter: 'pokemon', max: 1, min: 0, dest: 'hand', tag: 'sta', label: '桌台市正面', emptyLog: '桌台市正面：未選擇寶可夢，已重洗牌庫' });
       } else this.log('桌台市：反面', 'p');
     } finally { this.setBusy(false); V.render(); this.syncPvpState(); }
   },
@@ -939,43 +926,8 @@ export const E = {
         this.bonus(); if (window.__A3D__?.active && window.__A3D__?.ready && window.__A3D__.fxPlayStadium) window.__A3D__.fxPlayStadium(c, 'p'); else FX.cast(c, pt); V.toast(`競技場「${c.n}」進場`);
         this.log(`放置競技場「${c.n}」`, 'p');
         V.render();
-      } else if (c.id === 'research' || getTag(c, 'discard_hand')) {
-        const n = drawTag || 7;
-        p.hand.splice(idx, 1); p.dis.push(o, ...p.hand); p.hand = [];
-        if (c.sub === 'supporter') g.q.sup = 1;
-        this.bonus(); FX.cast(c, pt);
-        this.log(`${c.n}：棄牌抽 ${n} 張（不洗牌）`, 'p');
-        this.draw('p', n, 1);
-      } else if (c.id === 'iono' || getTag(c, 'tuck_draw') === 'prize') {
-        p.hand.splice(idx, 1); p.dis.push(o); g.q.sup = 1;
-        ['p', 'a'].forEach(k => {
-          const pl = g[k];
-          pl.dk.push(...this.shuf(pl.hand));
-          pl.hand = [];
-          this.draw(k, pl.prz.length, k === 'p');
-        });
-        this.bonus(); FX.cast(c, pt);
-        this.log('奇樹：手牌洗勻放牌庫底再抽', 'p');
-        V.render();
-      } else if (c.id === 'judge' || shufDrawTag > 0) {
-        const n = shufDrawTag || 4;
-        p.hand.splice(idx, 1); p.dis.push(o);
-        if (c.sub === 'supporter') g.q.sup = 1;
-        ['p', 'a'].forEach(k => {
-          const pl = g[k];
-          pl.dk.push(...pl.hand); pl.hand = [];
-          pl.dk = this.shuf(pl.dk);
-          this.draw(k, n, k === 'p');
-        });
-        this.bonus(); FX.cast(c, pt);
-        this.log(`${c.n}：雙方重洗牌庫抽 ${n} 張`, 'p');
-        V.render();
-      } else if (drawTag > 0) {
-        p.hand.splice(idx, 1); p.dis.push(o);
-        if (c.sub === 'supporter') g.q.sup = 1;
-        this.bonus(); FX.cast(c, pt);
-        this.log(`${c.n}：抽 ${drawTag} 張`, 'p');
-        this.draw('p', drawTag, 1);
+      } else {
+        await execTagCard({ E: this, V, DB, FX, getTag }, { c, o, idx, pt, drawTag, shufDrawTag });
       }
     } finally {
       this.setBusy(false);
@@ -991,27 +943,17 @@ export const E = {
     p.hand.forEach((o, i) => { if (rs.has(i)) p.dis.push(o); });
     p.hand = p.hand.filter((_, i) => !rs.has(i));
     this.bonus(); FX.cast(DB.ultra_ball, pt);
-    const okFn = o => DB[o.id]?.cat === 'pokemon';
-    const res = await V.deckPick({ title: '高級球：選擇 1 隻寶可夢加入手牌', deck: p.dk, filterFn: okFn, maxPick: 1, minPick: 0, tag: 'ub' });
-    const got = this.takeDeck(p.dk, res, okFn);
-    if (got.length) {
-      p.hand.push(got[0]);
-      this.log(`高級球檢索「${DB[got[0].id].n}」`, 'p');
-      V._flying.add(got[0].u); V.render(); V.flyNewHand(1, V.pileEl('p'), 0);
-    } else this.log('高級球：未選擇寶可夢，已重洗牌庫', 'p');
-    p.dk = this.shuf(p.dk);
+    await this.searchDeck({ title: '高級球：選擇 1 隻寶可夢加入手牌', filter: 'pokemon', max: 1, min: 0, dest: 'hand', tag: 'ub', label: '高級球', emptyLog: '高級球：未選擇寶可夢，已重洗牌庫' });
   },
   doEvo(s, m, o, k) {
     m.stack.push(o); m.id = o.id; m.cond = null; m.abUsed = false; m.t = this.G.t;
     V.render(); FX.evoFlash(V.slotEl(k));
     this.log(`${s === 'p' ? '你' : 'AI'}進化「${DB[o.id].n}」`, s);
     if (DB[o.id]?.onEvo === 'infernal') {
-      let n = 0, dk = this.G[s].dk;
-      for (let i = dk.length - 1; i >= 0 && n < 2; i--) {
-        if (dk[i].id === 'e_fire') { m.en.push(dk.splice(i, 1)[0]); n++; }
-      }
-      this.G[s].dk = this.shuf(dk);
-      if (n) { this.log(`煉獄支配填附 ${n} 火能（已洗牌）`, s); V.render(); }
+      const got = pullFromPool(this.G[s].dk, makeCardFilter('id:e_fire', DB), 2);
+      got.forEach(e => m.en.push(e));
+      this.G[s].dk = this.shuf(this.G[s].dk);
+      if (got.length) { this.log(`煉獄支配填附 ${got.length} 火能（已洗牌）`, s); V.render(); }
     }
   },
 
@@ -1309,9 +1251,7 @@ export const E = {
       const heads = fairCoin();
       await V.coin(`電腦發動競技場「${g.sta}」`, heads);
       if (heads) {
-        const pi = a.dk.findIndex(o => DB[o.id]?.cat === 'pokemon');
-        if (pi >= 0) { const got = a.dk.splice(pi, 1)[0]; a.hand.push(got); this.log(`[電腦] 桌台市正面：檢索了「${DB[got.id].n}」`, 'a'); }
-        a.dk = this.shuf(a.dk);
+        await this.searchDeck({ side: 'a', filter: 'pokemon', max: 1, dest: 'hand', label: '[電腦] 桌台市正面' });
       } else this.log('[電腦] 桌台市：反面', 'a');
       V.render(); await this.wait(200);
     }
