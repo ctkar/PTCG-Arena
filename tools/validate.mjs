@@ -42,6 +42,52 @@ if (ver) {
   }
 }
 
+
+// 3. Static 3D Spatial, Ownership & Symmetry Invariants
+{
+  const a3d = fs.readFileSync(path.join(repo, 'js/arena3d.js'), 'utf8');
+  const eng = fs.readFileSync(path.join(repo, 'js/engine.js'), 'utf8');
+  const css3d = fs.readFileSync(path.join(repo, 'css/arena3d.css'), 'utf8');
+
+  // 3a. Opponent hand clearance behind & above white bezel (MAT_D/2 + 0.44 = 5.14, bezel top = 0.23)
+  const mMatD = a3d.match(/MAT_D\s*=\s*([\d.]+)/);
+  const mOpp = a3d.match(/this\._oppHandGroup\.position\.set\(\s*([^,]+),\s*([^,]+),\s*([^)]+)\)/);
+  if (!mMatD || !mOpp) errs.push('Spatial gate: missing MAT_D or _oppHandGroup.position.set');
+  else {
+    const bezelBackZ = -(Number(mMatD[1]) / 2 + 0.44);
+    const ohY = Number(mOpp[2]), ohZ = Number(mOpp[3]);
+    if (!(ohZ <= bezelBackZ - 0.35)) errs.push(`Spatial gate: _oppHandGroup z=${ohZ} clips white bezel backZ=${bezelBackZ.toFixed(2)}`);
+    if (!(ohY >= 0.65)) errs.push(`Spatial gate: _oppHandGroup y=${ohY} too low (clips bezel top 0.23)`);
+  }
+
+  // 3b. Single-ownership flight lock symmetry (player V._flying <-> opponent _oppFlyingCount)
+  if (!a3d.includes('_oppFlyingCount') || !a3d.includes('reserveOppFlight(')) {
+    errs.push('Ownership gate: missing _oppFlyingCount / reserveOppFlight in js/arena3d.js');
+  }
+  if (!eng.includes('reserveOppFlight?.(')) {
+    errs.push('Ownership gate: engine.js does not reserve opponent hand before V.render()');
+  }
+
+  // 3c. Rounded 180deg-aligned card backs & no double-flip on opponent faceDown slot
+  if (!a3d.includes('_makeRoundedBackCard(')) {
+    errs.push('Geometry gate: missing _makeRoundedBackCard in js/arena3d.js');
+  }
+  if (a3d.includes("so.topGrp.rotation.y = so.key.startsWith('a-') ? Math.PI : 0")) {
+    errs.push('Symmetry gate: opponent faceDown slot double-flips Pokeball orientation');
+  }
+
+  // 3d. Bench attachment protrusion clamp (prevents clipping bezel or active slot)
+  const mMaxOff = a3d.match(/const maxOff = isBench \? ([\d.]+)/);
+  if (!mMaxOff || Number(mMaxOff[1]) > 0.36) {
+    errs.push('Spatial gate: _attachPose bench maxOff exceeds safe bezel/active clearance (0.36)');
+  }
+
+  // 3e. Hand dock must never clip hovered cards
+  if (!css3d.includes('overflow:visible!important')) {
+    errs.push('Layout gate: css/arena3d.css missing overflow:visible guard on hand dock');
+  }
+}
+
 if (errs.length) {
   console.error('[VALIDATE FAIL]\n - ' + errs.join('\n - '));
   process.exit(1);

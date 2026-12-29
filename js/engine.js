@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=92';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=92';
-import { Arena3D } from './arena3d.js?v=92';
-import { FX } from './fx.js?v=92';
-import { Net } from './net.js?v=92';
-import { Bus } from './bus.js?v=92';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=92';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=92';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=93';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=93';
+import { Arena3D } from './arena3d.js?v=93';
+import { FX } from './fx.js?v=93';
+import { Net } from './net.js?v=93';
+import { Bus } from './bus.js?v=93';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=93';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=93';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -479,8 +479,9 @@ export const E = {
     if (st.ph === 'setup' && firstChosen && this._dealtSeed !== st.seed && this.G.p.hand.length) {
       this._dealtSeed = st.seed;
       this.G.p.hand.forEach(o => V._flying.add(o.u));
+      window.__A3D__?.reserveOppFlight?.(this.G.a.hand.length);
       V.render();
-      setTimeout(() => { V.flyNewHand(this.G.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(this.G.a.hand.length, 'a'); }, 180);
+      (Arena3D._sched ? Arena3D._sched(() => { if (!this.G) return; V.flyNewHand(this.G.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(this.G.a.hand.length, 'a'); }, 180) : setTimeout(() => { if (!this.G) return; V.flyNewHand(this.G.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(this.G.a.hand.length, 'a'); }, 180));
     }
     if (!seedChanged && prevOppPrz === 0 && this.G.a.prz.length > 0) window.__A3D__?.fxDealPrizes?.('a');
     if (!seedChanged && this.G.sta && this.G.sta !== prevSta && this.G.turnRole !== this._pvpRole) {
@@ -614,10 +615,11 @@ export const E = {
     this._announcedFirstSeed = g.seed;
     this._dealtSeed = g.seed;
     g.p.hand.forEach(o => V._flying.add(o.u));
+    window.__A3D__?.reserveOppFlight?.(g.a.hand.length);
     this.log(`${S.d.user || '訓練家'} 選擇${goFirst ? '先攻' : '後攻'}`, 'p');
     V.closeCoinHud?.(); V.closeM(); V.render();
     V.toast(`你選擇了${goFirst ? '先攻' : '後攻'}`);
-    setTimeout(() => { V.flyNewHand(g.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(g.a.hand.length, 'a'); }, 180);
+    (Arena3D._sched ? Arena3D._sched(() => { if (!this.G) return; V.flyNewHand(g.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(g.a.hand.length, 'a'); }, 180) : setTimeout(() => { if (!this.G) return; V.flyNewHand(g.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(g.a.hand.length, 'a'); }, 180));
     this.syncPvpState();
   },
   enterPvpFromRoom(data) {
@@ -769,6 +771,7 @@ export const E = {
     }
     this.log(`擺陣階段（${f === 'p' ? '我方先攻' : '我方後攻'}）`);
     this.G.p.hand.forEach(o => V._flying.add(o.u));
+    window.__A3D__?.reserveOppFlight?.(this.G.a.hand.length);
     V.render();
     V.flyNewHand(this.G.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(this.G.a.hand.length, 'a');
   },
@@ -820,7 +823,7 @@ export const E = {
       this.log(`第${this.G.t}回 你的回合`, 'p');
       if (window.__A3D__?.returnToBattleCam?.()) {
         const _dc = this.draw('p', 1, 0);
-        if (_dc) { const _no = this.G.p.hand[this.G.p.hand.length - 1]; V._flying.add(_no.u); V.render(); setTimeout(() => { if (this.G) V.flyNewHand(1, V.pileEl('p'), 0); }, 280); }
+        if (_dc) { const _no = this.G.p.hand[this.G.p.hand.length - 1]; V._flying.add(_no.u); V.render(); (Arena3D._sched ? Arena3D._sched(() => { if (this.G) V.flyNewHand(1, V.pileEl('p'), 0); }, 280) : setTimeout(() => { if (this.G) V.flyNewHand(1, V.pileEl('p'), 0); }, 280)); }
       } else this.draw('p', 1, 1);
       Clock.turn(() => {
         if (!this.G || this.G.ph !== 'main' || this.busy) return;

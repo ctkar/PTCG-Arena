@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=92';
-import { isOppPhase } from './fsm.js?v=92';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=92';
+import { Bus } from './bus.js?v=93';
+import { isOppPhase } from './fsm.js?v=93';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=93';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -523,7 +523,7 @@ export const Arena3D = {
   camKey: 'battle', V: null, E: null, DB: null, S: null,
   _texCache: new Map(), _backTex: null, _slotObjs: {}, _prizeMeshes: { a:[], p:[] },
   _prizeDealLock: { a:false, p:false },
-  _oppHandGroup: null, _oppHandLbl: null, _particles: [], _anims: [], _dropTgs: new Set(), _holoMats: [],
+  _oppHandGroup: null, _oppHandLbl: null, _oppHandCnt: 0, _oppFlyingCount: 0, _oppReserved: 0, _particles: [], _anims: [], _dropTgs: new Set(), _holoMats: [],
   _lastTurnFlag: null, _lastFrame: 0, _clock: 0, _raf: null, _shake: 0, _wipeProgress: 1, _wipeColor: '#38bdf8',
   _camCur: { pos:[...CAMS.battle.pos], tgt:[...CAMS.battle.tgt], fov:CAMS.battle.fov },
   _hoverKey: null, _hoverDropKey: null, _last3dTap: { k:'', at:0 }, _dragSlotObj: null, _dragTarget: null, _lastDropRelease: null, _dragCamSaved: null, _boardCamSaved: null, _staAnimLock: false, _gxMarkers: {},
@@ -561,7 +561,7 @@ export const Arena3D = {
   },
   setActive(on) {
     this.active = !!on;
-    if (!on) { this._clearTimers(); this._hitStop = 0; this._shake = 0; document.getElementById('a3d-cutin')?.remove(); this.clearCoin(0); document.body.classList.remove('ar3d-on', 'ar3d-drawer-open'); this.clearDragArc(); this.hideLens(); if (this._idleTm) { clearTimeout(this._idleTm); this._idleTm = 0; } if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; } }
+    if (!on) { this._clearTimers(); this._hitStop = 0; this._shake = 0; this._oppFlyingCount = 0; this._oppReserved = 0; document.getElementById('a3d-cutin')?.remove(); this.clearCoin(0); document.body.classList.remove('ar3d-on', 'ar3d-drawer-open'); this.clearDragArc(); this.hideLens(); if (this._idleTm) { clearTimeout(this._idleTm); this._idleTm = 0; } if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; } }
     else if (this.enabled && this.ready) { document.body.classList.add('ar3d-on'); this._onResize(); this.wake(900); }
   },
   setCamera(k, priority = 1) { this.wake?.(900);
@@ -1069,8 +1069,8 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     ['a', 'p'].forEach(sd => {
       const dp = DECK_POS[sd], dg = new THREE.Group(); dg.position.set(dp.x, MAT_Y, dp.z);
       const sideM = new THREE.MeshStandardMaterial({ color:'#e2e8f0', roughness:0.72 });
-      const stack = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.42, 1.2), [sideM, sideM, new THREE.MeshStandardMaterial({ map:this._backTex, roughness:0.42, metalness:0.15 }), new THREE.MeshStandardMaterial({ color:'#1e3a8a', roughness:0.6 }), sideM, sideM]);
-      stack.position.y = 0.21; if (sd === 'a') stack.rotation.y = Math.PI; stack.castShadow = stack.receiveShadow = true; stack.userData = { role:'deck', side:sd }; dg.add(stack);
+      const stack = this._makeRoundedBackCard(0.86, 1.20, 0.42, sd === 'a');
+      stack.position.y = 0.21; stack.traverse(o => { o.userData = { ...(o.userData || {}), role:'deck', side:sd }; }); dg.add(stack);
       const dLbl = this._makeBadgeSprite('牌庫 60', '#091326', '#facc15', 0.78); dLbl.position.set(0, 0.22, 0.96); dg.add(dLbl);
       scene.add(dg); this._decks[sd] = { stack, lbl:dLbl };
 
@@ -1081,11 +1081,11 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       scene.add(wg); this._discards[sd] = { topCard:tc, lbl:wl, topId:'' };
 
       this._prizeMeshes[sd] = []; const baseZ = sd === 'a' ? -2.48 : 2.48;
-      const pGeo = new THREE.BoxGeometry(0.68, 0.024, 0.94), pMats = [sideM, sideM, new THREE.MeshStandardMaterial({ map:this._backTex, roughness:0.38, metalness:0.2 }), sideM, sideM, sideM];
       for (let i = 0; i < 6; i++) {
-        const pBaseX = sd === 'a' ? 5.65 : -5.65; const pxOff = sd === 'a' ? ((i % 2) ? -0.42 : 0.42) : ((i % 2) ? 0.42 : -0.42); const pzOff = sd === 'a' ? (1 - Math.floor(i / 2)) * 1.03 : (Math.floor(i / 2) - 1) * 1.03; const pm = new THREE.Mesh(pGeo, pMats); pm.position.set(pBaseX + pxOff, MAT_Y + 0.015, baseZ + pzOff);
-        if (sd === 'a') pm.rotation.y = Math.PI;
-        pm.castShadow = pm.receiveShadow = true; pm.visible = false; scene.add(pm); this._prizeMeshes[sd].push(pm);
+        const pBaseX = sd === 'a' ? 5.65 : -5.65; const pxOff = sd === 'a' ? ((i % 2) ? -0.42 : 0.42) : ((i % 2) ? 0.42 : -0.42); const pzOff = sd === 'a' ? (1 - Math.floor(i / 2)) * 1.03 : (Math.floor(i / 2) - 1) * 1.03;
+        const pm = this._makeRoundedBackCard(0.68, 0.94, 0.024, sd === 'a');
+        pm.position.set(pBaseX + pxOff, MAT_Y + 0.016, baseZ + pzOff);
+        pm.visible = false; scene.add(pm); this._prizeMeshes[sd].push(pm);
       }
     });
 
@@ -1105,9 +1105,9 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     });
 
     /* Flat Semi-Stacked Opponent Hand Strip + Dedicated Count Badge Right Beside It */
-    this._oppHandGroup = new THREE.Group(); this._oppHandGroup.position.set(0, 0.35, -5.05); scene.add(this._oppHandGroup);
-    this._oppHandLbl = this._makeBadgeSprite('手牌 0', '#091326', '#facc15', 0.85);
-    this._oppHandLbl.position.set(2.4, 0.65, -5.05); scene.add(this._oppHandLbl);
+    this._oppHandGroup = new THREE.Group(); this._oppHandGroup.position.set(0, 0.72, -5.66); scene.add(this._oppHandGroup);
+    this._oppHandLbl = this._makeBadgeSprite('對手手牌 0', '#091326', '#facc15', 0.82);
+    this._oppHandLbl.position.set(2.2, 0.74, -5.58); scene.add(this._oppHandLbl);
 
     this._raycaster = new THREE.Raycaster(); this._ndc = new THREE.Vector2();
     this._dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(MAT_Y + 1.15)); this._dragHit = new THREE.Vector3();
@@ -1540,6 +1540,91 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       }
     });
   },
+  _getCardPlaneGeo(w, h) {
+    if (!this._planeGeoCache) this._planeGeoCache = new Map();
+    const k = `${w.toFixed(3)}_${h.toFixed(3)}`;
+    if (this._planeGeoCache.has(k)) return this._planeGeoCache.get(k);
+    const g = new this.THREE.PlaneGeometry(w, h);
+    this._planeGeoCache.set(k, g);
+    return g;
+  },
+  _makeRoundedBackCard(w = 0.68, h = 0.94, thick = 0.024, oppFlip = false) {
+    const THREE = this.THREE, outer = new THREE.Group(), inner = new THREE.Group();
+    if (oppFlip) inner.rotation.y = Math.PI;
+    outer.add(inner);
+    const body = new THREE.Mesh(
+      this._getRoundedSlabGeo(w, h),
+      new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.68, metalness: 0.14 })
+    );
+    body.scale.y = thick / CT;
+    body.userData = { ownGeo: false };
+    body.castShadow = body.receiveShadow = true;
+    inner.add(body);
+    const pGeo = this._getCardPlaneGeo(w, h);
+    const top = new THREE.Mesh(
+      pGeo,
+      new THREE.MeshStandardMaterial({ map: this._backTex, transparent: true, alphaTest: 0.35, roughness: 0.42, metalness: 0.15 })
+    );
+    top.rotation.x = -Math.PI / 2;
+    top.position.y = thick / 2 + 0.002;
+    top.userData = { ownGeo: false };
+    inner.add(top);
+    const bot = new THREE.Mesh(
+      pGeo,
+      new THREE.MeshStandardMaterial({ map: this._backTex, transparent: true, alphaTest: 0.35, roughness: 0.46 })
+    );
+    bot.rotation.x = Math.PI / 2;
+    bot.position.y = -thick / 2 - 0.002;
+    bot.userData = { ownGeo: false };
+    inner.add(bot);
+    return outer;
+  },
+  _oppHandSlotPos(i, total) {
+    const show = Math.max(1, Math.min(total || 1, 10));
+    const step = show > 7 ? 0.36 : show > 5 ? 0.42 : 0.48;
+    const totalW = (show - 1) * step;
+    const idx = Math.max(0, Math.min(show - 1, i));
+    const base = this._oppHandGroup ? this._oppHandGroup.position : { x: 0, y: 0.72, z: -5.66 };
+    return { x: base.x - totalW / 2 + idx * step, y: base.y, z: base.z + idx * 0.022, totalW };
+  },
+  reserveOppFlight(count = 1) {
+    const n = Math.min(Math.max(0, Math.floor(count || 0)), 10);
+    if (!n) return;
+    this._oppFlyingCount = Math.min(10, (this._oppFlyingCount || 0) + n);
+    this._oppReserved = Math.min(10, (this._oppReserved || 0) + n);
+    this._refreshOppHand();
+    this._sched(() => {
+      if (this._oppFlyingCount > 0) {
+        this._oppFlyingCount = 0; this._oppReserved = 0; this._refreshOppHand();
+      }
+    }, 3600);
+  },
+  _refreshOppHand() {
+    const oh = this._oppHandGroup; if (!oh || !this.ready) return;
+    const cnt = Math.max(0, this._oppHandCnt || 0);
+    const vis = Math.max(0, cnt - Math.max(0, this._oppFlyingCount || 0));
+    const show = Math.min(vis, 10);
+    if (oh.userData.show !== show) {
+      oh.userData.show = show;
+      this._clearGrp(oh);
+      const step = show > 7 ? 0.36 : show > 5 ? 0.42 : 0.48;
+      const totalW = Math.max(0, (show - 1) * step);
+      for (let i = 0; i < show; i++) {
+        const card = this._makeRoundedBackCard(0.56, 0.78, 0.018, true);
+        card.position.set(-totalW / 2 + i * step, 0, i * 0.022);
+        card.rotation.x = Math.PI / 2 - 0.32;
+        oh.add(card);
+      }
+      if (this._oppHandLbl) {
+        const bx = show > 0 ? Math.max(1.45, totalW / 2 + 1.05) : 1.45;
+        this._oppHandLbl.position.set(bx, 0.74, -5.58);
+      }
+    }
+    if (this._oppHandLbl) {
+      this._updateBadgeSprite(this._oppHandLbl, `對手手牌 ${vis}`, '#091326', '#facc15');
+      this._oppHandLbl.visible = true;
+    }
+  },
   _getRoundedSlabGeo(w, h) {
     if (!this._slabGeoCache) this._slabGeoCache = new Map();
     const k = `${w.toFixed(3)}_${h.toFixed(3)}`;
@@ -1581,12 +1666,19 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
   },
 
   /* Exact 图一 (1-3 Vertical) / 图二 (4+ Horizontal -90deg Left-Aligned Upward Staircase) */
-  _attachPose(idx, nTotal, w, h) {
+  _attachPose(idx, nTotal, w, h, slotKey = '') {
+    const isBench = String(slotKey || '').includes('-ben-');
+    const maxOff = isBench ? 0.34 : 0.48;
     const isHoriz = nTotal >= 4;
-    const layer = nTotal - 1 - idx; // oldest highest under Pokemon, newest at layer 0 on mat
+    const layer = nTotal - 1 - idx;
     const y = CT / 2 + layer * LAYER_STEP;
-    if (!isHoriz) return { x: 0, y, z: -(idx + 1) * 0.26, rotY: 0 };
-    return { x: (h - w) / 2, y, z: -0.14 - idx * 0.24, rotY: -Math.PI / 2 };
+    if (!isHoriz) {
+      const step = Math.min(0.18, maxOff / Math.max(1, nTotal));
+      return { x: 0, y, z: -(idx + 1) * step, rotY: 0 };
+    }
+    const maxZ = (h - w) / 2 + maxOff;
+    const step = Math.min(0.14, maxZ / Math.max(1, nTotal));
+    return { x: (h - w) / 2, y, z: -(idx + 1) * step, rotY: -Math.PI / 2 };
   },
 
   sync(g, V, E, DB, S) { if (!this._wakeHooked && Array.isArray(this._anims) && Array.isArray(this._particles)) { const _ap = Array.prototype.push; this._anims.push = (...args) => { const n = _ap.apply(this._anims, args); this.wake(1000); return n; }; this._particles.push = (...args) => { const n = _ap.apply(this._particles, args); this.wake(1000); return n; }; this._wakeHooked = 1; } this.wake?.(700);
@@ -1671,20 +1763,8 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     });
 
     /* Opponent Flat Semi-Stacked Hand Row + Count Badge Right Beside It */
-    const oh = this._oppHandGroup, cnt = preCoin ? 0 : g.a.hand.length;
-    if (oh.userData.cnt !== cnt) {
-      oh.userData.cnt = cnt; this._clearGrp(oh);
-      const show = Math.min(cnt, 10), step = show > 6 ? 0.34 : 0.44, totalW = (show - 1) * step;
-      for (let i = 0; i < show; i++) {
-        const m = new this.THREE.Mesh(new this.THREE.BoxGeometry(0.56, 0.78, 0.016), new this.THREE.MeshStandardMaterial({ map:this._backTex, roughness:0.45 }));
-        m.position.set(-totalW / 2 + i * step, 0.14, i * 0.018);
-        m.rotation.set(-0.32, 0, 0);
-        oh.add(m);
-      }
-      this._oppHandLbl.position.set(Math.max(1.2, totalW / 2 + 0.95), 0.56, -5.02);
-    }
-    this._updateBadgeSprite(this._oppHandLbl, `對手手牌 ${cnt}`, '#091326', '#facc15');
-    this._oppHandLbl.visible = true;
+    this._oppHandCnt = preCoin ? 0 : g.a.hand.length;
+    this._refreshOppHand();
 
     Object.keys(SLOT_POS).forEach(k => this._syncSlot(this._slotObjs[k], E.byKey(k), g, V, E, DB));
     const bsOpp = Boolean(V?.boardSel && (V.boardSel.kind === 'spread' || [...(V.boardSel.keys || [])].some(k => k.startsWith('a-'))));
@@ -1768,7 +1848,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       const atts = [...m.en, ...(m.tool ? [m.tool] : [])];
       const n = atts.length;
       atts.forEach((eo, i) => {
-        const pose = this._attachPose(i, n, so.w, so.h);
+        const pose = this._attachPose(i, n, so.w, so.h, so.key);
         const ec = DB[eo.id] || { id: eo.id, cat: 'energy', type: 'colorless' };
         const slab = this._makeCardSlab(ec, so.w * 0.98, so.h * 0.98);
         slab.position.set(pose.x, pose.y, pose.z);
@@ -1816,7 +1896,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     const hideOpp = Boolean(g.ph === 'setup' && so.key.startsWith('a-'));
     if (hideOpp) {
       so.faceDown = true;
-      if (so.topGrp) { so.topGrp.rotation.z = Math.PI; so.topGrp.rotation.y = so.key.startsWith('a-') ? Math.PI : 0; }
+      if (so.topGrp) { so.topGrp.rotation.z = Math.PI; so.topGrp.rotation.y = so.key.startsWith('p-') ? Math.PI : 0; }
       if (so.hudSprite) so.hudSprite.visible = false;
     } else if (so.faceDown) {
       so.faceDown = false;
@@ -2587,18 +2667,17 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     const dp = DECK_POS[side], pms = this._prizeMeshes[side];
     pms.forEach(pm => { pm.visible = false; });
     pms.forEach((pm, i) => {
-      setTimeout(() => {
-        SFX.play('draw');
-        const m = new this.THREE.Mesh(new this.THREE.BoxGeometry(0.68, 0.024, 0.94), new this.THREE.MeshStandardMaterial({ map:this._backTex }));
-        if (side === 'a') m.rotation.y = Math.PI;
+      this._sched(() => {
+        SFX.play('dealCard');
+        const m = this._makeRoundedBackCard(0.68, 0.94, 0.024, side === 'a');
         m.position.set(dp.x, MAT_Y + 0.35, dp.z); this.scene.add(m);
         const tx = pm.position.x, tz = pm.position.z;
         this._anims.push({
           t: 0, dur: 0.34,
           update: u => { const e = 1 - Math.pow(1 - u, 2.2); m.position.set(dp.x + (tx - dp.x) * e, MAT_Y + 0.35 * (1 - e) + Math.sin(u * Math.PI) * 1.45, dp.z + (tz - dp.z) * e); },
-          done: () => { this.scene.remove(m); m.geometry.dispose(); m.material.dispose(); pm.visible = true; if (i === pms.length - 1) this._prizeDealLock[side] = false; }
+          done: () => { this.scene.remove(m); this._clearGrp(m); pm.visible = true; if (i === pms.length - 1) this._prizeDealLock[side] = false; }
         });
-      }, i * 75);
+      }, i * 80);
     });
   },
 
@@ -2621,9 +2700,9 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       this._raycaster.setFromCamera(this._ndc, this.camera);
       const hitP = new THREE.Vector3();
       if (this._raycaster.ray.intersectPlane(this._dragPlane, hitP)) startP.copy(hitP);
-      else startP.set(0, MAT_Y + 1.15, opts.side === 'a' ? -4.85 : 4.4);
+      else startP.set(0, opts.side === 'a' ? 0.72 : (MAT_Y + 1.15), opts.side === 'a' ? -5.66 : 4.4);
     } else if (opts.side === 'a') {
-      startP.set(0, MAT_Y + 1.35, -4.85);
+      startP.set(0, 0.72, -5.66);
     } else {
       startP.set(0, MAT_Y + 1.15, 4.4);
     }
@@ -2725,7 +2804,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
         : new THREE.Vector3(DECK_POS.p.x, MAT_Y + 0.42, DECK_POS.p.z);
       const revPos = center.clone().addScaledVector(right, (i - (n - 1) / 2) * stepX);
       const ctrlPos = revPos.clone().lerp(handTgt, 0.42).addScaledVector(up, 0.65).addScaledVector(right, (i - (n - 1) / 2) * 0.18);
-      setTimeout(() => {
+      this._sched(() => {
         SFX.play(fromType === 'prize' ? 'en' : 'draw');
         if (fromType === 'prize') this._spawnParticles(srcP.x, 0.3, srcP.z, '#fde047', 12, 3.2);
         const slab = this._makeCardSlab(this.DB?.[o.id], 0.92 * cardSc, 1.29 * cardSc);
@@ -2767,18 +2846,63 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
   },
 
   fxDraw(count = 1, side = 'p', cardObjs = null, onCardLand = null) {
-    if (side === 'a') { SFX.arm('draw', 'drawOpp', 900); SFX.play('drawOpp'); } else if (count >= 4) { SFX.arm('draw', 'dealCard', 1200); } else { SFX.arm('draw', 'drawMe', 900); }
+    if (side === 'a') { SFX.arm('draw', 'drawOpp', 900); } else if (count >= 4) { SFX.arm('draw', 'dealCard', 1200); } else { SFX.arm('draw', 'drawMe', 900); }
     if (!this.ready) { (cardObjs || []).forEach(o => onCardLand?.(o.u)); return; }
     if (side === 'p' && Array.isArray(cardObjs) && cardObjs.length) {
       this.fxRevealToHand(cardObjs, 'deck', [], onCardLand);
       return;
     }
+    const n = Math.min(Math.max(0, Math.floor(count || 0)), 10);
+    if (!n) return;
     const dp = DECK_POS[side];
-    for (let i = 0; i < Math.min(count, 7); i++) setTimeout(() => {
-      SFX.play('draw'); const m = new this.THREE.Mesh(new this.THREE.BoxGeometry(0.76, 0.02, 1.06), new this.THREE.MeshStandardMaterial({ map:this._backTex }));
-      m.position.set(dp.x, MAT_Y + 0.42, dp.z); this.scene.add(m);
-      this._anims.push({ t:0, dur:0.42, update:u => { const e = 1 - Math.pow(1 - u, 2.2); m.position.set(dp.x + (0 - dp.x) * e, MAT_Y + 0.42 + Math.sin(u * Math.PI) * 1.6, dp.z + ((side === 'p' ? 5.2 : -5.1) - dp.z) * e); }, done:() => { this.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } });
-    }, i * 70);
+    let startSlot = 0, targetTotal = n;
+    if (side === 'a') {
+      const useRes = Math.min(this._oppReserved || 0, n);
+      this._oppReserved = Math.max(0, (this._oppReserved || 0) - useRes);
+      const extra = n - useRes;
+      if (extra > 0) this._oppFlyingCount = Math.min(10, (this._oppFlyingCount || 0) + extra);
+      this._oppHandCnt = Math.max(this._oppHandCnt || 0, this._oppFlyingCount);
+      startSlot = Math.max(0, this._oppHandCnt - this._oppFlyingCount);
+      targetTotal = Math.min(Math.max(this._oppHandCnt, startSlot + n), 10);
+      this._refreshOppHand();
+      this._sched(() => {
+        if (this._oppFlyingCount > 0) { this._oppFlyingCount = 0; this._oppReserved = 0; this._refreshOppHand(); }
+      }, n * 120 + 1800);
+    }
+    for (let i = 0; i < n; i++) {
+      this._sched(() => {
+        SFX.play(side === 'a' ? (n >= 4 ? 'dealCard' : 'drawOpp') : 'draw');
+        const m = this._makeRoundedBackCard(0.56, 0.78, 0.018, side === 'a');
+        m.position.set(dp.x, MAT_Y + 0.42, dp.z);
+        this.scene.add(m);
+        const tgt = side === 'a'
+          ? this._oppHandSlotPos(startSlot + i, targetTotal)
+          : { x: (i - (n - 1) / 2) * 0.42, y: MAT_Y + 0.55, z: 5.2 };
+        const endRotX = side === 'a' ? (Math.PI / 2 - 0.32) : 0;
+        const cx = (dp.x + tgt.x) * 0.5;
+        const cy = Math.max(MAT_Y + 1.85, tgt.y + 1.35) + (i % 2) * 0.14;
+        const cz = (dp.z + tgt.z) * 0.5 - (side === 'a' ? 0.35 : -0.25);
+        this._anims.push({
+          t: 0, dur: 0.42,
+          update: u => {
+            const e = 1 - Math.pow(1 - u, 2.3), iv = 1 - e;
+            m.position.set(
+              iv * iv * dp.x + 2 * iv * e * cx + e * e * tgt.x,
+              iv * iv * (MAT_Y + 0.42) + 2 * iv * e * cy + e * e * tgt.y,
+              iv * iv * dp.z + 2 * iv * e * cz + e * e * tgt.z
+            );
+            m.rotation.x = endRotX * e;
+          },
+          done: () => {
+            this.scene.remove(m); this._clearGrp(m);
+            if (side === 'a') {
+              this._oppFlyingCount = Math.max(0, (this._oppFlyingCount || 0) - 1);
+              this._refreshOppHand();
+            }
+          }
+        });
+      }, i * 110);
+    }
   },
   fxPrize(idxs = [], side = 'p', cardObjs = null, onCardLand = null) {
     if (!this.ready) { (cardObjs || []).forEach(o => onCardLand?.(o.u)); return; }
@@ -2786,11 +2910,44 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       this.fxRevealToHand(cardObjs, 'prize', idxs, onCardLand);
       return;
     }
-    idxs.forEach((idx, i) => setTimeout(() => {
-      const pm = this._prizeMeshFor(side, idx), sx = pm ? pm.position.x : -5.65, sz = pm ? pm.position.z : -2.48;
-      const m = new this.THREE.Mesh(new this.THREE.BoxGeometry(0.76, 0.02, 1.06), new this.THREE.MeshStandardMaterial({ map:this._backTex })); m.position.set(sx, 0.3, sz); this.scene.add(m);
-      this._anims.push({ t:0, dur:0.52, update:u => { m.position.set(sx + (0 - sx) * u, 0.3 + Math.sin(u * Math.PI) * 1.8, sz + (-5.1 - sz) * u); }, done:() => { this.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } });
-    }, i * 95));
+    const list = (idxs || []).slice(0, 6);
+    if (!list.length) return;
+    let startSlot = 0, targetTotal = list.length;
+    if (side === 'a') {
+      this._oppFlyingCount = Math.min(10, (this._oppFlyingCount || 0) + list.length);
+      this._oppHandCnt = Math.max(this._oppHandCnt || 0, this._oppFlyingCount);
+      startSlot = Math.max(0, this._oppHandCnt - this._oppFlyingCount);
+      targetTotal = Math.min(Math.max(this._oppHandCnt, startSlot + list.length), 10);
+      this._refreshOppHand();
+    }
+    list.forEach((idx, i) => this._sched(() => {
+      SFX.play('dealCard');
+      const pm = this._prizeMeshFor(side, idx), sx = pm ? pm.position.x : 5.65, sz = pm ? pm.position.z : -2.48;
+      const m = this._makeRoundedBackCard(0.56, 0.78, 0.018, side === 'a');
+      m.position.set(sx, MAT_Y + 0.30, sz); this.scene.add(m);
+      const tgt = side === 'a' ? this._oppHandSlotPos(startSlot + i, targetTotal) : { x: 0, y: MAT_Y + 0.55, z: 5.2 };
+      const endRotX = side === 'a' ? (Math.PI / 2 - 0.32) : 0;
+      const cx = (sx + tgt.x) * 0.5, cy = Math.max(MAT_Y + 2.0, tgt.y + 1.45), cz = (sz + tgt.z) * 0.5;
+      this._anims.push({
+        t: 0, dur: 0.48,
+        update: u => {
+          const e = 1 - Math.pow(1 - u, 2.2), iv = 1 - e;
+          m.position.set(
+            iv * iv * sx + 2 * iv * e * cx + e * e * tgt.x,
+            iv * iv * (MAT_Y + 0.30) + 2 * iv * e * cy + e * e * tgt.y,
+            iv * iv * sz + 2 * iv * e * cz + e * e * tgt.z
+          );
+          m.rotation.x = endRotX * e;
+        },
+        done: () => {
+          this.scene.remove(m); this._clearGrp(m);
+          if (side === 'a') {
+            this._oppFlyingCount = Math.max(0, (this._oppFlyingCount || 0) - 1);
+            this._refreshOppHand();
+          }
+        }
+      });
+    }, i * 110));
   },
 
   _elemTheme(type) {
