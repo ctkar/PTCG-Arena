@@ -352,14 +352,14 @@ body.mode-mobile .hcard{height:clamp(80px,28vh,114px)}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:9990!important}
 .hp-bar,.hud-bar,.bar-3d{z-index:20!important}
 
-/* ptcg-mobile-pack-v5 (auto-landscape no wall, pinned picker footer, zero button overlap, readable counts) */
+/* ptcg-mobile-pack-v6 (fix deckPick Safari overlap + Pokemon Champions side team HUD rails) */
 html,body{background:#0b1528!important;color-scheme:dark;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:manipulation}
 *{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 img{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none}
 input,textarea,select{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
 #p-hint{display:none!important}
-#p-hand,.dk-row-grid,.m-cards,.mbox,.lib-grid,.ptcg-sel-box{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.dk-row-grid{touch-action:pan-x}.m-cards,.mbox{touch-action:pan-y}
+#p-hand,.dk-row-grid,.m-cards,.mbox,.lib-grid,.ptcg-sel-box,.ptcg-team-list{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.dk-row-grid{touch-action:pan-x}.m-cards,.mbox,.ptcg-team-list{touch-action:pan-y}
 .ep-btn{padding:7px 11px}.ep-btn.sel{border-color:#f43f5e!important;box-shadow:0 0 0 2px #f43f5e!important}
 
 /* Auto-landscape in portrait (zero blocking wall; true landscape stays 100% native) */
@@ -381,55 +381,69 @@ body.ar3d-on #v-battle #hand-dock{bottom:env(safe-area-inset-bottom,0px)}
   .hcard:active .art.foil::after,.hcard:active .card-full.foil::after,.hcard.hand-touch .art.foil::after,.hcard.hand-touch .card-full.foil::after{animation:holo 1.8s ease-in-out 1!important;opacity:.56}
 }
 
+/* Fix #1 (Global & Safari-proof): explicit 5:7 card width in deckPick / pick so cards NEVER collapse or overlap */
+.modal.open.mid-sheet:not(.peek) .dk-row-grid{
+  --dk-h:clamp(146px,38vh,196px);
+  --dk-w:calc(var(--dk-h) * 5 / 7);
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+  align-items:center!important;justify-content:flex-start!important;
+  gap:14px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:8px 6px!important;
+}
+.modal.open.mid-sheet:not(.peek) .dk-row-grid .dk-grp{
+  flex:0 0 auto!important;
+  width:calc(var(--dk-w) + var(--st,0) * 8px)!important;
+  min-width:calc(var(--dk-w) + var(--st,0) * 8px)!important;
+  height:var(--dk-h)!important;
+  padding:0!important;margin:0!important;box-sizing:border-box!important;
+}
+.modal.open.mid-sheet:not(.peek) .dk-row-grid .dk-stk{
+  position:relative!important;width:var(--dk-w)!important;height:var(--dk-h)!important;
+}
+.modal.open.mid-sheet:not(.peek) .dk-row-grid .dk-ghost{
+  position:absolute!important;top:0!important;width:var(--dk-w)!important;height:var(--dk-h)!important;
+}
+.modal.open.mid-sheet:not(.peek) .dk-row-grid .dk-top{
+  position:relative!important;width:var(--dk-w)!important;height:var(--dk-h)!important;z-index:6!important;
+}
+.modal.open.mid-sheet:not(.peek) .m-cards{
+  display:grid!important;grid-template-columns:repeat(auto-fill,minmax(98px,122px))!important;
+  justify-content:center!important;gap:10px!important;padding:6px 4px!important;
+}
+.modal.open.mid-sheet:not(.peek) .m-cards .m-card-btn{
+  width:100%!important;height:auto!important;aspect-ratio:5/7!important;
+}
+
 /* Mobile landscape & auto-rotated portrait: hand peek + ZERO bottom-right overlap + pinned picker footer */
 @media (max-height:520px),(max-width:950px) and (orientation:portrait){
   body.ar3d-on #v-battle #hand-dock{transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .18s ease!important;transform:translateX(-50%) translateY(58%)!important;will-change:transform,opacity}
   body.ar3d-on #v-battle #hand-dock.hand-open{transform:translateX(-50%) translateY(0)!important}
   body.ar3d-on.ptcg-dragging #v-battle #hand-dock{transform:translateX(-50%) translateY(80%)!important;opacity:.22!important;pointer-events:none!important}
 
-  /* Fix #2: Hard 8px gap between #act-dock and .a3d-primary-wrap */
   body.ar3d-on #v-battle .a3d-primary-wrap{
-    position:fixed!important;
-    bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;
-    right:calc(env(safe-area-inset-right,0px) + 10px)!important;
-    width:clamp(168px,24%,224px)!important;
-    height:38px!important;
-    z-index:35!important;
-    margin:0!important;
+    position:fixed!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;right:calc(env(safe-area-inset-right,0px) + 10px)!important;
+    width:clamp(168px,24%,224px)!important;height:38px!important;z-index:35!important;margin:0!important;
   }
-  body.ar3d-on #v-battle #a3d-primary-btn{
-    width:100%!important;height:38px!important;min-height:38px!important;padding:0 12px!important;font-size:13px!important;
-  }
+  body.ar3d-on #v-battle #a3d-primary-btn{width:100%!important;height:38px!important;min-height:38px!important;padding:0 12px!important;font-size:13px!important}
   body.ar3d-on #v-battle #act-dock{
-    position:fixed!important;
-    bottom:calc(env(safe-area-inset-bottom,0px) + 54px)!important;
-    right:calc(env(safe-area-inset-right,0px) + 10px)!important;
-    width:clamp(168px,24%,224px)!important;
-    max-height:calc(100% - 114px)!important;
-    z-index:34!important;
-    margin:0!important;
+    position:fixed!important;bottom:calc(env(safe-area-inset-bottom,0px) + 54px)!important;right:calc(env(safe-area-inset-right,0px) + 10px)!important;
+    width:clamp(168px,24%,224px)!important;max-height:calc(100% - 114px)!important;z-index:34!important;margin:0!important;
   }
 
-  /* Fix #3: Pinned modal footer (不選擇 / 確認 1/1 / 取消 ALWAYS visible, keeps 收起看全場 intact) */
   .modal.open.mid-sheet{padding:6px!important}
   .modal.open.mid-sheet:not(.peek) .mbox{
-    display:flex!important;flex-direction:column!important;
-    max-height:92%!important;width:min(96%,860px)!important;
+    display:flex!important;flex-direction:column!important;max-height:93%!important;width:min(96%,880px)!important;
     overflow:hidden!important;padding:8px 10px!important;gap:6px!important;
   }
   .modal.open.mid-sheet .m-drag{flex:0 0 auto!important}
   .modal.open.mid-sheet:not(.peek) .m-body-hide{
-    display:flex!important;flex-direction:column!important;
-    flex:1 1 auto!important;min-height:0!important;overflow:hidden!important;gap:6px!important;
+    display:flex!important;flex-direction:column!important;flex:1 1 auto!important;min-height:0!important;overflow:hidden!important;gap:6px!important;
   }
   .modal.open.mid-sheet:not(.peek) .dk-row-grid{
+    --dk-h:clamp(124px,43vh,164px);
+    --dk-w:calc(var(--dk-h) * 5 / 7);
     flex:1 1 auto!important;min-height:0!important;max-height:none!important;
-    overflow-x:auto!important;overflow-y:hidden!important;align-items:center!important;padding:4px 2px!important;
   }
-  .modal.open.mid-sheet:not(.peek) .dk-row-grid .dk-grp{height:clamp(112px,42vh,148px)!important;width:auto!important}
-  .modal.open.mid-sheet:not(.peek) .dk-row-grid .dk-stk{height:100%!important}
-  .modal.open.mid-sheet:not(.peek) .dk-row-grid .m-card-btn{height:100%!important;width:auto!important;aspect-ratio:5/7!important}
-  .modal.open.mid-sheet:not(.peek) .m-cards{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important}
+  .modal.open.mid-sheet:not(.peek) .m-cards{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;grid-template-columns:repeat(auto-fill,minmax(84px,106px))!important}
   .modal.open.mid-sheet:not(.peek) .m-body-hide>.row:last-child,
   .modal.open.mid-sheet:not(.peek) .m-body-hide>.g2:last-child,
   .modal.open.mid-sheet:not(.peek) .m-foot{
@@ -440,10 +454,13 @@ body.ar3d-on #v-battle #hand-dock{bottom:env(safe-area-inset-bottom,0px)}
   .modal.open.mid-sheet:not(.peek) .m-foot .btn{min-height:32px!important;padding:4px 14px!important;font-size:13px!important}
 }
 @media (max-width:950px) and (orientation:portrait){
-  .modal.open.mid-sheet:not(.peek) .dk-row-grid .dk-grp{height:clamp(112px,40vw,144px)!important}
+  .modal.open.mid-sheet:not(.peek) .dk-row-grid{
+    --dk-h:clamp(120px,40vw,156px);
+    --dk-w:calc(var(--dk-h) * 5 / 7);
+  }
 }
 
-/* Fix #1: Crisp readable top-bar count pills (敵手 / 敵庫 / 我庫 / 棄牌) */
+/* Top-bar count pills */
 #ptcg-counts-hud{
   position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);
   z-index:36;display:none;align-items:center;gap:6px;pointer-events:auto;
@@ -456,6 +473,67 @@ body.ar3d-on #ptcg-counts-hud{display:flex}
 .ptcg-cnt b{color:#fde047;margin-left:3px}
 .ptcg-cnt.is-btn{border-color:#38bdf8;cursor:pointer}
 .ptcg-cnt.is-btn:active{transform:scale(.95)}
+
+/* Fix #2: Pokemon Champions-style Left (Player / Green) & Right (Opponent / Red) Team HP Rails */
+.ptcg-team-rail{
+  position:fixed;top:calc(env(safe-area-inset-top,0px) + 48px);z-index:28;
+  display:none;flex-direction:column;gap:4px;
+  width:clamp(144px,18.2%,204px);pointer-events:auto;
+}
+body.ar3d-on .ptcg-team-rail{display:flex}
+#ptcg-team-p{left:calc(env(safe-area-inset-left,0px) + 8px);max-height:calc(100% - 140px)}
+#ptcg-team-a{right:calc(env(safe-area-inset-right,0px) + 8px);max-height:calc(100% - 210px)}
+.ptcg-thdr{
+  display:flex;align-items:center;justify-content:space-between;padding:3px 8px;border-radius:7px;
+  font:900 11px/1.2 system-ui,sans-serif;letter-spacing:.04em;flex:0 0 auto;
+}
+.ptcg-thdr.is-p{background:linear-gradient(90deg,rgba(16,185,129,.28),rgba(6,78,59,.88));border:1px solid #34d399;color:#a7f3d0}
+.ptcg-thdr.is-a{background:linear-gradient(90deg,rgba(136,19,55,.88),rgba(244,63,94,.28));border:1px solid #fb7185;color:#fecdd3}
+.ptcg-thdr span{font:800 10.5px/1 var(--mono),monospace;color:#fde047}
+.ptcg-team-list{display:flex;flex-direction:column;gap:4px;overflow-y:auto;min-height:0;padding-right:1px}
+.ptcg-trow{
+  display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;
+  background:rgba(11,21,40,.92);border:1.5px solid rgba(148,163,184,.28);
+  color:#f8fafc;text-align:left;cursor:pointer;width:100%;box-shadow:0 4px 10px rgba(0,0,0,.42);
+  transition:transform .12s ease,border-color .15s ease;
+}
+.ptcg-trow:active{transform:scale(.97)}
+.ptcg-trow.is-p{border-left:3.5px solid #10b981}
+.ptcg-trow.is-a{border-right:3.5px solid #f43f5e}
+.ptcg-trow.is-act.is-p{border-color:#34d399;background:linear-gradient(90deg,rgba(16,185,129,.22),rgba(11,21,40,.95))}
+.ptcg-trow.is-act.is-a{border-color:#fb7185;background:linear-gradient(90deg,rgba(11,21,40,.95),rgba(244,63,94,.22))}
+.ptcg-tav{
+  width:28px;height:28px;border-radius:6px;overflow:hidden;flex:0 0 28px;
+  background:#1e293b;border:1.5px solid rgba(255,255,255,.32);position:relative;
+}
+.ptcg-tav img{width:100%;height:100%;object-fit:cover;object-position:50% 24%;display:block}
+.ptcg-tinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2.5px}
+.ptcg-ttop{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.ptcg-tname{font:800 11px/1.15 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f8fafc}
+.ptcg-trole{font:900 8.5px/1.1 system-ui,sans-serif;padding:1px 3.5px;border-radius:3px;flex:0 0 auto;margin-right:3px}
+.ptcg-trole.act{background:#facc15;color:#0f172a}
+.ptcg-trole.ben{background:rgba(148,163,184,.25);color:#cbd5e1}
+.ptcg-thp{font:900 11.5px/1 var(--mono),monospace;flex:0 0 auto;letter-spacing:-.02em}
+.ptcg-thp.hi{color:#4ade80}.ptcg-thp.mid{color:#facc15}.ptcg-thp.lo{color:#fb7185}
+.ptcg-hbar{width:100%;height:5px;border-radius:99px;background:rgba(2,6,23,.85);overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+.ptcg-hfill{width:100%;height:100%;transform-origin:left center;transition:transform .24s ease;border-radius:99px}
+.ptcg-hfill.hi{background:linear-gradient(90deg,#16a34a,#4ade80)}
+.ptcg-hfill.mid{background:linear-gradient(90deg,#ca8a04,#fde047)}
+.ptcg-hfill.lo{background:linear-gradient(90deg,#be123c,#fb7185)}
+.ptcg-tmeta{display:flex;align-items:center;gap:3px;flex-wrap:nowrap;overflow:hidden;min-height:10px}
+.ptcg-edot{width:8.5px;height:8.5px;border-radius:50%;border:1px solid rgba(255,255,255,.85);flex:0 0 auto}
+.ptcg-emini{font:800 9px/1 var(--mono),monospace;color:#cbd5e1}
+.ptcg-tbadge{font:800 8.5px/1.15 system-ui,sans-serif;padding:0 3.5px;border-radius:3px;background:rgba(250,204,21,.2);color:#fde047;border:1px solid rgba(250,204,21,.45);white-space:nowrap}
+.ptcg-tbadge.cond{background:rgba(244,63,94,.25);color:#fda4af;border-color:#fb7185}
+.ptcg-tbadge.ab{background:rgba(56,189,248,.22);color:#7dd3fc;border-color:#38bdf8}
+.ptcg-tempty{padding:6px 8px;border-radius:7px;background:rgba(11,21,40,.65);border:1px dashed rgba(148,163,184,.28);color:#94a3b8;font:700 10.5px/1.2 system-ui,sans-serif;text-align:center}
+@media (max-height:430px){
+  .ptcg-team-rail{width:clamp(132px,17.8%,176px);top:calc(env(safe-area-inset-top,0px) + 44px)}
+  #ptcg-team-p{max-height:calc(100% - 116px)}
+  #ptcg-team-a{max-height:calc(100% - 186px)}
+  .ptcg-trow{padding:3px 5px;gap:5px}
+  .ptcg-tav{width:24px;height:24px;flex-basis:24px}
+}
 
 /* Card anti-black layer + preload pill + portrait rotated select */
 .card-full .card-fb{display:flex!important;position:relative;z-index:1}

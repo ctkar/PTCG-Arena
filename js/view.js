@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts } from './data.js?v=71';
-import { Arena3D } from './arena3d.js?v=71';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=71';
-import { Clock, E, bindView } from './engine.js?v=71';
-import { Net } from './net.js?v=71';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts } from './data.js?v=72';
+import { Arena3D } from './arena3d.js?v=72';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=72';
+import { Clock, E, bindView } from './engine.js?v=72';
+import { Net } from './net.js?v=72';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1525,10 +1525,10 @@ if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () =
 else V.init();
 
 
-/* ptcg-mobile-runtime-v4 (IDB 250 LRU + RAM blob + readable HUD counts + Dynamic DPR + auto-landscape lock + hand peek) */
+/* ptcg-mobile-runtime-v5 (IDB 250 LRU + RAM blob + Champions side team HUD + Dynamic DPR + auto-landscape + hand peek) */
 (() => {
-  if (window.__ptcgMobRT4) return;
-  window.__ptcgMobRT4 = 1;
+  if (window.__ptcgMobRT5) return;
+  window.__ptcgMobRT5 = 1;
   const blobMap = (window.__ptcgBlobMap = window.__ptcgBlobMap || new Map());
   const inFlight = new Map(), queued = new Set();
   const HOSTS = ['https://assets.tcgdex.net/', 'https://raw.githubusercontent.com/', 'https://images.pokemontcg.io/'];
@@ -1606,9 +1606,85 @@ else V.init();
     im.style.display = 'none';
   };
 
-  // Fix #1: Sync readable top-bar count pills on every Arena3D sync (0 polling, 0 CPU)
-  let cntBar = null;
-  const syncCounts = g => {
+  // Top-bar counts + Pokemon Champions Left (Player) & Right (Opponent) Team HP HUD
+  const ECOL = { fire: '#ef4444', psychic: '#a855f7', lightning: '#facc15', grass: '#22c55e', water: '#38bdf8', fighting: '#ea580c', dark: '#64748b', metal: '#cbd5e1', dragon: '#d97706', colorless: '#e2e8f0' };
+  const CLBL = { paralyzed: '麻痺', poisoned: '中毒', burned: '灼傷', asleep: '睡眠' };
+  let cntBar = null, teamP = null, teamA = null, lastSigP = '', lastSigA = '';
+
+  const ensureTeamRail = (id, side) => {
+    let el = document.getElementById(id);
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = id;
+    el.className = 'ptcg-team-rail';
+    el.innerHTML = '<div class="ptcg-thdr is-' + side + '"><strong>' + (side === 'p' ? '我方隊伍' : '敵方隊伍') + '</strong><span id="' + id + '-pz">獎賞 6</span></div><div class="ptcg-team-list" id="' + id + '-ls"></div>';
+    el.addEventListener('click', ev => {
+      const btn = ev.target.closest('[data-tk]');
+      if (!btn || V?.boardSel) return;
+      const k = btn.dataset.tk, cid = btn.dataset.cid;
+      if (cid && typeof V?.openPop === 'function') V.openPop(cid, k);
+    });
+    document.body.appendChild(el);
+    return el;
+  };
+
+  const renderTeamSide = (g, db, side, el, prevSig) => {
+    const sd = g[side]; if (!sd) return prevSig;
+    const przN = (sd.prz || sd.pz || []).length;
+    const units = [];
+    if (sd.act) units.push({ k: side + '-act', m: sd.act, isAct: true });
+    (sd.ben || []).forEach((m, i) => { if (m) units.push({ k: side + '-ben-' + i, m, isAct: false }); });
+
+    const rows = units.map(({ k, m, isAct }) => {
+      const c = db[m.id] || {};
+      const mx = (typeof E?.mHp === 'function' ? E.mHp(m) : (c.hp || 100)) || 100;
+      const rem = Math.max(0, mx - (m.dmg || 0));
+      const enT = typeof E?.enTypes === 'function' ? E.enTypes(m) : (m.en || []).map(e => db[e.id]?.type || 'colorless');
+      const canAb = side === 'p' && typeof E?.canUseAbility === 'function' && E.canUseAbility(k);
+      const tl = m.tool && db[m.tool.id] ? String(db[m.tool.id].n || '').slice(0, 2) : '';
+      return { k, m, c, isAct, mx, rem, enT, canAb, cond: m.cond || '', tl };
+    });
+
+    const sig = przN + '|' + rows.map(r => [r.k, r.m.u, r.m.id, r.rem, r.mx, r.enT.join('.'), r.cond, r.tl, r.canAb ? 1 : 0].join(':')).join(';');
+    if (sig === prevSig) return prevSig;
+
+    const pzEl = document.getElementById(el.id + '-pz');
+    if (pzEl) pzEl.textContent = '獎賞 ' + przN;
+    const lsEl = document.getElementById(el.id + '-ls');
+    if (!lsEl) return sig;
+
+    if (!rows.length) {
+      lsEl.innerHTML = '<div class="ptcg-tempty">' + (side === 'p' ? '拖基礎怪上場' : '對手擺陣中') + '</div>';
+      return sig;
+    }
+
+    lsEl.innerHTML = rows.map(r => {
+      const pct = Math.max(0, Math.min(1, r.rem / r.mx));
+      const lv = pct <= 0.25 ? 'lo' : pct <= 0.55 ? 'mid' : 'hi';
+      const rawUrl = toLow((S?.d?.art?.[r.c.id]?.url) || r.c.artUrl || '');
+      const src = blobMap.get(rawUrl) || rawUrl;
+      const imgHtml = src
+        ? '<img src="' + esc(src) + '" data-orig="' + esc(rawUrl) + '" referrerpolicy="no-referrer" alt=""/>'
+        : '';
+      const dots = r.enT.slice(0, 5).map(t => '<span class="ptcg-edot" style="background:' + (ECOL[t] || '#94a3b8') + '"></span>').join('') +
+        (r.enT.length > 5 ? '<span class="ptcg-emini">+' + (r.enT.length - 5) + '</span>' : '');
+      const badges =
+        (r.cond && CLBL[r.cond] ? '<span class="ptcg-tbadge cond">' + CLBL[r.cond] + '</span>' : '') +
+        (r.tl ? '<span class="ptcg-tbadge">' + esc(r.tl) + '</span>' : '') +
+        (r.canAb ? '<span class="ptcg-tbadge ab">特性</span>' : '');
+      const metaHtml = (dots || badges) ? '<div class="ptcg-tmeta">' + dots + badges + '</div>' : '';
+      return '<button type="button" class="ptcg-trow is-' + side + (r.isAct ? ' is-act' : '') + '" data-tk="' + esc(r.k) + '" data-cid="' + esc(r.m.id) + '">' +
+        '<div class="ptcg-tav" style="border-color:' + (ECOL[r.c.type] || '#64748b') + '">' + imgHtml + '</div>' +
+        '<div class="ptcg-tinfo">' +
+          '<div class="ptcg-ttop"><span class="ptcg-tname"><span class="ptcg-trole ' + (r.isAct ? 'act' : 'ben') + '">' + (r.isAct ? '出戰' : '備') + '</span>' + esc(r.c.n || r.m.id) + '</span><span class="ptcg-thp ' + lv + '">' + r.rem + '/' + r.mx + '</span></div>' +
+          '<div class="ptcg-hbar"><div class="ptcg-hfill ' + lv + '" style="transform:scaleX(' + pct.toFixed(3) + ')"></div></div>' +
+          metaHtml +
+        '</div></button>';
+    }).join('');
+    return sig;
+  };
+
+  const syncHud = (g, db) => {
     if (!g?.p || !g?.a) return;
     if (!cntBar) {
       cntBar = document.createElement('div');
@@ -1622,22 +1698,29 @@ else V.init();
     set('pc-adk', g.a.dk?.length || 0);
     set('pc-pdk', g.p.dk?.length || 0);
     set('pc-pdis', g.p.dis?.length || 0);
+
+    if (db) {
+      teamP = ensureTeamRail('ptcg-team-p', 'p');
+      teamA = ensureTeamRail('ptcg-team-a', 'a');
+      lastSigP = renderTeamSide(g, db, 'p', teamP, lastSigP);
+      lastSigA = renderTeamSide(g, db, 'a', teamA, lastSigA);
+    }
   };
 
   let pill = null, pTm = null, pCap = null, runId = 0, closed = false;
   const hidePill = (ms = 0) => { clearTimeout(pTm); const fn = () => { clearTimeout(pCap); closed = true; if (pill) { pill.classList.add('is-done'); pill.style.opacity = '0'; } }; ms ? (pTm = setTimeout(fn, ms)) : fn(); };
   const showPill = txt => { if (!pill) { pill = document.createElement('div'); pill.className = 'ptcg-preload-pill'; document.body.appendChild(pill); } pill.classList.remove('is-done'); pill.textContent = txt; pill.style.opacity = '1'; };
-  window.__ptcgPreloadReset = () => { runId++; hidePill(0); };
+  window.__ptcgPreloadReset = () => { runId++; hidePill(0); lastSigP = ''; lastSigA = ''; };
   window.__ptcgPreloadMatch = async (g, db) => {
-    syncCounts(g);
+    syncHud(g, db);
     if (!g || !db) return;
     await idbReady;
     const miss = [], loc = new Set();
     for (const s of ['p', 'a']) {
       const sd = g[s]; if (!sd) continue;
-      for (const o of [...(sd.dk || []), ...(sd.hand || []), ...(sd.pz || []), ...(sd.ben || []), ...(sd.dis || []), sd.act]) {
+      for (const o of [...(sd.dk || []), ...(sd.hand || []), ...(sd.prz || sd.pz || []), ...(sd.ben || []), ...(sd.dis || []), sd.act]) {
         const c = db[o?.id]; if (!c) continue;
-        const lo = toLow((window.S?.d?.art?.[c.id]?.url) || c.artUrl || '');
+        const lo = toLow((S?.d?.art?.[c.id]?.url) || c.artUrl || '');
         if (!isRem(lo) || loc.has(lo) || blobMap.has(lo) || queued.has(lo)) continue;
         loc.add(lo); queued.add(lo); miss.push(lo);
       }
@@ -1682,7 +1765,7 @@ else V.init();
     else if (window.__A3D__?.active) { setD(dIdle); window.__A3D__?.wake?.(500); }
   });
 
-  // Auto-request landscape lock on first tap (supported browsers) + native lock + hand peek + portrait <select>
+  // Auto-request landscape lock on first tap + native lock + hand peek + portrait <select>
   document.addEventListener('pointerdown', () => { try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch (_) {} }, { once: true, passive: true });
   const isForm = t => Boolean(t?.closest?.('input,textarea,select'));
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
@@ -1696,7 +1779,7 @@ else V.init();
       hSy = e.clientY;
       const hc = e.target.closest('.hcard'); if (hc) { hc.classList.add('hand-touch'); setTimeout(() => hc.classList.remove('hand-touch'), 1600); }
       if (!hd.classList.contains('hand-open')) { hd.classList.add('hand-open'); hd.dataset.justOpen = String(Date.now()); }
-    } else if (!e.target.closest('#pop,.modal-card,.ptcg-sel-ov')) hd.classList.remove('hand-open');
+    } else if (!e.target.closest('#pop,.modal-card,.ptcg-sel-ov,.ptcg-team-rail')) hd.classList.remove('hand-open');
   }, true);
   document.addEventListener('pointerup', e => { const hd = document.getElementById('hand-dock'); if (!hd || !hSy) return; const dy = e.clientY - hSy; hSy = 0; if (Math.abs(dy) > 36) hd.classList.toggle('hand-open', dy < 0); }, true);
   document.addEventListener('click', e => {
