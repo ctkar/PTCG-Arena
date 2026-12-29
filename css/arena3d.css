@@ -404,12 +404,18 @@ body.ar3d-on #v-battle #hand-dock #p-hand .hcard:focus-visible{
   }
 }
 
-/* ptcg-v94-hand-no-twitch */
+/* ptcg-v95-hand-ratio-and-no-twitch */
 body.ar3d-on #v-battle #hand-dock #p-hand .hcard,
 body.ar3d-on #v-battle #hand-dock:not(:hover):not(:focus-within) #p-hand .hcard,
 body.ar3d-on #v-battle #hand-dock #p-hand .hcard:hover,
 body.ar3d-on #v-battle #hand-dock #p-hand .hcard:focus-visible{
-  height:clamp(104px,16.2vh,138px)!important;
+  --hc-h:clamp(104px,16.2vh,138px);
+  height:var(--hc-h)!important;
+  width:calc(var(--hc-h) * 5 / 7)!important;
+  min-width:0!important;
+  max-width:calc(var(--hc-h) * 5 / 7)!important;
+  aspect-ratio:5/7!important;
+  flex:0 0 auto!important;
   transform:translateY(calc(var(--fy,0px) + 16px))!important;
   background:transparent!important;
   border:0!important;
@@ -421,6 +427,11 @@ body.ar3d-on #v-battle #hand-dock #p-hand .hcard:focus-visible{
   z-index:120!important;
 }
 body.ar3d-on #v-battle #hand-dock #p-hand .hcard>.hcard-face{
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  overflow:hidden!important;
   border-radius:10px!important;
   border-width:2px;
   box-shadow:0 10px 22px rgba(0,0,0,.72);
@@ -448,16 +459,19 @@ body.ar3d-on #p-hand.no-tr .hcard,
 body.ar3d-on #p-hand.no-tr .hcard-face{
   transition:none!important;
 }
-@media (max-height:520px){
+@media (max-height:520px),(max-width:960px){
   body.ar3d-on #v-battle #hand-dock #p-hand .hcard,
   body.ar3d-on #v-battle #hand-dock:not(:hover):not(:focus-within) #p-hand .hcard,
   body.ar3d-on #v-battle #hand-dock #p-hand .hcard:hover,
   body.ar3d-on #v-battle #hand-dock #p-hand .hcard:focus-visible{
-    height:clamp(74px,23vh,98px)!important;
-    transform:translateY(calc(var(--fy,0px) + 10px))!important;
+    --hc-h:clamp(82px,24.5vh,108px);
+    height:var(--hc-h)!important;
+    width:calc(var(--hc-h) * 5 / 7)!important;
+    max-width:calc(var(--hc-h) * 5 / 7)!important;
+    transform:translateY(calc(var(--fy,0px) + 6px))!important;
   }
   body.ar3d-on #v-battle #hand-dock #p-hand .hcard:hover>.hcard-face,
   body.ar3d-on #v-battle #hand-dock #p-hand .hcard:focus-visible>.hcard-face{
-    transform:translateY(calc(-40px - var(--fy,0px))) scale(1.18) rotate(0deg)!important;
+    transform:translateY(calc(-36px - var(--fy,0px))) scale(1.18) rotate(0deg)!important;
   }
 }

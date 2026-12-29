@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=94';
-import { isOppPhase } from './fsm.js?v=94';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=94';
+import { Bus } from './bus.js?v=95';
+import { isOppPhase } from './fsm.js?v=95';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=95';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -939,9 +939,9 @@ export const Arena3D = {
   hideLens() { document.getElementById('a3d-lens')?.classList.remove('open'); },
   layoutHand(handEl) {
     if (!handEl || !this.active) return;
-    const cards = [...handEl.children], n = cards.length; if (!n) return;
+    const cards = [...handEl.children].filter(el => !el.classList.contains('is-flying')), n = cards.length; if (!n) return;
     const dockW = Math.max(240, (handEl.parentElement?.clientWidth || (innerWidth * 0.65)) - 36);
-    const cardW = cards[0]?.getBoundingClientRect?.().width || Math.min(98, Math.max(60, innerHeight * 0.115));
+    const cardW = cards[0]?.offsetWidth || Math.min(98, Math.max(60, innerHeight * 0.115));
     const idealOv = n <= 5 ? -8 : n <= 8 ? -18 : -28;
     const fitOv = n > 1 ? Math.floor((dockW - cardW) / (n - 1) - cardW) : 0;
     const ov = n > 1 ? Math.max(-Math.floor(cardW * 0.72), Math.min(idealOv, fitOv)) : 0;

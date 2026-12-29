@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=94';
-import { Arena3D } from './arena3d.js?v=94';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=94';
-import { Clock, E, bindView } from './engine.js?v=94';
-import { Net } from './net.js?v=94';
-import { Bus } from './bus.js?v=94';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=94';
-import { initMobileShell } from './mobile-shell.js?v=94';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=95';
+import { Arena3D } from './arena3d.js?v=95';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=95';
+import { Clock, E, bindView } from './engine.js?v=95';
+import { Net } from './net.js?v=95';
+import { Bus } from './bus.js?v=95';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=95';
+import { initMobileShell } from './mobile-shell.js?v=95';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1146,15 +1146,61 @@ export const V = {
     $('r-q').innerHTML = [['能', g.q.en], ['支', g.q.sup], ['場', g.q.sta], ['撤', g.q.ret]].map(([n, u]) => `<div class="rcell ${u ? 'used' : ''}"><span>${n}</span><strong class="mono">${u}/1</strong></div>`).join('');
 
     const preCoin = Boolean(g.mode === 'pvp' && g.ph === 'setup' && !g.firstChosen);
-    const _ph = $('p-hand'); if (_ph) _ph.classList.add('no-tr');
-      $('p-hand').innerHTML = preCoin ? '' : g.p.hand.map((o, i) => {
-      const isArmedCandy = Boolean(g.candy && g.candy.u === o.u);
-      const ok = !isArmedCandy && E.canPlay(i);
-      const cls = ok ? 'play-ok' : (g.ph === 'main' && !isOpp && !E.busy) || isArmedCandy ? 'locked' : '';
-      const tag = isArmedCandy ? '已指定糖果' : '';
-      const flyCls = this._flying.has(o.u) ? ' is-flying' : '';
-      return `<div class="hcard ${cls}${flyCls}" data-u="${o.u}" data-hi="${i}" data-cid="${o.id}"><div class="hcard-face">${this.card(DB[o.id], tag, true)}</div></div>`;
-    }).join('');
+    const _ph = $('p-hand');
+    if (_ph) {
+      if (preCoin || !g.p.hand.length) {
+        if (_ph.childElementCount) { _ph.classList.add('no-tr'); _ph.innerHTML = ''; }
+      } else {
+        const oppActId = g.a?.act?.id || '';
+        const prevMap = new Map();
+        for (const ch of [..._ph.children]) {
+          if (ch.dataset?.u) prevMap.set(ch.dataset.u, ch);
+          else ch.remove();
+        }
+        const wantOrder = [];
+        let structChanged = prevMap.size !== g.p.hand.length;
+        g.p.hand.forEach((o, i) => {
+          const uKey = String(o.u);
+          const isArmedCandy = Boolean(g.candy && g.candy.u === o.u);
+          const ok = !isArmedCandy && !this.boardSel && !this.swapMode && E.canPlay(i);
+          const cls = ok ? 'play-ok' : (g.ph === 'main' && !isOpp && !E.busy) || isArmedCandy || this.boardSel || this.swapMode ? 'locked' : '';
+          const tag = isArmedCandy ? '已指定糖果' : '';
+          const flyCls = this._flying.has(o.u) ? ' is-flying' : '';
+          const cu = S.d?.art?.[o.id];
+          const rk = `${o.id}|${tag}|${oppActId}|${cu?.url || ''}|${cu?.crop ? 1 : 0}`;
+          let el = prevMap.get(uKey);
+          if (el) {
+            prevMap.delete(uKey);
+            if (!el.querySelector('.hcard-face') || el.dataset.rk !== rk) {
+              el.innerHTML = `<div class="hcard-face">${this.card(DB[o.id], tag, true)}</div>`;
+              el.dataset.rk = rk;
+            }
+          } else {
+            structChanged = true;
+            el = document.createElement('div');
+            el.dataset.u = uKey;
+            el.dataset.rk = rk;
+            el.innerHTML = `<div class="hcard-face">${this.card(DB[o.id], tag, true)}</div>`;
+          }
+          const hasTouch = el.classList.contains('hand-touch');
+          const fullCls = `hcard${cls ? ' ' + cls : ''}${flyCls}${hasTouch ? ' hand-touch' : ''}`;
+          if (el.className !== fullCls) el.className = fullCls;
+          if (el.dataset.hi !== String(i)) el.dataset.hi = String(i);
+          if (el.dataset.cid !== String(o.id)) el.dataset.cid = String(o.id);
+          wantOrder.push(el);
+        });
+        for (const stale of prevMap.values()) { stale.remove(); structChanged = true; }
+        if (!structChanged) {
+          for (let i = 0; i < wantOrder.length; i++) {
+            if (_ph.children[i] !== wantOrder[i]) { structChanged = true; break; }
+          }
+        }
+        if (structChanged) _ph.classList.add('no-tr');
+        wantOrder.forEach((el, i) => {
+          if (_ph.children[i] !== el) _ph.insertBefore(el, _ph.children[i] || null);
+        });
+      }
+    }
 
     const act = g.p.act, ad = $('act-dock');
     if (this.boardSel) {
