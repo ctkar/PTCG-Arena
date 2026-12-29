@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts } from './data.js?v=72';
-import { Arena3D } from './arena3d.js?v=72';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=72';
-import { Clock, E, bindView } from './engine.js?v=72';
-import { Net } from './net.js?v=72';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=73';
+import { Arena3D } from './arena3d.js?v=73';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=73';
+import { Clock, E, bindView } from './engine.js?v=73';
+import { Net } from './net.js?v=73';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1480,7 +1480,7 @@ export const V = {
   pveCoin() {
     return new Promise(res => {
       const pickSide = pickHeads => {
-        const heads = Math.random() < 0.5, face = heads ? '正面' : '反面';
+        const heads = fairCoin(), face = heads ? '正面' : '反面';
         this.spinCoin('開局擲幣決定先後攻', heads, r => {
           if (pickHeads === heads) {
             r.innerHTML = `<span style="width:100%;font-size:12px">擲出${face}（你猜中）· 請選先後攻</span><button class="btn btn-p" id="cf-1">我方先攻</button><button class="btn" id="cf-2">我方後攻</button>`;
@@ -1499,7 +1499,7 @@ export const V = {
   },
   coin(title, forcedHeads = null) {
     return new Promise(res => {
-      const heads = typeof forcedHeads === 'boolean' ? forcedHeads : Math.random() < 0.5;
+      const heads = typeof forcedHeads === 'boolean' ? forcedHeads : fairCoin();
       this.spinCoin(title, heads, r => {
         r.textContent = heads ? '正面 · 成功' : '反面 · 未命中';
         setTimeout(() => { this.closeM(); res(heads); }, 520);
@@ -1624,7 +1624,7 @@ else V.init();
       const k = btn.dataset.tk, cid = btn.dataset.cid;
       if (cid && typeof V?.openPop === 'function') V.openPop(cid, k);
     });
-    document.body.appendChild(el);
+    (document.getElementById('v-battle') || document.body).appendChild(el);
     return el;
   };
 
@@ -1635,6 +1635,15 @@ else V.init();
     if (sd.act) units.push({ k: side + '-act', m: sd.act, isAct: true });
     (sd.ben || []).forEach((m, i) => { if (m) units.push({ k: side + '-ben-' + i, m, isAct: false }); });
 
+    if (side === 'a' && g.ph === 'setup') {
+      const sig = 'setup:' + units.length + ':' + przN;
+      if (sig === prevSig) return prevSig;
+      const pzEl = document.getElementById(el.id + '-pz');
+      if (pzEl) pzEl.textContent = '獎賞 ' + przN;
+      const lsEl = document.getElementById(el.id + '-ls');
+      if (lsEl) lsEl.innerHTML = '<div class="ptcg-tempty">' + (units.length ? '對手已覆蓋 ' + units.length + ' 隻（開戰揭曉）' : '對手擺陣中') + '</div>';
+      return sig;
+    }
     const rows = units.map(({ k, m, isAct }) => {
       const c = db[m.id] || {};
       const mx = (typeof E?.mHp === 'function' ? E.mHp(m) : (c.hp || 100)) || 100;
@@ -1690,7 +1699,7 @@ else V.init();
       cntBar = document.createElement('div');
       cntBar.id = 'ptcg-counts-hud';
       cntBar.innerHTML = '<span class="ptcg-cnt">敵手<b id="pc-ah">0</b></span><span class="ptcg-cnt">敵庫<b id="pc-adk">0</b></span><span class="ptcg-cnt">我庫<b id="pc-pdk">0</b></span><button type="button" class="ptcg-cnt is-btn" id="pc-pdis-b">棄牌<b id="pc-pdis">0</b></button>';
-      document.body.appendChild(cntBar);
+      (document.getElementById('v-battle') || document.body).appendChild(cntBar);
       document.getElementById('pc-pdis-b').onclick = () => document.querySelector('[data-a="disView"][data-v="p"]')?.click();
     }
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
@@ -1704,8 +1713,54 @@ else V.init();
       teamA = ensureTeamRail('ptcg-team-a', 'a');
       lastSigP = renderTeamSide(g, db, 'p', teamP, lastSigP);
       lastSigA = renderTeamSide(g, db, 'a', teamA, lastSigA);
+      requestAnimationFrame(fitRails);
     }
   };
+
+  // Zero-overlap dynamic clamp between #ptcg-team-a and #act-dock / .a3d-primary-wrap
+  let _roBound = 0;
+  const fitRails = () => {
+    const ta = document.getElementById('ptcg-team-a');
+    if (!ta) return;
+    const ad = document.getElementById('act-dock');
+    if (!_roBound && ad && typeof ResizeObserver === 'function') {
+      _roBound = 1;
+      new ResizeObserver(() => requestAnimationFrame(fitRails)).observe(ad);
+    }
+    const rot = isViewportRot();
+    const topPos = r => rot ? (innerWidth - r.right) : r.top;
+    const rA = ta.getBoundingClientRect();
+    if (rA.width <= 0 || rA.height <= 0) return;
+    const tA = topPos(rA);
+    let lim = (rot ? innerWidth : innerHeight) - 12;
+    for (const el of [ad, document.querySelector('.a3d-primary-wrap')]) {
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width > 2 && r.height > 2) {
+        const t = topPos(r);
+        if (t > tA + 20) lim = Math.min(lim, t);
+      }
+    }
+    const mh = Math.max(58, Math.floor(lim - tA - 8));
+    ta.style.maxHeight = mh + 'px';
+    ta.classList.toggle('is-tight', mh < 176);
+  };
+  addEventListener('resize', () => requestAnimationFrame(fitRails), { passive: true });
+  addEventListener('orientationchange', () => setTimeout(fitRails, 120), { passive: true });
+
+  // Deduplicate rapid repeated toast spam
+  if (!V.__toastDedup && typeof V.toast === 'function') {
+    const _rawToast = V.toast.bind(V);
+    let _lt = '', _lts = 0;
+    V.toast = (msg, ...rest) => {
+      const s = String(msg ?? ''), now = Date.now();
+      if (s && s === _lt && now - _lts < 1400) return;
+      _lt = s; _lts = now;
+      document.querySelectorAll('#toasts .toast, .toast').forEach(el => { if (el.textContent?.trim() === s) el.remove(); });
+      return _rawToast(msg, ...rest);
+    };
+    V.__toastDedup = 1;
+  }
 
   let pill = null, pTm = null, pCap = null, runId = 0, closed = false;
   const hidePill = (ms = 0) => { clearTimeout(pTm); const fn = () => { clearTimeout(pCap); closed = true; if (pill) { pill.classList.add('is-done'); pill.style.opacity = '0'; } }; ms ? (pTm = setTimeout(fn, ms)) : fn(); };

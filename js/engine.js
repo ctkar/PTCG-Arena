@@ -1,8 +1,8 @@
-import { $, DB, S, getTag } from './data.js?v=72';
-import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=72';
-import { Arena3D } from './arena3d.js?v=72';
-import { FX } from './fx.js?v=72';
-import { Net } from './net.js?v=72';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=73';
+import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=73';
+import { Arena3D } from './arena3d.js?v=73';
+import { FX } from './fx.js?v=73';
+import { Net } from './net.js?v=73';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -109,10 +109,17 @@ export const E = {
       return acc;
     }, []);
   },
+  _phMsg(g, act) {
+    if (!g) return '對戰尚未開始';
+    if (g.ph === 'setup') return '擺陣階段：請先按「準備完成」開戰';
+    if (g.ph === 'coin') return '請先完成開局擲幣';
+    if (g.ph === 'over') return '對戰已結束';
+    return '對手回合無法' + act;
+  },
   whyNoAbility(k) {
     const g = this.G, m = g && k?.startsWith('p-') ? this.byKey(k) : null, c = m && DB[m.id];
     if (!g || !c?.abAct) return '此寶可夢沒有主動特性';
-    if (g.ph !== 'main') return '對手回合無法發動特性';
+    if (g.ph !== 'main') return this._phMsg(g, '發動特性');
     if (this.busy) return '操作進行中，請稍候';
     if (c.abAct === 'tandem') {
       if (m.abUsed) return '此寶可夢本回合已發動過【聯合隊伍】';
@@ -188,7 +195,7 @@ export const E = {
   },
   whyNoRetreat() {
     const g = this.G, act = g?.p?.act;
-    if (!g || g.ph !== 'main') return '對手回合無法撤退';
+    if (!g || g.ph !== 'main') return this._phMsg(g, '撤退');
     if (this.busy) return '操作進行中，請稍候';
     if (!act) return '場上沒有戰鬥寶可夢';
     if (act.cond === 'paralyzed') return '⚡ 因麻痺狀態，本回合無法撤退！';
@@ -213,7 +220,7 @@ export const E = {
   },
   whyNoAtk(ai) {
     const g = this.G, att = g?.p?.act, def = g?.a?.act;
-    if (!g || g.ph !== 'main') return '對手回合無法攻擊';
+    if (!g || g.ph !== 'main') return this._phMsg(g, '攻擊');
     if (this.busy) return '操作進行中，請稍候';
     if (!att || !def) return '雙方戰鬥場須有寶可夢才可攻擊';
     if (g.t === 1 && g.f === 'p') return '先攻第 1 回合無法使用招式攻擊';
@@ -792,13 +799,13 @@ export const E = {
   async useStadium(remote = false) {
     if (!this.G || !this.G.sta) return;
     if (!remote) {
-      if (this.G.ph !== 'main') { V.toast('對手回合無法發動競技場'); FX.shake($('sta-dock')); return; }
+      if (this.G.ph !== 'main') { V.toast(this._phMsg(this.G, '發動競技場')); FX.shake($('sta-dock')); return; }
       if (this.busy) return;
       if (this.G.q.staU) { V.toast(`競技場「${this.G.sta}」本回合已發動過 (1/1)`); FX.shake($('sta-dock')); return; }
       if (!this.G.p.dk.length) { V.toast('牌庫已空，無法發動競技場'); FX.shake($('sta-dock')); return; }
     }
     this.setBusy(true); this.G.candy = null; V.swapMode = null; this.G.q.staU = 1; this.bonus();
-    const heads = Math.random() < 0.5;
+    const heads = fairCoin();
     if (this.G.mode === 'pvp') {
       this.G.coinEvt = { id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, by: this._pvpRole, title: `${S.d.user || '對手'} 發動「${this.G.sta}」`, heads };
       V.render();
@@ -1071,7 +1078,7 @@ export const E = {
       if (healed) FX.pop(V.slotEl(s + '-act'), `+${healed}`, 'heal');
       if (al) al.forEach((v, i) => { if (v > 0) FX.pop(V.slotEl(`${opp}-ben-${i}`), `-${v}`); });
       if (atk.coinDisAllE && att.en.length) {
-        const flip = Math.random() < 0.5;
+        const flip = fairCoin();
         if (s === 'p' && this.G.mode === 'pvp') {
           this.G.coinEvt = { id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, by: this._pvpRole, title: `${S.d.user || '對手'} 【${atk.n}】擲幣`, heads: flip };
           this.syncPvpState();
@@ -1190,7 +1197,7 @@ export const E = {
       } else if (am.cond === 'burned') {
         am.dmg += 20;
         FX.pop(V.slotEl(sd + '-act'), '-20', 'weak');
-        if (Math.random() < 0.5) { am.cond = null; this.log(`🔥 「${DB[am.id]?.n || ''}」灼傷扣 20 後回復`, sd); }
+        if (fairCoin()) { am.cond = null; this.log(`🔥 「${DB[am.id]?.n || ''}」灼傷扣 20 後回復`, sd); }
         else this.log(`🔥 「${DB[am.id]?.n || ''}」灼傷受到 20 點傷害`, sd);
       }
     });
@@ -1198,7 +1205,7 @@ export const E = {
     if (m?.cond === 'paralyzed') {
       m.cond = null;
       this.log(`⚡ 「${DB[m.id]?.n || ''}」麻痺狀態已解除`, s);
-    } else if (m?.cond === 'asleep' && Math.random() < 0.5) {
+    } else if (m?.cond === 'asleep' && fairCoin()) {
       m.cond = null;
       this.log(`💤 「${DB[m.id]?.n || ''}」醒來了`, s);
     }
@@ -1299,7 +1306,7 @@ export const E = {
     /* 1.5 Stadium Coin Flip (AI visible to player) */
     if (g.sta && !g.q.staU && a.dk.length > 0) {
       g.q.staU = 1; V.render();
-      const heads = Math.random() < 0.5;
+      const heads = fairCoin();
       await V.coin(`電腦發動競技場「${g.sta}」`, heads);
       if (heads) {
         const pi = a.dk.findIndex(o => DB[o.id]?.cat === 'pokemon');
