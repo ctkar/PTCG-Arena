@@ -493,3 +493,14 @@ body.ar3d-on #v-battle #hand-dock {
   color: #e0f2fe; font: 700 12px/1.3 system-ui, sans-serif;
   pointer-events: none; transition: opacity 0.25s ease;
 }
+
+
+/* ptcg-mobile-pack-v2 */
+@media (max-width: 950px) and (orientation: portrait) {
+  body.ar3d-on #v-battle {
+    position: fixed;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+  }
+}

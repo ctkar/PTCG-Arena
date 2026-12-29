@@ -143,7 +143,7 @@ export const Arena3D = {
 
   fallback2D(msg) {
     this.active = false; document.body.classList.remove('ar3d-on', 'ar3d-drawer-open');
-    if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; }
+    if (this._idleTm) { clearTimeout(this._idleTm); this._idleTm = 0; } if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; }
     if (msg && this.V?.toast) this.V.toast(msg);
   },
   toggle3D() {
@@ -153,10 +153,10 @@ export const Arena3D = {
   },
   setActive(on) {
     this.active = !!on;
-    if (!on) { document.body.classList.remove('ar3d-on', 'ar3d-drawer-open'); this.clearDragArc(); this.hideLens(); if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; } }
-    else if (this.enabled && this.ready) { document.body.classList.add('ar3d-on'); this._onResize(); if (!this._raf) { this._lastFrame = 0; this._loop(); } }
+    if (!on) { document.body.classList.remove('ar3d-on', 'ar3d-drawer-open'); this.clearDragArc(); this.hideLens(); if (this._idleTm) { clearTimeout(this._idleTm); this._idleTm = 0; } if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; } }
+    else if (this.enabled && this.ready) { document.body.classList.add('ar3d-on'); this._onResize(); this.wake(900); }
   },
-  setCamera(k, priority = 1) {
+  setCamera(k, priority = 1) { this.wake?.(900);
     if (this._camLock && priority < (this._camLock.p || 0) && Date.now() < this._camLock.until) return;
     if (priority >= 2) this._camLock = { p: priority, until: Date.now() + 900 };
     if (!CAMS[k]) return; this.camKey = k;
@@ -176,9 +176,9 @@ export const Arena3D = {
     return needWait;
   },
   sleep() { this.setActive(false); },
-  wake() {},
+  wake(ms = 1400) { /* ptcg-v68-wake */ this._wakeUntil = Math.max(this._wakeUntil || 0, performance.now() + ms); if (this._idleTm) { clearTimeout(this._idleTm); this._idleTm = 0; } if (this.active && this.enabled && this.ready && !this._raf && !document.hidden) { this._lastFrame = 0; this._raf = requestAnimationFrame(() => this._loop()); } },
   init() {},
-  setTurn(isOpp) { this._applyMood(isOpp ? 'opp' : 'mine'); },
+  setTurn(isOpp) { this._applyMood(isOpp ? 'opp' : 'mine'); this.wake(1000); },
   burst(x, y, col = '#facc15', n = 14) {
     if (!this.ready || !this.active) return;
     this._setNdc(x, y); this._raycaster.setFromCamera(this._ndc, this.camera);
@@ -187,7 +187,7 @@ export const Arena3D = {
     this._spawnParticles(p.x, Math.max(0.35, p.y + 0.25), p.z, col, Math.min(n, 20), 3.8);
   },
   beam(x1, y1, x2, y2, col = '#38bdf8', n = 14) { this.burst(x2, y2, col, n); },
-  fxCoin() {},
+  fxCoin() { this.wake?.(1200);},
 
   _clearGrp(grp) {
     while (grp.children.length) {
@@ -398,8 +398,8 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     this._bindCanvasEvents(rdr.domElement);
     addEventListener('resize', () => this._onResize());
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this._raf) { cancelAnimationFrame(this._raf); this._raf = null; }
-      else if (!document.hidden && this.active && this.enabled && this.ready && !this._raf) { this._lastFrame = 0; this._loop(); }
+      if (document.hidden) { if (this._idleTm) { clearTimeout(this._idleTm); this._idleTm = 0; } if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; } }
+      else if (!document.hidden && this.active && this.enabled && this.ready) { this.wake(600); }
     });
   },
   _onResize() {
@@ -503,14 +503,14 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
   },
   _getCardTex(c) {
     if (!c) return this._backTex;
-    const cu = this.S?.d?.art?.[c.id], primary = safeImgUrl(cu?.url) || safeImgUrl(c.artUrl), dex = Number(c.dex) > 0 ? Math.floor(Number(c.dex)) : 0;
+    const cu = this.S?.d?.art?.[c.id], _pRaw = safeImgUrl(cu?.url) || safeImgUrl(c.artUrl), primary = /* ptcg-v68-lowart */ (/^https:\/\/assets\.tcgdex\.net\/[^?#]+\/high\.(webp|png|jpg)(\?[^#]*)?$/i.test(_pRaw) ? _pRaw.replace(/\/high\.(webp|png|jpg)(\?[^#]*)?$/i, '/low.$1$2') : _pRaw), dex = Number(c.dex) > 0 ? Math.floor(Number(c.dex)) : 0;
     const pokeApi = dex ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${dex}.png` : '';
     const key = `${c.id}|${primary}|${cu?.crop ? 1 : 0}`; if (this._texCache.has(key)) return this._texCache.get(key);
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 716; const ctx = cv.getContext('2d');
     this._drawCardCanvas(ctx, c); const tex = new this.THREE.CanvasTexture(cv); tex.colorSpace = this.THREE.SRGBColorSpace; tex.anisotropy = 8; this._texCache.set(key, tex);
     const load = (u, full, fb) => {
       if (!u) return; const img = new Image(); if (/^https?:\/\//i.test(u)) img.crossOrigin = 'anonymous'; img.referrerPolicy = 'no-referrer';
-      img.onload = () => { try { this._drawCardCanvas(ctx, c, img, full); tex.needsUpdate = true; } catch { if (fb && fb !== u) load(fb, false, ''); } };
+      img.onload = () => { try { this._drawCardCanvas(ctx, c, img, full); tex.needsUpdate = true; this.wake?.(250); } catch { if (fb && fb !== u) load(fb, false, ''); } };
       img.onerror = () => { if (fb && fb !== u) load(fb, false, ''); }; img.src = u;
     };
     const isScan = Boolean(primary && !cu?.crop && (primary.startsWith('assets/') || /pokemon-card|pokemontcg|tcgdex/i.test(primary)));
@@ -845,7 +845,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     return { x: (h - w) / 2, y, z: -0.14 - idx * 0.24, rotY: -Math.PI / 2 };
   },
 
-  sync(g, V, E, DB, S) {
+  sync(g, V, E, DB, S) { if (!this._wakeHooked && Array.isArray(this._anims) && Array.isArray(this._particles)) { const _ap = Array.prototype.push; this._anims.push = (...args) => { const n = _ap.apply(this._anims, args); this.wake(1000); return n; }; this._particles.push = (...args) => { const n = _ap.apply(this._particles, args); this.wake(1000); return n; }; this._wakeHooked = 1; } this.wake?.(700);
     if (!g) return; this.V = V; this.E = E; this.DB = DB; this.S = S; /* v62-center-ball-round */
     try {
       const root = document.getElementById('ar-root');
@@ -1174,7 +1174,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   },
 
-  setDropTargets(tgs) {
+  setDropTargets(tgs) { this.wake?.(600);
     this._dropTgs = new Set(tgs || []);
     this._hoverDropKey = null;
     if (this._dropTgs.size) this._hoverKey = null;
@@ -1203,7 +1203,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     return null;
   },
   drawDragArc(sx, sy, tx, ty, hitKey) { this._hoverDropKey = hitKey || null; },
-  clearDragArc() { this._hoverDropKey = null; if (this._matCastGlow) this._matCastGlow.visible = false; },
+  clearDragArc() { this._hoverDropKey = null; if (this._matCastGlow) this._matCastGlow.visible = false; this.wake?.(260); },
 
   /* ---------- Full 3D Choreography: Swap, Energy Rear-Tuck, Dissolve Cast, Deal Prizes, Center Reveal ---------- */
   _spawnParticles(x, y, z, col = '#facc15', n = 20, sp = 4.2, target = null) {
@@ -1488,7 +1488,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
   },
 
   _loop() {
-    if (!this.active || !this.ready) return;
+    if (!this.active || !this.ready || document.hidden) { this._raf = null; return; } /* ptcg-v68-sleep */
     const now = performance.now(), dt = Math.min(0.05, this._lastFrame ? (now - this._lastFrame) / 1000 : 0.016);
     this._lastFrame = now; this._clock += dt;
     this._holoMats.forEach(m => { m.uniforms.uTime.value = this._clock; });
@@ -1496,12 +1496,17 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     else this._wipePlane.material.opacity = 0;
 
     // Flat tabletop stadium tilt smoothing (0 deg unused -> -32 deg flat on mat when used)
+    let _needFast = now < (this._wakeUntil || 0) || this._wipeProgress < 1 || Boolean(this._coinState?.spinning) || Boolean(this._dragSlotObj && this._dragTarget) || this._anims.length > 0 || this._particles.length > 0 || this._shake > 0.005;
+    let _needAmb = Boolean(this._matCastGlow?.visible) || this._dropTgs.size > 0 || Boolean(this._hoverKey);
     if (this._stadium?.holder) {
       const tgtS = this._stadium.used ? -0.56 : 0;
-      this._stadium.holder.rotation.y += (tgtS - this._stadium.holder.rotation.y) * Math.min(1, dt * 8);
+      const dS = tgtS - this._stadium.holder.rotation.y;
+      if (Math.abs(dS) > 0.002) { this._stadium.holder.rotation.y += dS * Math.min(1, dt * 8); _needFast = true; }
+      else this._stadium.holder.rotation.y = tgtS;
     }
 
     const pulse = 0.55 + Math.sin(this._clock * 5.2) * 0.35, bs = this.V?.boardSel;
+    if (bs?.kind === 'pick' || bs?.kind === 'spread') _needAmb = true;
     if (this._matCastGlow?.visible) {
       const hv = this._hoverDropKey === 'CAST';
       this._matCastGlowMat.color.set(hv ? '#ffffff' : '#fde047');
@@ -1521,8 +1526,8 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       else if ((bs?.kind === 'pick' && bs.keys?.has?.(so.key)) || (bs?.kind === 'spread' && so.key.startsWith('a-ben-') && this.E?.byKey(so.key))) { so.glowMat.color.set('#38bdf8'); so.glowMat.opacity = pulse; so.fillMat.opacity = 0.12; }
       else if (!this._dropTgs.size && !bs && this._hoverKey === so.key && so.uid) { so.glowMat.color.set('#fde047'); so.glowMat.opacity = 0.55; so.fillMat.opacity = 0; }
       else { so.glowMat.opacity = 0; so.fillMat.opacity = 0; }
-      if (so.topGrp && !so.faceDown && !so.flipping) so.topGrp.rotation.y += ((so.abUsed ? -0.45 : 0) - so.topGrp.rotation.y) * Math.min(1, dt * 8);
-      if (so.cond === 'poisoned' && so.condGrp) so.condGrp.children.forEach(b => { const p = (this._clock * 0.9 + b.userData.phase) % 1; b.position.set(b.userData.rx, 0.14 + p * 0.92, b.userData.rz); b.scale.setScalar(0.5 + Math.sin(p * Math.PI) * 0.7); });
+      if (so.topGrp && !so.faceDown && !so.flipping) { const dA = (so.abUsed ? -0.45 : 0) - so.topGrp.rotation.y; if (Math.abs(dA) > 0.002) { so.topGrp.rotation.y += dA * Math.min(1, dt * 8); _needFast = true; } else so.topGrp.rotation.y = so.abUsed ? -0.45 : 0; }
+      if (so.cond === 'poisoned' && so.condGrp) { _needAmb = true; so.condGrp.children.forEach(b => { const p = (this._clock * 0.9 + b.userData.phase) % 1; b.position.set(b.userData.rx, 0.14 + p * 0.92, b.userData.rz); b.scale.setScalar(0.5 + Math.sin(p * Math.PI) * 0.7); }); }
     });
 
     for (let i = this._anims.length - 1; i >= 0; i--) { const a = this._anims[i]; a.t += dt; a.update(Math.min(1, a.t / a.dur)); if (a.t >= a.dur) { a.done?.(); this._anims.splice(i, 1); } }
@@ -1541,9 +1546,17 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       if (u >= 1) { this.scene.remove(p.m); p.m.material.dispose(); this._particles.splice(i, 1); }
     }
 
-    const tg = CAMS[this.camKey] || CAMS.battle, lr = Math.min(1, dt * 6.5);
-    for (let i = 0; i < 3; i++) { this._camCur.pos[i] += (tg.pos[i] - this._camCur.pos[i]) * lr; this._camCur.tgt[i] += (tg.tgt[i] - this._camCur.tgt[i]) * lr; }
-    this._camCur.fov += (tg.fov - this._camCur.fov) * lr;
+    const _baseTg = CAMS[this.camKey] || CAMS.battle;
+    const _mobCam = this.camKey === 'battle' && Math.min(window.innerWidth, window.innerHeight) <= 520;
+    const tg = _mobCam ? { pos: [_baseTg.pos[0], _baseTg.pos[1] + 0.5, _baseTg.pos[2] + 0.6], tgt: [_baseTg.tgt[0], _baseTg.tgt[1], _baseTg.tgt[2] + 0.58], fov: _baseTg.fov } : _baseTg;
+    const lr = Math.min(1, dt * 6.5);
+    for (let i = 0; i < 3; i++) {
+      const dp = tg.pos[i] - this._camCur.pos[i], dtg = tg.tgt[i] - this._camCur.tgt[i];
+      if (Math.abs(dp) > 0.004) { this._camCur.pos[i] += dp * lr; _needFast = true; } else this._camCur.pos[i] = tg.pos[i];
+      if (Math.abs(dtg) > 0.004) { this._camCur.tgt[i] += dtg * lr; _needFast = true; } else this._camCur.tgt[i] = tg.tgt[i];
+    }
+    const df = tg.fov - this._camCur.fov;
+    if (Math.abs(df) > 0.05) { this._camCur.fov += df * lr; _needFast = true; } else this._camCur.fov = tg.fov;
     const sx = this._shake > 0.005 ? (Math.random() - 0.5) * this._shake : 0, sy = this._shake > 0.005 ? (Math.random() - 0.5) * this._shake : 0; this._shake *= Math.pow(0.04, dt);
     this.camera.position.set(this._camCur.pos[0] + sx, this._camCur.pos[1] + sy, this._camCur.pos[2]);
     this.camera.lookAt(this._camCur.tgt[0], this._camCur.tgt[1], this._camCur.tgt[2]);
@@ -1556,6 +1569,19 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       this.renderer.render(this.overlayScene, this.camera);
     }
     this.renderer.autoClear = true;
-    this._raf = requestAnimationFrame(() => this._loop());
+    if (_needFast) {
+      this._raf = requestAnimationFrame(() => this._loop());
+    } else if (_needAmb) {
+      if (window.matchMedia?.('(pointer: coarse)')?.matches) {
+        this._raf = null;
+        if (!this._idleTm) {
+          this._idleTm = setTimeout(() => { this._idleTm = 0; if (this.active && this.ready && !document.hidden && !this._raf) this._raf = requestAnimationFrame(() => this._loop()); }, 33);
+        }
+      } else {
+        this._raf = requestAnimationFrame(() => this._loop());
+      }
+    } else {
+      this._raf = null;
+    }
   }
 };

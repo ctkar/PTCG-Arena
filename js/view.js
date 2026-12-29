@@ -1,8 +1,8 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts } from './data.js?v=67';
-import { Arena3D } from './arena3d.js?v=67';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=67';
-import { Clock, E, bindView } from './engine.js?v=67';
-import { Net } from './net.js?v=67';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts } from './data.js?v=68';
+import { Arena3D } from './arena3d.js?v=68';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=68';
+import { Clock, E, bindView } from './engine.js?v=68';
+import { Net } from './net.js?v=68';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1581,10 +1581,12 @@ else V.init();
     const ren = window.__A3D__?.renderer;
     if (!ren || Math.abs(curDpr - target) < 0.01) return;
     curDpr = target;
-    try { ren.setPixelRatio(target); ren.render?.(window.__A3D__.scene, window.__A3D__.camera); } catch (_) {}
+    try { ren.setPixelRatio(target); window.__A3D__?.wake?.(160); } catch (_) {}
   };
-  const onActiveMotion = () => {
+  const onActiveMotion = e => {
     if (document.hidden || !window.__A3D__?.active) return;
+    const isHeavy = e?.type === 'touchmove' || e?.type === 'wheel' || (e?.type === 'pointermove' && (e.buttons > 0 || document.body.classList.contains('ptcg-dragging')));
+    if (!isHeavy) { window.__A3D__?.wake?.(260); return; }
     if (!boundCanvas) {
       const cv = document.querySelector('#ar-3d-host canvas');
       if (cv) {
@@ -1606,7 +1608,8 @@ else V.init();
   document.addEventListener('visibilitychange', () => {
     clearTimeout(settleTm);
     if (document.hidden) {
-      if (window.__A3D__?._raf) { cancelAnimationFrame(window.__A3D__._raf); window.__A3D__._raf = 0; }
+      if (window.__A3D__?._idleTm) { clearTimeout(window.__A3D__._idleTm); window.__A3D__._idleTm = 0; }
+      if (window.__A3D__?._raf) { cancelAnimationFrame(window.__A3D__._raf); window.__A3D__._raf = null; }
     } else if (window.__A3D__?.active) {
       applyDpr(dprIdle);
       window.__A3D__?.wake?.(500);
