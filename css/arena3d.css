@@ -217,3 +217,38 @@ body.ar3d-on #pop .full-scan{max-height:172px;width:auto;max-width:100%;object-f
 @media (max-width:950px) and (orientation:portrait){
   body.ar3d-on #v-battle{width:100%;height:100%}
 }
+
+
+/* v84-mobile-hand-dock-fix */
+body.ar3d-on #v-battle #hand-dock,
+body.ar3d-on #v-battle #hand-dock:hover,
+body.ar3d-on #v-battle #hand-dock:focus-within,
+body.ar3d-on.mode-mobile #v-battle #hand-dock,
+body.ar3d-on #v-battle #hand-dock.hand-open,
+body.ar3d-on.mode-mobile #v-battle #hand-dock.hand-open{
+  left:max(10px,env(safe-area-inset-left))!important;
+  right:calc(max(12px,env(safe-area-inset-right)) + 216px)!important;
+  bottom:max(4px,env(safe-area-inset-bottom))!important;
+  width:auto!important;
+  max-width:none!important;
+  transform:none!important;
+  opacity:1!important;
+  z-index:44!important;
+}
+body.ar3d-on #v-battle #p-hand{
+  justify-content:safe center!important;
+  overflow-x:auto!important;
+  padding:8px 14px 4px 10px!important;
+}
+@media (max-height:520px),(max-width:960px){
+  body.ar3d-on #v-battle #hand-dock,
+  body.ar3d-on.mode-mobile #v-battle #hand-dock{
+    left:max(8px,env(safe-area-inset-left))!important;
+    right:calc(max(8px,env(safe-area-inset-right)) + 190px)!important;
+    bottom:max(2px,env(safe-area-inset-bottom))!important;
+    transform:none!important;
+  }
+  body.ar3d-on #v-battle #p-hand .hcard{
+    height:clamp(74px,24vh,102px)!important;
+  }
+}

@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=83';
-import { isOppPhase } from './fsm.js?v=83';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=83';
+import { Bus } from './bus.js?v=84';
+import { isOppPhase } from './fsm.js?v=84';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=84';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
