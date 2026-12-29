@@ -533,3 +533,10 @@ body.ar3d-on .ptcg-team-rail{display:flex}
 
 /* ptcg-v98-fix-flt-hidden */
 .b-flt-pop[hidden]{display:none!important}
+
+/* ptcg-v99-flt-drag */
+.b-flt-pop{position:fixed!important;left:16px;top:96px;z-index:180!important;width:min(540px,92vw)!important;max-height:70vh!important;padding:0!important;overflow:hidden!important}
+.b-flt-pop[hidden]{display:none!important}
+.b-flt-hdr{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:rgba(15,23,42,.98);border-bottom:1px solid rgba(250,204,21,.45);cursor:move;touch-action:none;user-select:none;font-size:11.5px;color:var(--gold)}
+.b-flt-pop>.b-flt-grp{padding:6px 10px}
+.b-flt-pop>.b-flt-grp:last-child{padding-bottom:10px}

@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=98';
-import { Arena3D } from './arena3d.js?v=98';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=98';
-import { Clock, E, bindView } from './engine.js?v=98';
-import { Net } from './net.js?v=98';
-import { Bus } from './bus.js?v=98';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=98';
-import { initMobileShell } from './mobile-shell.js?v=98';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=99';
+import { Arena3D } from './arena3d.js?v=99';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=99';
+import { Clock, E, bindView } from './engine.js?v=99';
+import { Net } from './net.js?v=99';
+import { Bus } from './bus.js?v=99';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=99';
+import { initMobileShell } from './mobile-shell.js?v=99';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -170,7 +170,7 @@ export const V = {
 
     const h = $('p-hand');
     h.addEventListener('wheel', e => { if (e.deltaY || e.deltaX) { e.preventDefault(); h.scrollLeft += (e.deltaY || e.deltaX) * 1.4; } }, { passive: false });
-    $('b-q').addEventListener('input', () => this.renBuilder());
+    $('b-q').addEventListener('input', () => { clearTimeout(this._qTm); this._qTm = setTimeout(() => { this._libLim = 60; this.renBuilder(); }, 150); });
     document.addEventListener('pointerdown', e => { /* v98-flt-outside */ if (!e.target.closest('#pop') && !e.target.closest('.hcard')) this.closePop(); if (this._fltOpen && !e.target.closest('#b-flt-pop') && !e.target.closest('#b-flt-gear')) { this._fltOpen = false; this.renBuilder(); } });
     document.addEventListener('click', e => {
       const cb = e.target.closest('[data-cam-btn]');
@@ -710,6 +710,8 @@ export const V = {
         },
         openB: () => this.openBuilder(v),
         toggleFlt: () => { this._fltOpen = !this._fltOpen; this.renBuilder(); },
+        closeFlt: () => { this._fltOpen = false; this.renBuilder(); },
+        libMore: () => { this._libLim = (this._libLim || 60) + 60; this.renBuilder(); },
         fltC: () => { this.fC = v; this.fSub = ''; this.renBuilder(); },
         fltSub: () => { this.fSub = this.fSub === v ? '' : v; this.renBuilder(); },
         fltType: () => { this.fType = this.fType === v ? '' : v; this.renBuilder(); },
@@ -988,21 +990,67 @@ export const V = {
         const subs = this.fC === 'trainer' ? [['item','物品'],['supporter','支援者'],['tool','道具'],['stadium','競技場']]
           : this.fC === 'energy' ? [['basicE','基本能'],['specialE','特殊能']]
           : [['basic','基礎'],['stage1','1階'],['stage2','2階'],['item','物品'],['supporter','支援者'],['tool','道具'],['stadium','競技場']];
-        fPop.innerHTML = `<div class="b-flt-grp"><span>類別</span><div>${[['all','全部'],['pokemon','寶可夢'],['trainer','訓練家'],['energy','能量']].map(([k,n])=>pill(this.fC===k,'fltC',k,n)).join('')}</div></div>`
+        fPop.innerHTML = `<div class="b-flt-hdr" id="b-flt-drag"><strong>⠿ 篩選條件（按住拖曳）</strong><button type="button" class="btn" style="min-height:24px;padding:1px 8px;font-size:10.5px" data-a="closeFlt">關閉 ✕</button></div><div class="b-flt-grp"><span>類別</span><div>${[['all','全部'],['pokemon','寶可夢'],['trainer','訓練家'],['energy','能量']].map(([k,n])=>pill(this.fC===k,'fltC',k,n)).join('')}</div></div>`
           + `<div class="b-flt-grp"><span>子類</span><div>${subs.map(([k,n])=>pill(fSub===k,'fltSub',k,n)).join('')}</div></div>`
           + `<div class="b-flt-grp"><span>屬性</span><div>${types.map(([k,n])=>pill(fType===k,'fltType',k,`${orb(k,11)}${n}`)).join('')}</div></div>`
           + `<div class="b-flt-grp"><span>世代</span><div>${[['all','全部'],['std','標準 H-J'],['H','H代'],['G','G代'],['F','F代'],['rot','退環境']].map(([k,n])=>pill(this.fE===k,'fltE',k,n)).join('')}</div></div>`
           + `<div class="b-flt-grp"><span>規則/標籤</span><div>${pill(fRule==='ex','fltRule','ex','ex')}${pill(fRule==='ace_spec','fltRule','ace_spec','ACE SPEC')}${pill(fTrait==='tera','fltTrait','tera','太晶')}${pill(fEff,'fltEff','1','⚡有技能')}${pill(fInDeck,'fltDeck','1','已在牌組')}</div></div>`;
       }
     }
+    /* v99-flt-drag */
+    if (fPop && this._fltOpen) {
+      const hdr = fPop.querySelector('#b-flt-drag');
+      if (hdr && !hdr.dataset.bound) {
+        hdr.dataset.bound = '1';
+        hdr.addEventListener('pointerdown', ev => {
+          if (ev.target.closest('button')) return;
+          ev.preventDefault();
+          const rc = fPop.getBoundingClientRect();
+          const sx = ev.clientX, sy = ev.clientY, ox = rc.left, oy = rc.top;
+          const mv = e => {
+            const nx = Math.max(8, Math.min(innerWidth - rc.width - 8, ox + (e.clientX - sx)));
+            const ny = Math.max(8, Math.min(innerHeight - 60, oy + (e.clientY - sy)));
+            fPop.style.left = nx + 'px'; fPop.style.top = ny + 'px'; fPop.style.right = 'auto';
+            this._fltPos = { x: nx, y: ny };
+          };
+          const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+          window.addEventListener('pointermove', mv);
+          window.addEventListener('pointerup', up);
+        });
+      }
+      if (this._fltPos) { fPop.style.left = this._fltPos.x + 'px'; fPop.style.top = this._fltPos.y + 'px'; }
+    }
     const q = $('b-q').value.trim().toLowerCase();
     const eraOpt = this.fE === 'std' ? '' : (this.fE === 'all' || this.fE === 'rot') ? '' : this.fE;
     const baseHits = (typeof searchCards === 'function' ? searchCards({ q, cat: this.fC === 'all' ? '' : this.fC, sub: fSub, type: fType, era: eraOpt, rule: fRule, trait: fTrait, hasEffect: fEff, legalOnly: this.fE === 'std' }) : Object.values(DB));
     const filtered = baseHits.filter(c => (this.fE !== 'rot' || isRot(c.era, c)) && (!fInDeck || (this.ed.c[c.id] || 0) > 0));
-    $('b-lib').innerHTML = filtered.map(c => {
+    /* v99-release-sort */
+    const eraRank = { F: 1, G: 2, H: 3, I: 4, J: 5 };
+    const reUrl = new RegExp('/(?:SV|SWSH)/([^/]+)/(\\d+)/', 'i');
+    const reId  = new RegExp('tcgdex_[A-Z]_([A-Za-z0-9]+)_(\\d+)');
+    const parseRel = c => {
+      const u = String(c.artUrl || '');
+      const mUrl = u.match(reUrl);
+      if (mUrl) return { e: eraRank[c.era] || 9, s: mUrl[1].toUpperCase(), n: parseInt(mUrl[2], 10) || 9999 };
+      const mId = String(c.id || '').match(reId);
+      if (mId) return { e: eraRank[c.era] || 9, s: mId[1].toUpperCase(), n: parseInt(mId[2], 10) || 9999 };
+      return { e: eraRank[c.era] || 9, s: 'ZZZ', n: c.dex || 9999 };
+    };
+    filtered.sort((a, b) => {
+      const ra = parseRel(a), rb = parseRel(b);
+      if (ra.e !== rb.e) return ra.e - rb.e;
+      if (ra.s !== rb.s) return ra.s.localeCompare(rb.s, undefined, { numeric: true });
+      if (ra.n !== rb.n) return ra.n - rb.n;
+      return String(a.n || '').localeCompare(String(b.n || ''), 'zh-Hant');
+    });
+    const lim = this._libLim || 60;
+    const shown = filtered.slice(0, lim);
+    const moreBtn = filtered.length > lim ? `<button type="button" class="btn btn-p" style="grid-column:1/-1;min-height:38px;margin:6px 0" data-a="libMore">顯示更多（已顯示 ${shown.length} / ${filtered.length} 張）</button>` : '';
+    const emptyTip = !filtered.length ? '<div style="grid-column:1/-1;padding:28px;text-align:center;color:var(--tx2);font-size:12px">找不到符合條件的卡牌，請按「重設」或放寬篩選條件</div>' : '';
+    $('b-lib').innerHTML = emptyTip + shown.map(c => {
       const qty = this.ed.c[c.id] || 0;
       return `<div class="lib-card"><div style="aspect-ratio:5/7;display:flex;flex-direction:column;cursor:pointer" data-a="bDet" data-v="${c.id}">${this.card(c)}</div><div class="step"><button data-a="bSub" data-v="${c.id}">−</button><strong class="mono">${qty}</strong><button data-a="bAdd" data-v="${c.id}">+</button></div></div>`;
-    }).join('');
+    }).join('') + moreBtn;
     $('b-lst').innerHTML = Object.entries(this.ed.c).map(([id, qty]) => {
       const c = DB[id]; if (!c) return '';
       return `<div class="btw" style="background:var(--s2);padding:4px 7px;border-radius:7px;cursor:pointer" data-a="bDet" data-v="${id}"><div class="row" style="min-width:0">${this.fName(c)}<span class="badge mono">${c.era}</span></div><div class="row"><button class="btn" style="min-height:22px;padding:0 7px" data-a="bSub" data-v="${id}">−</button><strong class="mono">${qty}</strong><button class="btn" style="min-height:22px;padding:0 7px" data-a="bAdd" data-v="${id}">+</button></div></div>`;
