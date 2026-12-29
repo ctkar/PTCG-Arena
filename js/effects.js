@@ -22,6 +22,7 @@ export function makeCardFilter(spec, DB) {
     if (s === 'basic_energy') return c.cat === 'energy' && (String(c.id || '').startsWith('e_') || c.sub === 'basicE' || /基本/.test(c.n || ''));
     if (s === 'trainer') return c.cat === 'trainer';
     if (s === 'item' || s === 'tool' || s === 'supporter' || s === 'stadium') return c.cat === 'trainer' && c.sub === s;
+    if (s === 'grass_or_basic_grass_e') return (c.cat === 'pokemon' && c.type === 'grass') || (c.cat === 'energy' && c.type === 'grass' && (String(c.id || '').startsWith('e_') || c.sub === 'basicE' || /基本/.test(c.n || '')));
     if (s === 'pokemon_or_energy') return c.cat === 'pokemon' || (c.cat === 'energy' && (String(c.id || '').startsWith('e_') || c.sub === 'basicE' || /基本/.test(c.n || '')));
     if (s.startsWith('id:')) return o.id === s.slice(3);
     if (s.startsWith('type:')) return c.type === s.slice(5);

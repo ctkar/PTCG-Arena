@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=95';
-import { Arena3D } from './arena3d.js?v=95';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=95';
-import { Clock, E, bindView } from './engine.js?v=95';
-import { Net } from './net.js?v=95';
-import { Bus } from './bus.js?v=95';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=95';
-import { initMobileShell } from './mobile-shell.js?v=95';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=96';
+import { Arena3D } from './arena3d.js?v=96';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=96';
+import { Clock, E, bindView } from './engine.js?v=96';
+import { Net } from './net.js?v=96';
+import { Bus } from './bus.js?v=96';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=96';
+import { initMobileShell } from './mobile-shell.js?v=96';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1229,10 +1229,14 @@ export const V = {
       const abHtml = _abN ? `<div class="ab-strip">特性：${esc(_abN)}${abBtn}</div>` : '';
       const atksHtml = (ac.atks || []).map((a, i) => {
         const psB = a.ps ? (6 - g.a.prz.length) * a.ps : 0;
-        const enB = a.perE ? act.en.length * a.perE : 0;
+        const enB = (a.perE ? act.en.length * a.perE : 0)
+          + (a.perBothActE ? (act.en.length + (g.a.act?.en?.length || 0)) * a.perBothActE : 0)
+          + (a.perSelfDmg ? act.dmg * a.perSelfDmg : 0)
+          + (a.vsEvoBonus && defC && defC.st > 0 ? a.vsEvoBonus : 0)
+          + (a.perOppBen ? E.benOcc('a').length * a.perOppBen : 0);
         const tlB = E.dmgBonus(act) + E.elecBonus('p', act);
-        const wk = defC && defC.weak === ac.type ? 2 : 1;
-        const base = a.d + psB + enB + tlB;
+        const wk = (!a.shred && defC && defC.weak === ac.type) ? 2 : 1;
+        const base = (defC?.ab?.blockAbMon && ac.ab && !a.shred && !a.ignoreEff) ? 0 : (a.d + psB + enB + tlB);
         const live = base * wk;
         const gxOff = Boolean(a.gx && g.p.gxUsed);
         const okA = !noA && !gxOff && E.canPay(act.en, a.c);

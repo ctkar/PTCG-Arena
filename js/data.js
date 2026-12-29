@@ -8,9 +8,9 @@ export const safeUrl = u => {
   return '';
 };
 
-export const ECN = { fire: '火', lightning: '雷', psychic: '超', grass: '草', water: '水', colorless: '無' };
+export const ECN = { fire: '火', lightning: '雷', psychic: '超', grass: '草', water: '水', fighting: '鬥', dark: '惡', darkness: '惡', metal: '鋼', dragon: '龍', colorless: '無' };
 export const SUB = { supporter: '支援者 1/回', item: '物品', tool: '道具', stadium: '競技場 1/回' };
-export const ORB_COL = { fire: '#ef4444', psychic: '#a855f7', lightning: '#eab308', grass: '#22c55e', water: '#0ea5e9', colorless: '#cbd5e1' };
+export const ORB_COL = { fire: '#ef4444', psychic: '#a855f7', lightning: '#eab308', grass: '#22c55e', water: '#0ea5e9', fighting: '#ea580c', dark: '#475569', darkness: '#475569', metal: '#94a3b8', dragon: '#d97706', colorless: '#cbd5e1' };
 export const ORB_ICO = {
   fire: '<path d="M12 4.5c2.2 2.4 4.5 4.8 4.5 8.2a4.5 4.5 0 0 1-9 0c0-1.9 1-3.6 2.1-4.8-.1 1.3.7 2.2 1.5 2.4-.5-2-.1-4.1.9-5.8z" fill="#fff"/>',
   psychic: '<path d="M4.5 12c2-3.4 4.7-5 7.5-5s5.5 1.6 7.5 5c-2 3.4-4.7 5-7.5 5s-5.5-1.6-7.5-5z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="2.7" fill="#fff"/>',
@@ -38,8 +38,8 @@ export const orbs = (a, s = 14) => {
   return `<span class="e-stk">${Object.entries(m).map(([k, v]) => `${orb(k, s)}${v > 1 ? `<span class="e-cnt">×${v}</span>` : ''}`).join('')}</span>`;
 };
 export const stCls = c => c.cat === 'trainer' ? `st-${c.sub}` : `st-${c.type || 'colorless'}`;
-export { CAT_TAGS, SUB_TAGS, STANDARD_ERAS, REPRINT_LEGAL, RULE_TAGS, TRAIT_TAGS, TYPE_NAMES, getCardRule, isRot, getCardSub, stampCardTags, validateDeck } from './tags.js?v=95';
-import { isRot, validateDeck } from './tags.js?v=95';
+export { CAT_TAGS, SUB_TAGS, STANDARD_ERAS, REPRINT_LEGAL, RULE_TAGS, TRAIT_TAGS, TYPE_NAMES, getCardRule, isRot, getCardSub, stampCardTags, validateDeck } from './tags.js?v=96';
+import { isRot, validateDeck } from './tags.js?v=96';
 
 export const DB = {};
 [
@@ -78,13 +78,19 @@ export const DB = {};
   ['mesagoza', '桌台市', 'trainer', 'stadium', 'G', '每回合手動點擊發動 1 次：擲硬幣正面檢索 1 隻寶可夢並洗牌。', ['coin_search:pokemon']],
   ['e_fire', '基本火能量', 'energy', 'fire', 'G', '提供 1 火能量（每回合限填 1 張）。'],
   ['e_light', '基本雷能量', 'energy', 'lightning', 'G', '提供 1 雷能量（每回合限填 1 張）。'],
-  ['e_psy', '基本超能量', 'energy', 'psychic', 'G', '提供 1 超能量（每回合限填 1 張）。']
+  ['e_psy', '基本超能量', 'energy', 'psychic', 'G', '提供 1 超能量（每回合限填 1 張）。'],
+  ['e_grass', '基本草能量', 'energy', 'grass', 'G', '提供 1 草能量（每回合限填 1 張）。'],
+  ['e_water', '基本水能量', 'energy', 'water', 'G', '提供 1 水能量（每回合限填 1 張）。'],
+  ['e_fighting', '基本鬥能量', 'energy', 'fighting', 'G', '提供 1 鬥能量（每回合限填 1 張）。'],
+  ['e_dark', '基本惡能量', 'energy', 'dark', 'G', '提供 1 惡能量（每回合限填 1 張）。'],
+  ['e_metal', '基本鋼能量', 'energy', 'metal', 'G', '提供 1 鋼能量（每回合限填 1 張）。']
 ].forEach(r => {
   DB[r[0]] = { id: r[0], n: r[1], cat: r[2], sub: r[2] === 'trainer' ? r[3] : null, type: r[2] === 'energy' ? r[3] : null, era: r[4], desc: r[5], tags: r[6] || [] };
 });
 
 if (DB.pikachu && !DB.pikachu.ab) DB.pikachu.ab = {"n":"堅毅之心","desc":"若這隻寶可夢的 HP 為全滿狀態，受到招式傷害而氣絕時，不會氣絕並以剩餘 HP 10 留在場上","endure":1};
 export const PRESETS = [
+  { id: 'd_oger', n: '厄鬼椪 ex 四面具 & 多龍 翠綠疾風 (H代)', w: 0, l: 0, c: { ogerpon_teal_ex: 4, ogerpon_teal: 2, ogerpon_hearth_ex: 1, ogerpon_well_ex: 1, ogerpon_corner_ex: 1, dreepy: 3, drakloak: 3, dragapult: 2, rare_candy: 3, bug_catching_set: 4, earthen_vessel: 3, ultra_ball: 3, switch_c: 3, research: 3, boss: 3, iono: 3, charm: 2, mesagoza: 2, e_grass: 9, e_fire: 3, e_psy: 2 } },
   { id: 'd_gh', n: '多龍巴魯托 ex 幻影控制', w: 0, l: 0, c: { dreepy: 4, drakloak: 3, dragapult: 3, charmander: 3, charmeleon: 2, charizard: 2, moltres: 3, rare_candy: 4, ultra_ball: 3, potion: 2, switch_c: 3, research: 3, boss: 3, iono: 2, judge: 2, charm: 2, mesagoza: 2, e_fire: 7, e_psy: 7 } },
   { id: 'd_af', n: '密勒頓 ex & 超夢 雷超速攻 (含A代)', w: 0, l: 0, c: { miraidon: 3, pikachu: 3, zapdos: 4, mareep: 3, gardevoir: 3, mewtwo_gx: 3, ultra_ball: 3, potion: 4, switch_c: 4, research: 3, boss: 3, iono: 2, judge: 2, belt: 2, mesagoza: 2, e_light: 9, e_psy: 7 } }
 ];
@@ -150,7 +156,7 @@ export async function loadExternalCards() {
   try {
     let shards = ['cards_G.json'];
     try {
-      const mRes = await fetch('./data/shards.json?v=95', { cache: 'no-store' });
+      const mRes = await fetch('./data/shards.json?v=96', { cache: 'no-store' });
       if (mRes.ok) {
         const mf = await mRes.json();
         if (Array.isArray(mf?.shards) && mf.shards.length) shards = mf.shards;
@@ -158,7 +164,7 @@ export async function loadExternalCards() {
     } catch {}
     const results = await Promise.all(shards.map(async f => {
       try {
-        const r = await fetch('./data/' + f + '?v=95', { cache: 'no-store' });
+        const r = await fetch('./data/' + f + '?v=96', { cache: 'no-store' });
         return r.ok ? await r.json() : null;
       } catch { return null; }
     }));
@@ -181,6 +187,7 @@ export const S = {
         this.d = JSON.parse(r); migrateSave(this.d);
         this.d.art ||= {};
         this.d.hist ||= [];
+        if (Array.isArray(this.d.decks)) PRESETS.forEach(pr => { if (!this.d.decks.some(d => d.id === pr.id)) this.d.decks.unshift(structuredClone(pr)); });
         return;
       }
     } catch (_) {}

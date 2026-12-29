@@ -475,3 +475,20 @@ body.ar3d-on #p-hand.no-tr .hcard-face{
     transform:translateY(calc(-36px - var(--fy,0px))) scale(1.18) rotate(0deg)!important;
   }
 }
+
+/* ptcg-v96-dock-clearance */
+body.ar3d-on #v-battle #act-dock{
+  width:clamp(164px,16.8vw,196px);
+  background:rgba(8,18,40,.84);
+  backdrop-filter:blur(6px);
+}
+@media (max-height:520px),(max-width:960px){
+  body.ar3d-on #v-battle #act-dock{
+    width:clamp(148px,20vw,172px)!important;
+    padding:5px!important;
+    max-height:44vh!important;
+  }
+  body.ar3d-on .a3d-primary-wrap{
+    width:clamp(148px,20vw,172px)!important;
+  }
+}

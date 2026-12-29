@@ -1,10 +1,10 @@
-import { Bus } from './bus.js?v=95';
-import { isOppPhase } from './fsm.js?v=95';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=95';
+import { Bus } from './bus.js?v=96';
+import { isOppPhase } from './fsm.js?v=96';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=96';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
-const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
-const TYPE_DEEP = { fire:'#7f1d1d', psychic:'#4c1d95', lightning:'#713f12', grass:'#14532d', water:'#0c4a6e', colorless:'#334155', supporter:'#450a0a', item:'#172554', tool:'#3b0764', stadium:'#064e3b' };
+const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
+const TYPE_DEEP = { fire:'#7f1d1d', psychic:'#4c1d95', lightning:'#713f12', grass:'#14532d', water:'#0c4a6e', fighting:'#7c2d12', dark:'#0f172a', darkness:'#0f172a', metal:'#334155', dragon:'#78350f', colorless:'#334155', supporter:'#450a0a', item:'#172554', tool:'#3b0764', stadium:'#064e3b' };
 const CW = 1.14, CH = 1.60, CT = 0.026, LAYER_STEP = 0.028, MAT_W = 13.8, MAT_D = 9.4, MAT_Y = 0.06;
 
 const SLOT_POS = {
@@ -12,13 +12,13 @@ const SLOT_POS = {
   'p-act':{x:0,z:1.38,s:1.06},  'p-ben-0':{x:-2.98,z:3.48,s:.94},  'p-ben-1':{x:-1.49,z:3.48,s:.94},  'p-ben-2':{x:0,z:3.48,s:.94},  'p-ben-3':{x:1.49,z:3.48,s:.94},  'p-ben-4':{x:2.98,z:3.48,s:.94}
 };
 const DECK_POS = { a:{x:-4.65,z:-2.45}, p:{x:4.65,z:2.45} };
-const DIS_POS  = { a:{x:-5.95,z:-2.45}, p:{x:5.95,z:2.45} };
+const DIS_POS  = { a:{x:-5.78,z:-2.45}, p:{x:5.78,z:2.45} };
 const STA_POS  = { x:-3.55, z:0.00 };
 const GX_POS   = { a:{x:3.42,z:-1.42}, p:{x:3.42,z:1.42} };
 const CAST_POS = { x:2.65,  z:0.00, w:2.35, h:1.85 };
 
 const CAMS = {
-  battle:   { pos:[0, 10.6, 11.4], tgt:[0, -0.04, 0.96], fov:43 },
+  battle:   { pos:[0, 11.15, 11.85], tgt:[0, -0.04, 0.92], fov:43.5 },
   overview: { pos:[0, 15.6, 3.5],  tgt:[0,  0.00, 0.40], fov:43 },
   closeup:  { pos:[3.5, 4.3, 5.5], tgt:[-0.15, 0.25, 0.15], fov:38 }
 };
@@ -1257,7 +1257,8 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     return tex;
   },
   _makeBadgeSprite(text, bg = '#091326', fg = '#facc15', scaleW = 0.9) {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 148;
+    scaleW = Math.max(scaleW, 0.86);
+    const c = document.createElement('canvas'); c.width = 768; c.height = 222;
     const mat = new this.THREE.SpriteMaterial({ map: this._makeCrispTex(c), transparent: true, depthTest: true });
     mat.userData = { ownMap: true };
     const sp = new this.THREE.Sprite(mat); sp.renderOrder = 1; sp.userData = { c, txt:'', bg:'', fg:'', scaleW };
@@ -1268,9 +1269,9 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     sp.userData.txt = text; sp.userData.bg = bg; sp.userData.fg = fg;
     const c = sp.userData.c, ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
     if (!text) { sp.material.map.needsUpdate = true; return; }
-    ctx.fillStyle = bg; rrect(ctx, 14, 14, c.width - 28, c.height - 28, 52); ctx.fill();
-    ctx.strokeStyle = fg; ctx.lineWidth = 10; rrect(ctx, 14, 14, c.width - 28, c.height - 28, 52); ctx.stroke();
-    ctx.fillStyle = fg; ctx.font = '900 62px "JetBrains Mono","Noto Sans TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, c.width / 2, c.height / 2 + 2);
+    ctx.fillStyle = bg; rrect(ctx, 18, 18, c.width - 36, c.height - 36, 78); ctx.fill();
+    ctx.strokeStyle = fg; ctx.lineWidth = 14; rrect(ctx, 18, 18, c.width - 36, c.height - 36, 78); ctx.stroke();
+    ctx.fillStyle = fg; ctx.font = '900 94px "JetBrains Mono","Noto Sans TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, c.width / 2, c.height / 2 + 3);
     sp.material.map.needsUpdate = true;
     sp.scale.set(sp.userData.scaleW, sp.userData.scaleW * (148 / 512), 1);
   },
@@ -2892,6 +2893,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
               iv * iv * dp.z + 2 * iv * e * cz + e * e * tgt.z
             );
             m.rotation.x = endRotX * e;
+            if (side === 'a') m.rotation.y = Math.PI * e;
           },
           done: () => {
             this.scene.remove(m); this._clearGrp(m);

@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=95';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=95';
-import { Arena3D } from './arena3d.js?v=95';
-import { FX } from './fx.js?v=95';
-import { Net } from './net.js?v=95';
-import { Bus } from './bus.js?v=95';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=95';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=95';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=96';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=96';
+import { Arena3D } from './arena3d.js?v=96';
+import { FX } from './fx.js?v=96';
+import { Net } from './net.js?v=96';
+import { Bus } from './bus.js?v=96';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=96';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=96';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -136,6 +136,11 @@ export const E = {
       if (!g.p.dk.length) return '牌庫已空，無法發動【偵查指令】';
       return '';
     }
+    if (c.abAct === 'teal_dance') {
+      if (m.abUsed) return '此厄鬼椪本回合已發動過【碧綠之舞】';
+      if (!g.p.hand.some(x => DB[x.id]?.cat === 'energy' && DB[x.id]?.type === 'grass')) return '手牌沒有基本草能量可填附';
+      return '';
+    }
     if (c.abAct === 'embrace') {
       if (!g.p.dis.some(x => x.id === 'e_psy')) return '棄牌堆沒有基本超能量';
       if (!this.mons('p').some(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20)) return '沒有可承受 20 傷害的超屬性寶可夢';
@@ -164,6 +169,27 @@ export const E = {
           max: 1, min: 1, dest: 'hand', tag: 'ab', label: '偵查指令', bonus: true
         });
         if (!res.cancelled) { m.abUsed = true; this.syncPvpState(); }
+      } else if (c.abAct === 'teal_dance') {
+        const hi = g.p.hand.findIndex(x => DB[x.id]?.cat === 'energy' && DB[x.id]?.type === 'grass');
+        if (hi >= 0) {
+          const eObj = g.p.hand.splice(hi, 1)[0];
+          V.render();
+          await FX.tuckCard({ x: innerWidth * 0.45, y: innerHeight - 60 }, V.slotEl(k), DB[eObj.id]);
+          m.en.push(eObj);
+          m.abUsed = true;
+          this.bonus();
+          let drew = 0;
+          if (g.p.dk.length) {
+            const dCard = g.p.dk.shift();
+            g.p.hand.push(dCard);
+            V._flying.add(dCard.u);
+            drew = 1;
+          }
+          this.log(`碧綠之舞：從手牌填附基本草能量至「${c.n}」${drew ? '並抽 1 張牌' : ''}`, 'p');
+          V.render();
+          if (drew) V.flyNewHand(1, V.pileEl('p'), 0);
+          this.syncPvpState();
+        }
       } else if (c.abAct === 'embrace') {
         const tgs = this.mons('p').filter(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20);
         const tk = tgs.length === 1 ? tgs[0].k : await V.boardPick({ title: '精神擁抱：直接點擊我方超屬性寶可夢填超能 (-20 HP)', keys: tgs.map(x => x.k) });
@@ -284,6 +310,7 @@ export const E = {
     if (c.sub === 'stadium') return (g.q.sta || g.sta === c.n) ? [] : ['CAST'];
     if (c.sub === 'item' && (getTag(c, 'draw') || getTag(c, 'search') || getTag(c, 'recover') || getTag(c, 'top_search') || getTag(c, 'coin_search') || getTag(c, 'coin_switch') || getTag(c, 'self_shuf_draw') || getTag(c, 'draw_to') || getTag(c, 'shuf_draw') || getTag(c, 'shuffle_draw') || getTag(c, 'discard_hand'))) {
       const sr = getTag(c, 'search');
+      if ((sr || getTag(c, 'top_search')) && !g.p.dk.length) return [];
       if (sr && String(sr).includes(':bench') && !this.benFree('p').length) return [];
       if (getTag(c, 'recover') && !g.p.dis.length) return [];
       if (getTag(c, 'coin_switch') === 'opp' && !this.benOcc('a').length) return [];
@@ -1040,7 +1067,8 @@ export const E = {
         } else dis = Array.from({ length: Math.min(atk.disE, att.en.length) }, (_, k) => k);
       }
       let al = null;
-      const occ = this.benOcc(opp);
+      const isTeraMon = mObj => { const mc = DB[mObj?.id]; return Boolean(mc?.traits?.includes?.('tera') || /太晶/.test(mc?.ab?.n || '') || /太晶/.test(mc?.ab?.desc || '')); };
+      const occ = this.benOcc(opp).filter(x => !isTeraMon(x.m));
       if (atk.spread && occ.length) {
         if (s === 'p') {
           al = await V.spreadPick(atk.spread, 1);
@@ -1061,11 +1089,47 @@ export const E = {
       const wk = dc.weak === ac.type;
       const resType = dc.res || dc.resist || dc.resistance;
       const resistVal = (resType && resType === ac.type) ? (Number(dc.resVal || dc.resistVal) || 30) : 0;
-      let dmg = solveDamage({ base: atk.d, perE: atk.perE || 0, enCount: att.en.length, toolBonus: this.dmgBonus(att), auraBonus: this.elecBonus(s, att), prizeTaken: 6 - this.G[opp].prz.length, perPrize: atk.ps || 0, weak: wk, resist: resistVal });
+      /* v96-ogerpon-atk */
+      const dynBase = atk.d
+        + (atk.perBothActE ? (att.en.length + def.en.length) * atk.perBothActE : 0)
+        + (atk.perSelfDmg ? att.dmg * atk.perSelfDmg : 0)
+        + (atk.vsEvoBonus && dc.st > 0 ? atk.vsEvoBonus : 0)
+        + (atk.perOppBen ? this.benOcc(opp).length * atk.perOppBen : 0);
+      const effWk = atk.shred ? false : wk;
+      const effRes = atk.shred ? 0 : resistVal;
+      let dmg = solveDamage({ base: dynBase, perE: atk.perE || 0, enCount: att.en.length, toolBonus: this.dmgBonus(att), auraBonus: this.elecBonus(s, att), prizeTaken: 6 - this.G[opp].prz.length, perPrize: atk.ps || 0, weak: effWk, resist: effRes });
+      if (dc.ab?.blockAbMon && ac.ab && !atk.shred && !atk.ignoreEff) {
+        dmg = 0;
+        this.log(`🛡 「${dc.n}」特性【${dc.ab.n}】完全抵擋了擁有特性寶可夢的招式傷害！`, opp);
+      }
       const defMaxHp = this.mHp(def);
       const wasFull = def.dmg === 0; let endured = false; if (dc.ab?.endure && wasFull && !atk.ignoreEff && dmg >= defMaxHp) { dmg = Math.max(0, defMaxHp - 10); endured = true; }
       def.dmg += dmg; if (s === 'p') this.G.dmg += dmg;
       [...dis].sort((a, b) => b - a).forEach(k => this.G[s].dis.push(att.en.splice(k, 1)[0]));
+      if (atk.vsEvoDisAll && dc.st > 0 && att.en.length) {
+        this.G[s].dis.push(...att.en.splice(0, att.en.length));
+      }
+      if (atk.lockRet) def.noRet = this.G.t + 1;
+      if (atk.searchBasicE && this.G[s].dk.length) {
+        if (s === 'p') await this.searchDeck({ filter: 'basic_energy', max: atk.searchBasicE, min: 0, dest: 'hand', shuffle: true, title: `【${atk.n}】選擇最多 ${atk.searchBasicE} 張基本能量加入手牌`, label: atk.n });
+        else { const got = pullFromPool(this.G.a.dk, makeCardFilter('basic_energy', DB), atk.searchBasicE); this.G.a.hand.push(...got); this.G.a.dk = this.shuf(this.G.a.dk); }
+      }
+      if (atk.shufEBenchHit && att.en.length >= 3 && occ.length) {
+        let bk = null;
+        if (s === 'p') {
+          bk = await V.boardPick({ title: `【${atk.n}】可點選 1 隻對手備戰寶可夢追加 120 傷害（將 3 能量洗回牌庫），或按取消只打戰鬥場`, keys: occ.map(x => `${opp}-ben-${x.i}`), cancel: 1 });
+        } else {
+          bk = `${opp}-ben-${occ[0].i}`;
+        }
+        if (bk) {
+          const retE = att.en.splice(0, 3);
+          this.G[s].dk = this.shuf([...this.G[s].dk, ...retE]);
+          const bi = +bk.split('-')[2];
+          if (!al) al = Array(5).fill(0);
+          al[bi] += atk.shufEBenchHit;
+          this.log(`【${atk.n}】將 3 能量洗回牌庫，狙擊備戰區 ${atk.shufEBenchHit} 點傷害！`, s);
+        }
+      }
       if (atk.rec) att.dmg += atk.rec;
       const healed = atk.heal && att.dmg > 0 ? Math.min(atk.heal, att.dmg) : 0;
       if (healed) att.dmg -= healed;

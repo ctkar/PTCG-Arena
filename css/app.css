@@ -507,3 +507,12 @@ body.ar3d-on .ptcg-team-rail{display:flex}
 .hcard:hover>.hcard-face,.hcard:focus-visible>.hcard-face{transform:translateY(-11px) scale(1.04);border-color:var(--gold)}
 .d-ghost>.hcard-face{width:100%!important;height:100%!important;transform:none!important;border:0!important;box-shadow:none!important;border-radius:inherit}
 @media (max-height:520px){.hand-strip .hcard{--hc-h:clamp(76px,22vh,98px)}}
+
+/* ptcg-v96-8types-and-rail */
+.orb-fighting,.st-fighting{background:linear-gradient(135deg,#f97316,#c2410c)!important}
+.orb-dark,.orb-darkness,.st-dark,.st-darkness{background:linear-gradient(135deg,#475569,#0f172a)!important}
+.orb-metal,.st-metal{background:linear-gradient(135deg,#cbd5e1,#64748b)!important}
+.orb-dragon,.st-dragon{background:linear-gradient(135deg,#eab308,#1d4ed8)!important}
+.orb-grass,.st-grass{background:linear-gradient(135deg,#22c55e,#15803d)!important}
+.orb-water,.st-water{background:linear-gradient(135deg,#38bdf8,#0369a1)!important}
+.ptcg-team-rail{width:clamp(132px,15.8%,182px)!important}

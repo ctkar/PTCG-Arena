@@ -3,7 +3,7 @@ import path from 'path';
 
 const repo = process.argv[2] || 'C:/PTCG-Arena';
 const dataDir = path.join(repo, 'data');
-const files = ['cards_F.json', 'cards_G.json'];
+const files = ['cards_H.json', 'cards_G.json', 'cards_F.json'];
 
 const dexSet = new Set();
 const dbs = {};
@@ -48,7 +48,7 @@ for (const f of files) {
     const sufMatch = String(c.n || '').match(/(ex|VMAX|VSTAR|V|GX|EX)$/i);
     const suffix = sufMatch ? sufMatch[1] : '';
     const nextName = official + suffix;
-    if (c.n !== nextName && !String(c.n || '').includes(official)) {
+    if (c.n !== nextName && !String(c.n || '').includes(official) && !/面具|阿羅拉|伽勒爾|洗翠|帕底亞|血月|起源|靈獸|化身|合體|白馬|黑馬|連擊|一擊|匯流|的/.test(c.n || '')) {
       c.n = nextName;
       fixed++;
     }

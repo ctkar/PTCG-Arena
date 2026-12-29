@@ -1472,7 +1472,7 @@
     "type": "psychic",
     "hp": 60,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -2012,7 +2012,7 @@
     "type": "psychic",
     "hp": 130,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -2543,7 +2543,7 @@
     "type": "psychic",
     "hp": 50,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -2970,7 +2970,7 @@
     "type": "psychic",
     "hp": 100,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -3390,7 +3390,7 @@
     "type": "psychic",
     "hp": 120,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -3491,7 +3491,7 @@
     "type": "psychic",
     "hp": 70,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -3585,7 +3585,7 @@
     "type": "psychic",
     "hp": 30,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 0,
     "atks": [
       {
@@ -3816,7 +3816,7 @@
     "type": "psychic",
     "hp": 260,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 3,
     "atks": [
       {
@@ -4895,7 +4895,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 70,
     "era": "G",
     "weak": "grass",
@@ -7884,7 +7884,7 @@
     "type": "psychic",
     "hp": 50,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -8889,7 +8889,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 70,
     "era": "G",
     "weak": "fighting",
@@ -8898,8 +8898,8 @@
       {
         "n": "酸液炸彈",
         "c": [
-          "darkness",
-          "darkness"
+          "dark",
+          "dark"
         ],
         "d": 30,
         "desc": "擲1次硬幣若為正面，則選擇1個對手的戰鬥寶可夢身上附加的能量，將其丟棄。"
@@ -9048,7 +9048,7 @@
     "st": 1,
     "from": "",
     "ex": 1,
-    "type": "darkness",
+    "type": "dark",
     "hp": 270,
     "era": "G",
     "weak": "fighting",
@@ -9057,8 +9057,8 @@
       {
         "n": "束縛",
         "c": [
-          "darkness",
-          "darkness"
+          "dark",
+          "dark"
         ],
         "d": 70,
         "desc": "在下個對手的回合，受到這個招式的寶可夢無法撤退。"
@@ -9066,9 +9066,9 @@
       {
         "n": "脅迫獠牙",
         "c": [
-          "darkness",
-          "darkness",
-          "darkness"
+          "dark",
+          "dark",
+          "dark"
         ],
         "d": 150,
         "desc": "對手選擇對手自己的2張手牌，將其丟棄。"
@@ -9374,7 +9374,7 @@
     "type": "psychic",
     "hp": 70,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -9575,7 +9575,7 @@
     "type": "psychic",
     "hp": 110,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -9675,7 +9675,7 @@
     "type": "psychic",
     "hp": 90,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -9837,7 +9837,7 @@
     "type": "psychic",
     "hp": 70,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -9993,7 +9993,7 @@
     "type": "psychic",
     "hp": 310,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -10026,7 +10026,7 @@
     "type": "psychic",
     "hp": 60,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -10129,7 +10129,7 @@
     "type": "psychic",
     "hp": 60,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -10234,8 +10234,8 @@
       {
         "n": "能量粉碎",
         "c": [
-          "darkness",
-          "darkness"
+          "dark",
+          "dark"
         ],
         "d": 50,
         "desc": "造成對手的所有寶可夢身上附加的能量的數量×50點傷害。"
@@ -10243,9 +10243,9 @@
       {
         "n": "狂徒拳",
         "c": [
-          "darkness",
-          "darkness",
-          "darkness"
+          "dark",
+          "dark",
+          "dark"
         ],
         "d": 200,
         "desc": "在下個自己的回合，這隻寶可夢無法使用「狂徒拳」。"
@@ -10298,7 +10298,7 @@
     "type": "psychic",
     "hp": 70,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -10335,7 +10335,7 @@
     "type": "psychic",
     "hp": 90,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 3,
     "atks": [
       {
@@ -10370,7 +10370,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 60,
     "era": "G",
     "weak": "fighting",
@@ -10379,7 +10379,7 @@
       {
         "n": "毒角",
         "c": [
-          "darkness",
+          "dark",
           "colorless"
         ],
         "d": 20,
@@ -10401,7 +10401,7 @@
     "type": "psychic",
     "hp": 270,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 3,
     "atks": [
       {
@@ -10437,7 +10437,7 @@
     "type": "psychic",
     "hp": 110,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -10470,7 +10470,7 @@
     "type": "psychic",
     "hp": 70,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -10602,7 +10602,7 @@
     "type": "psychic",
     "hp": 110,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -10640,7 +10640,7 @@
     "type": "psychic",
     "hp": 150,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 4,
     "atks": [
       {
@@ -10675,7 +10675,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 90,
     "era": "G",
     "weak": "fighting",
@@ -10684,7 +10684,7 @@
       {
         "n": "家族呼喚",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 0,
         "desc": "從自己的牌庫選擇最多3張寶可夢卡，在給對手看過後加入手牌。並且重洗牌庫。"
@@ -10692,7 +10692,7 @@
       {
         "n": "銳利之牙",
         "c": [
-          "darkness",
+          "dark",
           "colorless"
         ],
         "d": 50,
@@ -10714,7 +10714,7 @@
     "type": "psychic",
     "hp": 70,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -10786,7 +10786,7 @@
     "type": "psychic",
     "hp": 260,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -10855,7 +10855,7 @@
     "type": "psychic",
     "hp": 140,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -10890,7 +10890,7 @@
     "st": 2,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 170,
     "era": "G",
     "weak": "fighting",
@@ -10899,7 +10899,7 @@
       {
         "n": "皇后壓制",
         "c": [
-          "darkness",
+          "dark",
           "colorless"
         ],
         "d": 90,
@@ -10908,8 +10908,8 @@
       {
         "n": "撞倒",
         "c": [
-          "darkness",
-          "darkness",
+          "dark",
+          "dark",
           "colorless"
         ],
         "d": 160,
@@ -10931,7 +10931,7 @@
     "type": "psychic",
     "hp": 90,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -11003,7 +11003,7 @@
     "type": "psychic",
     "hp": 90,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -11139,7 +11139,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 60,
     "era": "G",
     "weak": "fighting",
@@ -11148,7 +11148,7 @@
       {
         "n": "角撞",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 20,
         "desc": ""
@@ -11169,7 +11169,7 @@
     "type": "psychic",
     "hp": 150,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -11270,7 +11270,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 50,
     "era": "G",
     "weak": "fighting",
@@ -11287,7 +11287,7 @@
       {
         "n": "鬼火",
         "c": [
-          "darkness",
+          "dark",
           "colorless"
         ],
         "d": 20,
@@ -11306,7 +11306,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 90,
     "era": "G",
     "weak": "fighting",
@@ -11315,7 +11315,7 @@
       {
         "n": "銳利之牙",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 30,
         "desc": ""
@@ -11323,8 +11323,8 @@
       {
         "n": "怪力角擊",
         "c": [
-          "darkness",
-          "darkness",
+          "dark",
+          "dark",
           "colorless"
         ],
         "d": 100,
@@ -11448,7 +11448,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 80,
     "era": "G",
     "weak": "fighting",
@@ -11457,7 +11457,7 @@
       {
         "n": "黑色微寐",
         "c": [
-          "darkness",
+          "dark",
           "colorless"
         ],
         "d": 40,
@@ -11479,7 +11479,7 @@
     "type": "psychic",
     "hp": 70,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -11575,7 +11575,7 @@
     "st": 2,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 170,
     "era": "G",
     "weak": "fighting",
@@ -11584,8 +11584,8 @@
       {
         "n": "毒液衝撞",
         "c": [
-          "darkness",
-          "darkness",
+          "dark",
+          "dark",
           "colorless",
           "colorless"
         ],
@@ -11692,7 +11692,7 @@
     "st": 2,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 130,
     "era": "G",
     "weak": "fighting",
@@ -11701,7 +11701,7 @@
       {
         "n": "惡夢",
         "c": [
-          "darkness",
+          "dark",
           "colorless"
         ],
         "d": 100,
@@ -11727,7 +11727,7 @@
     "type": "psychic",
     "hp": 90,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -11852,7 +11852,7 @@
     "type": "psychic",
     "hp": 70,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -11953,7 +11953,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 100,
     "era": "G",
     "weak": "grass",
@@ -11992,7 +11992,7 @@
     "type": "psychic",
     "hp": 70,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -12092,7 +12092,7 @@
     "type": "psychic",
     "hp": 70,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -12196,7 +12196,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 70,
     "era": "G",
     "weak": "grass",
@@ -12213,8 +12213,8 @@
       {
         "n": "頭撞",
         "c": [
-          "darkness",
-          "darkness",
+          "dark",
+          "dark",
           "colorless"
         ],
         "d": 50,
@@ -12269,7 +12269,7 @@
     "type": "psychic",
     "hp": 120,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -12465,7 +12465,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 120,
     "era": "G",
     "weak": "grass",
@@ -12482,8 +12482,8 @@
       {
         "n": "鐵頭碰",
         "c": [
-          "darkness",
-          "darkness",
+          "dark",
+          "dark",
           "colorless"
         ],
         "d": 130,
@@ -12505,7 +12505,7 @@
     "type": "psychic",
     "hp": 70,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -12773,7 +12773,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 130,
     "era": "G",
     "weak": "lightning",
@@ -12791,8 +12791,8 @@
       {
         "n": "暗黑刀鋒",
         "c": [
-          "darkness",
-          "darkness",
+          "dark",
+          "dark",
           "colorless"
         ],
         "d": 120,
@@ -12814,7 +12814,7 @@
     "type": "psychic",
     "hp": 110,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -12851,7 +12851,7 @@
     "type": "psychic",
     "hp": 120,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -13066,7 +13066,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 70,
     "era": "G",
     "weak": "grass",
@@ -13096,7 +13096,7 @@
     "type": "psychic",
     "hp": 60,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -13292,7 +13292,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 110,
     "era": "G",
     "weak": "grass",
@@ -13327,7 +13327,7 @@
     "type": "psychic",
     "hp": 250,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -13433,7 +13433,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 40,
     "era": "G",
     "weak": "lightning",
@@ -13719,7 +13719,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 80,
     "era": "G",
     "weak": "lightning",
@@ -14235,7 +14235,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 60,
     "era": "G",
     "weak": "lightning",
@@ -14252,7 +14252,7 @@
       {
         "n": "團結之翼",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 20,
         "desc": "造成自己的棄牌區的，持有「團結之翼」招式的寶可夢卡的張數×20點傷害。"
@@ -14429,7 +14429,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 130,
     "era": "G",
     "weak": "lightning",
@@ -14438,7 +14438,7 @@
       {
         "n": "羽擊",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 30,
         "desc": ""
@@ -14446,7 +14446,7 @@
       {
         "n": "惡劣投擲",
         "c": [
-          "darkness",
+          "dark",
           "colorless",
           "colorless"
         ],
@@ -14469,7 +14469,7 @@
     "type": "psychic",
     "hp": 110,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -14534,7 +14534,7 @@
     "st": 2,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 130,
     "era": "G",
     "weak": "lightning",
@@ -14552,7 +14552,7 @@
       {
         "n": "利刃之風",
         "c": [
-          "darkness",
+          "dark",
           "colorless",
           "colorless"
         ],
@@ -14636,7 +14636,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 60,
     "era": "G",
     "weak": "grass",
@@ -14645,7 +14645,7 @@
       {
         "n": "伏擊",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 10,
         "desc": "擲1次硬幣若為正面，則增加20點傷害。"
@@ -14666,7 +14666,7 @@
     "type": "psychic",
     "hp": 90,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -14696,7 +14696,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 60,
     "era": "G",
     "weak": "grass",
@@ -14705,7 +14705,7 @@
       {
         "n": "踩",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 10,
         "desc": ""
@@ -14871,7 +14871,7 @@
     "type": "psychic",
     "hp": 90,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -14964,7 +14964,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 100,
     "era": "G",
     "weak": "grass",
@@ -14973,7 +14973,7 @@
       {
         "n": "惡劣置換",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 0,
         "desc": "選擇1隻自己的備戰寶可夢，將所選的寶可夢身上放置的傷害指示物，全部改放於對手的戰鬥寶可夢身上。"
@@ -15107,7 +15107,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 140,
     "era": "G",
     "weak": "grass",
@@ -15125,7 +15125,7 @@
       {
         "n": "暗之牙",
         "c": [
-          "darkness",
+          "dark",
           "colorless",
           "colorless"
         ],
@@ -15148,7 +15148,7 @@
     "type": "psychic",
     "hp": 70,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -15235,7 +15235,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 70,
     "era": "G",
     "weak": "fighting",
@@ -15244,7 +15244,7 @@
       {
         "n": "瓦斯包圍",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 10,
         "desc": ""
@@ -15252,7 +15252,7 @@
       {
         "n": "毒液一擊",
         "c": [
-          "darkness",
+          "dark",
           "colorless",
           "colorless"
         ],
@@ -15492,7 +15492,7 @@
     "type": "psychic",
     "hp": 120,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -15593,7 +15593,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 120,
     "era": "G",
     "weak": "fighting",
@@ -15602,7 +15602,7 @@
       {
         "n": "丟棄",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 50,
         "desc": "從自己的手牌將任意數量的「寶可夢道具」卡丟棄，造成其張數×50點傷害。"
@@ -15610,7 +15610,7 @@
       {
         "n": "毒液一擊",
         "c": [
-          "darkness",
+          "dark",
           "colorless",
           "colorless"
         ],
@@ -15731,7 +15731,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 70,
     "era": "G",
     "weak": "grass",
@@ -15740,7 +15740,7 @@
       {
         "n": "豎爪",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 20,
         "desc": ""
@@ -15797,7 +15797,7 @@
     "type": "psychic",
     "hp": 270,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -15894,7 +15894,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 70,
     "era": "G",
     "weak": "grass",
@@ -15903,8 +15903,8 @@
       {
         "n": "能量車輪",
         "c": [
-          "darkness",
-          "darkness"
+          "dark",
+          "dark"
         ],
         "d": 70,
         "desc": "選擇2個這隻寶可夢身上附加的【惡】能量，改附於1隻備戰寶可夢身上。"
@@ -16073,7 +16073,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 80,
     "era": "G",
     "weak": "fighting",
@@ -16082,7 +16082,7 @@
       {
         "n": "毒之氣息",
         "c": [
-          "darkness",
+          "dark",
           "colorless",
           "colorless"
         ],
@@ -16102,7 +16102,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 110,
     "era": "G",
     "weak": "grass",
@@ -16111,7 +16111,7 @@
       {
         "n": "利爪揮砍",
         "c": [
-          "darkness",
+          "dark",
           "colorless"
         ],
         "d": 70,
@@ -16208,7 +16208,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 60,
     "era": "G",
     "weak": "fighting",
@@ -16225,7 +16225,7 @@
       {
         "n": "調皮踢",
         "c": [
-          "darkness",
+          "dark",
           "colorless"
         ],
         "d": 20,
@@ -16244,7 +16244,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 140,
     "era": "G",
     "weak": "fighting",
@@ -16253,7 +16253,7 @@
       {
         "n": "猛毒攻擊",
         "c": [
-          "darkness",
+          "dark",
           "colorless",
           "colorless",
           "colorless"
@@ -16278,7 +16278,7 @@
     "st": 2,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 180,
     "era": "G",
     "weak": "grass",
@@ -16287,7 +16287,7 @@
       {
         "n": "踢散",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 30,
         "desc": "增加對手的備戰寶可夢的數量×30點傷害。"
@@ -16295,8 +16295,8 @@
       {
         "n": "忌憚山岳",
         "c": [
-          "darkness",
-          "darkness"
+          "dark",
+          "dark"
         ],
         "d": 230,
         "desc": "將自己的牌庫上方4張卡丟棄。"
@@ -16406,7 +16406,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 120,
     "era": "G",
     "weak": "grass",
@@ -16415,8 +16415,8 @@
       {
         "n": "暴亂之錘",
         "c": [
-          "darkness",
-          "darkness",
+          "dark",
+          "dark",
           "colorless"
         ],
         "d": 120,
@@ -16439,7 +16439,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 120,
     "era": "G",
     "weak": "fighting",
@@ -16448,7 +16448,7 @@
       {
         "n": "毒液",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 0,
         "desc": "將對手的戰鬥寶可夢【中毒】。"
@@ -16456,7 +16456,7 @@
       {
         "n": "毒液衝擊",
         "c": [
-          "darkness",
+          "dark",
           "colorless",
           "colorless"
         ],
@@ -16476,7 +16476,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 50,
     "era": "G",
     "weak": "fighting",
@@ -16493,7 +16493,7 @@
       {
         "n": "抓",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 10,
         "desc": ""
@@ -16613,7 +16613,7 @@
     "st": 0,
     "from": "",
     "ex": 1,
-    "type": "darkness",
+    "type": "dark",
     "hp": 230,
     "era": "G",
     "weak": "grass",
@@ -16622,8 +16622,8 @@
       {
         "n": "瘋癲攻擊",
         "c": [
-          "darkness",
-          "darkness",
+          "dark",
+          "dark",
           "colorless"
         ],
         "d": 0,
@@ -16632,8 +16632,8 @@
       {
         "n": "災厄風暴",
         "c": [
-          "darkness",
-          "darkness",
+          "dark",
+          "dark",
           "colorless"
         ],
         "d": 100,
@@ -16652,7 +16652,7 @@
     "st": 1,
     "from": "",
     "ex": 1,
-    "type": "darkness",
+    "type": "dark",
     "hp": 280,
     "era": "G",
     "weak": "fighting",
@@ -16661,7 +16661,7 @@
       {
         "n": "尖刺骨",
         "c": [
-          "darkness",
+          "dark",
           "colorless",
           "colorless"
         ],
@@ -16796,7 +16796,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 70,
     "era": "G",
     "weak": "grass",
@@ -16813,7 +16813,7 @@
       {
         "n": "刺殺爪",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 20,
         "desc": "若對手的戰鬥寶可夢處於特殊狀態，則增加70點傷害。"
@@ -16831,7 +16831,7 @@
     "st": 1,
     "from": "",
     "ex": 1,
-    "type": "darkness",
+    "type": "dark",
     "hp": 250,
     "era": "G",
     "weak": "fighting",
@@ -16840,7 +16840,7 @@
       {
         "n": "詭計",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 0,
         "desc": "從自己的牌庫任意選擇最多2張卡加入手牌。並且重洗牌庫。"
@@ -16848,7 +16848,7 @@
       {
         "n": "劇毒拆裂",
         "c": [
-          "darkness",
+          "dark",
           "colorless",
           "colorless"
         ],
@@ -16868,7 +16868,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 90,
     "era": "G",
     "weak": "fighting",
@@ -16877,7 +16877,7 @@
       {
         "n": "毒液",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 0,
         "desc": "將對手的戰鬥寶可夢【中毒】。"
@@ -16885,7 +16885,7 @@
       {
         "n": "鮮豔塗鴉",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 40,
         "desc": "從自己的手牌將任意數量的基本能量卡丟棄，造成丟棄的基本能量卡的屬性種類的數量×40點傷害。"
@@ -17032,7 +17032,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 110,
     "era": "G",
     "weak": "lightning",
@@ -17049,7 +17049,7 @@
       {
         "n": "緊抓",
         "c": [
-          "darkness",
+          "dark",
           "colorless"
         ],
         "d": 60,
@@ -17068,7 +17068,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 70,
     "era": "G",
     "weak": "grass",
@@ -17085,7 +17085,7 @@
       {
         "n": "突刺",
         "c": [
-          "darkness",
+          "dark",
           "colorless"
         ],
         "d": 20,
@@ -17303,7 +17303,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 70,
     "era": "G",
     "weak": "grass",
@@ -17312,7 +17312,7 @@
       {
         "n": "伏擊",
         "c": [
-          "darkness",
+          "dark",
           "colorless"
         ],
         "d": 20,
@@ -17331,7 +17331,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 120,
     "era": "G",
     "weak": "grass",
@@ -17340,7 +17340,7 @@
       {
         "n": "暗黑利刃",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 40,
         "desc": ""
@@ -17348,7 +17348,7 @@
       {
         "n": "雙刃斬",
         "c": [
-          "darkness",
+          "dark",
           "colorless"
         ],
         "d": 120,
@@ -17377,7 +17377,7 @@
         "n": "起風",
         "c": [
           "psychic",
-          "darkness"
+          "dark"
         ],
         "d": 40,
         "desc": ""
@@ -17581,7 +17581,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 100,
     "era": "G",
     "weak": "grass",
@@ -17598,8 +17598,8 @@
       {
         "n": "魯莽頭擊",
         "c": [
-          "darkness",
-          "darkness",
+          "dark",
+          "dark",
           "colorless"
         ],
         "d": 80,
@@ -17618,7 +17618,7 @@
     "st": 2,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 170,
     "era": "G",
     "weak": "grass",
@@ -17627,7 +17627,7 @@
       {
         "n": "猛斬",
         "c": [
-          "darkness",
+          "dark",
           "colorless",
           "colorless"
         ],
@@ -17670,7 +17670,7 @@
         "n": "制控迴響",
         "c": [
           "psychic",
-          "darkness"
+          "dark"
         ],
         "d": 140,
         "desc": "在下個對手的回合，對手無法從手牌附上特殊能量卡，也無法使出競技場卡。"
@@ -17849,7 +17849,7 @@
     "st": 2,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 180,
     "era": "G",
     "weak": "grass",
@@ -17858,8 +17858,8 @@
       {
         "n": "暗黑利刃",
         "c": [
-          "darkness",
-          "darkness",
+          "dark",
+          "dark",
           "colorless"
         ],
         "d": 160,
@@ -18038,7 +18038,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 70,
     "era": "G",
     "weak": "fighting",
@@ -18047,7 +18047,7 @@
       {
         "n": "瓦斯包圍",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 10,
         "desc": ""
@@ -18055,7 +18055,7 @@
       {
         "n": "抓",
         "c": [
-          "darkness",
+          "dark",
           "colorless"
         ],
         "d": 30,
@@ -18276,7 +18276,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 120,
     "era": "G",
     "weak": "fighting",
@@ -18285,7 +18285,7 @@
       {
         "n": "瓦斯包圍",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 40,
         "desc": ""
@@ -18293,7 +18293,7 @@
       {
         "n": "重摑",
         "c": [
-          "darkness",
+          "dark",
           "colorless"
         ],
         "d": 70,
@@ -18752,7 +18752,7 @@
     "type": "psychic",
     "hp": 50,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -18914,7 +18914,7 @@
     "type": "psychic",
     "hp": 80,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -19083,7 +19083,7 @@
     "type": "psychic",
     "hp": 310,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -19479,7 +19479,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 140,
     "era": "G",
     "weak": "fighting",
@@ -19488,7 +19488,7 @@
       {
         "n": "噴濺毒",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 0,
         "desc": "將雙方的戰鬥寶可夢【中毒】。"
@@ -19496,7 +19496,7 @@
       {
         "n": "毒液衝擊",
         "c": [
-          "darkness",
+          "dark",
           "colorless",
           "colorless"
         ],
@@ -19593,7 +19593,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 110,
     "era": "G",
     "weak": "grass",
@@ -19602,7 +19602,7 @@
       {
         "n": "出奇一擊",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 0,
         "desc": "對手的1隻寶可夢受到50點傷害。這個招式的傷害不計算弱點・抵抗力與受到傷害的寶可夢身上的附加效果。"
@@ -19610,7 +19610,7 @@
       {
         "n": "漆黑利刃",
         "c": [
-          "darkness",
+          "dark",
           "colorless",
           "colorless"
         ],
@@ -19816,7 +19816,7 @@
     "st": 1,
     "from": "",
     "ex": 1,
-    "type": "darkness",
+    "type": "dark",
     "hp": 270,
     "era": "G",
     "weak": "grass",
@@ -19825,8 +19825,8 @@
       {
         "n": "邪惡爪",
         "c": [
-          "darkness",
-          "darkness"
+          "dark",
+          "dark"
         ],
         "d": 90,
         "desc": "在下個對手的回合，受到這個招式的【基礎】寶可夢，無法使用招式。"
@@ -19834,9 +19834,9 @@
       {
         "n": "追獵獠牙",
         "c": [
-          "darkness",
-          "darkness",
-          "darkness"
+          "dark",
+          "dark",
+          "dark"
         ],
         "d": 220,
         "desc": "這隻寶可夢也受到30點傷害。"
@@ -19928,7 +19928,7 @@
     "st": 0,
     "from": "",
     "ex": 1,
-    "type": "darkness",
+    "type": "dark",
     "hp": 210,
     "era": "G",
     "weak": "grass",
@@ -19937,7 +19937,7 @@
       {
         "n": "預知未來",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 0,
         "desc": "查看自己或者對手的牌庫上方3張卡，以任意順序排列，放回牌庫上方。"
@@ -19945,8 +19945,8 @@
       {
         "n": "咒詛猛擊",
         "c": [
-          "darkness",
-          "darkness",
+          "dark",
+          "dark",
           "colorless"
         ],
         "d": 100,
@@ -20063,7 +20063,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 130,
     "era": "G",
     "weak": "grass",
@@ -20072,7 +20072,7 @@
       {
         "n": "黑色微寐",
         "c": [
-          "darkness"
+          "dark"
         ],
         "d": 20,
         "desc": "將對手的戰鬥寶可夢【睡眠】。"
@@ -20080,8 +20080,8 @@
       {
         "n": "暗黑旋風",
         "c": [
-          "darkness",
-          "darkness",
+          "dark",
+          "dark",
           "colorless"
         ],
         "d": 120,
@@ -20158,7 +20158,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 60,
     "era": "G",
     "weak": "grass",
@@ -20167,7 +20167,7 @@
       {
         "n": "緊抱",
         "c": [
-          "darkness",
+          "dark",
           "colorless"
         ],
         "d": 30,
@@ -20242,7 +20242,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 120,
     "era": "G",
     "weak": "grass",
@@ -20251,7 +20251,7 @@
       {
         "n": "催眠光線",
         "c": [
-          "darkness",
+          "dark",
           "colorless",
           "colorless"
         ],
@@ -20278,7 +20278,7 @@
     "type": "psychic",
     "hp": 180,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 0,
     "atks": [
       {
@@ -20839,7 +20839,7 @@
     "type": "psychic",
     "hp": 30,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 0,
     "atks": [
       {
@@ -22002,7 +22002,7 @@
     "st": 0,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 60,
     "era": "G",
     "weak": "fighting",
@@ -22030,7 +22030,7 @@
     "st": 1,
     "from": "",
     "ex": 0,
-    "type": "darkness",
+    "type": "dark",
     "hp": 110,
     "era": "G",
     "weak": "fighting",
@@ -22332,7 +22332,7 @@
     "type": "psychic",
     "hp": 90,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 1,
     "atks": [
       {
@@ -22864,7 +22864,7 @@
     "type": "psychic",
     "hp": 130,
     "era": "G",
-    "weak": "darkness",
+    "weak": "dark",
     "ret": 2,
     "atks": [
       {
@@ -23309,256 +23309,89 @@
     "rule": "normal",
     "desc": "查看自己的牌庫上方8張卡，從其中選擇任意數量的寶可夢卡，在給對手看過後加入手牌。將剩餘卡放回牌庫並重洗。"
   },
-  "tcgdex_G_SVF_DAR": {
-    "id": "tcgdex_G_SVF_DAR",
-    "dex": 0,
-    "n": "基本【惡】能量",
-    "cat": "energy",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal"
-  },
-  "tcgdex_G_S8a_DAR": {
-    "id": "tcgdex_G_S8a_DAR",
-    "dex": 0,
-    "n": "基本惡能量",
-    "cat": "energy",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal"
-  },
-  "tcgdex_G_SVHK_FIG": {
-    "id": "tcgdex_G_SVHK_FIG",
-    "dex": 0,
-    "n": "基本【鬥】能量",
-    "cat": "energy",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal"
-  },
-  "tcgdex_G_S8a_FIG": {
-    "id": "tcgdex_G_S8a_FIG",
-    "dex": 0,
-    "n": "基本鬥能量",
-    "cat": "energy",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal"
-  },
-  "tcgdex_G_SVHK_FIR": {
-    "id": "tcgdex_G_SVHK_FIR",
-    "dex": 0,
-    "n": "基本【火】能量",
-    "cat": "energy",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal"
-  },
-  "tcgdex_G_SI_FIR": {
-    "id": "tcgdex_G_SI_FIR",
-    "dex": 0,
-    "n": "基本【炎】能量",
-    "cat": "energy",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal"
-  },
-  "tcgdex_G_SVF_GRA": {
-    "id": "tcgdex_G_SVF_GRA",
-    "dex": 0,
-    "n": "基本【草】能量",
-    "cat": "energy",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal"
-  },
-  "tcgdex_G_S8a_GRA": {
-    "id": "tcgdex_G_S8a_GRA",
-    "dex": 0,
+  "e_grass": {
+    "id": "e_grass",
     "n": "基本草能量",
     "cat": "energy",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
+    "sub": "basicE",
+    "type": "grass",
     "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal"
+    "desc": "提供 1 草能量（每回合限填 1 張）。",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVEM/001/high.webp",
+    "rule": "normal",
+    "tags": [
+      "cat:energy",
+      "sub:basicE",
+      "era:G",
+      "legal:standard"
+    ]
   },
-  "tcgdex_G_SVF_LIG": {
-    "id": "tcgdex_G_SVF_LIG",
-    "dex": 0,
-    "n": "基本【雷】能量",
-    "cat": "energy",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal"
-  },
-  "tcgdex_G_SVF_MET": {
-    "id": "tcgdex_G_SVF_MET",
-    "dex": 0,
-    "n": "基本【鋼】能量",
-    "cat": "energy",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal"
-  },
-  "tcgdex_G_S8a_MET": {
-    "id": "tcgdex_G_S8a_MET",
-    "dex": 0,
-    "n": "基本鋼能量",
-    "cat": "energy",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal"
-  },
-  "tcgdex_G_SVF_PSY": {
-    "id": "tcgdex_G_SVF_PSY",
-    "dex": 0,
-    "n": "基本【超】能量",
-    "cat": "energy",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal"
-  },
-  "tcgdex_G_SVF_WAT": {
-    "id": "tcgdex_G_SVF_WAT",
-    "dex": 0,
-    "n": "基本【水】能量",
-    "cat": "energy",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
-    "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal"
-  },
-  "tcgdex_G_S8a_WAT": {
-    "id": "tcgdex_G_S8a_WAT",
-    "dex": 0,
+  "e_water": {
+    "id": "e_water",
     "n": "基本水能量",
     "cat": "energy",
-    "st": 0,
-    "from": "",
-    "ex": 0,
-    "type": "colorless",
-    "hp": 0,
+    "sub": "basicE",
+    "type": "water",
     "era": "G",
-    "weak": "",
-    "ret": 0,
-    "atks": [],
-    "artUrl": "",
-    "sub": "item",
-    "rule": "normal"
+    "desc": "提供 1 水能量（每回合限填 1 張）。",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVEM/003/high.webp",
+    "rule": "normal",
+    "tags": [
+      "cat:energy",
+      "sub:basicE",
+      "era:G",
+      "legal:standard"
+    ]
+  },
+  "e_fighting": {
+    "id": "e_fighting",
+    "n": "基本鬥能量",
+    "cat": "energy",
+    "sub": "basicE",
+    "type": "fighting",
+    "era": "G",
+    "desc": "提供 1 鬥能量（每回合限填 1 張）。",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVEM/006/high.webp",
+    "rule": "normal",
+    "tags": [
+      "cat:energy",
+      "sub:basicE",
+      "era:G",
+      "legal:standard"
+    ]
+  },
+  "e_dark": {
+    "id": "e_dark",
+    "n": "基本惡能量",
+    "cat": "energy",
+    "sub": "basicE",
+    "type": "dark",
+    "era": "G",
+    "desc": "提供 1 惡能量（每回合限填 1 張）。",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVEM/007/high.webp",
+    "rule": "normal",
+    "tags": [
+      "cat:energy",
+      "sub:basicE",
+      "era:G",
+      "legal:standard"
+    ]
+  },
+  "e_metal": {
+    "id": "e_metal",
+    "n": "基本鋼能量",
+    "cat": "energy",
+    "sub": "basicE",
+    "type": "metal",
+    "era": "G",
+    "desc": "提供 1 鋼能量（每回合限填 1 張）。",
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SVEM/008/high.webp",
+    "rule": "normal",
+    "tags": [
+      "cat:energy",
+      "sub:basicE",
+      "era:G",
+      "legal:standard"
+    ]
   }
 }
