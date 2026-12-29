@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=109';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=109';
-import { Arena3D } from './arena3d.js?v=109';
-import { FX } from './fx.js?v=109';
-import { Net } from './net.js?v=109';
-import { Bus } from './bus.js?v=109';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=109';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=109';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=110';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=110';
+import { Arena3D } from './arena3d.js?v=110';
+import { FX } from './fx.js?v=110';
+import { Net } from './net.js?v=110';
+import { Bus } from './bus.js?v=110';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=110';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=110';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -207,7 +207,7 @@ export const E = {
   },
   retCost(m) {
     if (!m) return 0;
-    return DB[m.id]?.ret ?? 0;
+    const _r = DB[m.id]?.ret ?? 0; return (this.G?.sta === '海灘場地' && DB[m.id]?.st === 0) ? Math.max(0, _r - 1) : _r;
   },
   whyNoRetreat() {
     const g = this.G, act = g?.p?.act;
@@ -1039,6 +1039,23 @@ export const E = {
     m.stack.push(o); m.id = o.id; clearCondOn(m, 'evo'); m.abUsed = false; m.t = this.G.t;
     V.render(); FX.evoFlash(V.slotEl(k));
     this.log(`${s === 'p' ? '你' : 'AI'}進化「${DB[o.id].n}」`, s);
+    if (s === 'p' && DB[o.id]?.onEvo === 'jewel_seeker') {
+      const hasTera = this.mons('p').some(x => /太晶/.test(String(DB[x.m.id]?.ab?.desc || DB[x.m.id]?.ab || '')) || DB[x.m.id]?.traits?.includes('tera') || x.m.id === 'ogerpon_teal_ex');
+      if (hasTera && this.G.p.dk.length) {
+        setTimeout(async () => {
+          const okFn = x => DB[x.id]?.cat === 'trainer';
+          const picks = await V.deckPick({ title: '搜尋寶石：最多選 2 張訓練家卡加入手牌', deck: this.G.p.dk, filterFn: okFn, maxPick: 2, minPick: 0, cancel: 1, tag: 'ab' });
+          if (picks !== null) {
+            const got = this.takeDeck(this.G.p.dk, picks, okFn);
+            got.forEach(x => this.G.p.hand.push(x));
+            this.G.p.dk = this.shuf(this.G.p.dk);
+            this.log(got.length ? '搜尋寶石：入手 ' + got.map(x => DB[x.id]?.n).join('、') : '搜尋寶石：已重洗牌庫', 'p');
+            V.render(); if (got.length) V.flyNewHand(got.length, V.pileEl('p'), 0);
+            this.syncPvpState();
+          }
+        }, 120);
+      }
+    }
     if (DB[o.id]?.onEvo === 'infernal') {
       const got = pullFromPool(this.G[s].dk, makeCardFilter('id:e_fire', DB), 2);
       got.forEach(e => m.en.push(e));
@@ -1200,6 +1217,7 @@ export const E = {
         const el = V.slotEl(k);
         if (el) { const r = el.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, '#f43f5e', 12); }
         const c = DB[m.id], pr = this.prizeVal(c);
+        if (s === 'p') this.G.pKoTurn = this.G.t;
         me.dis.push(...m.stack, ...m.en, ...(m.tool ? [m.tool] : []));
         this.log(`「${c.n}」氣絕！抽 ${pr} 獎賞`, 'k');
         for (let i = 0; i < pr; i++) if (op.prz.length) {
@@ -1382,7 +1400,8 @@ export const E = {
     }
     /* 1.5 Stadium Coin Flip (AI visible to player) */
     if (g.sta && !g.q.staU && a.dk.length > 0) {
-      g.q.staU = 1; V.render();
+      if (g.sta !== '桌台市') { V.toast(g.sta + ' 為被動場地效果，無需手動點擊發動'); return; }
+    g.q.staU = 1; V.render();
       const heads = fairCoin();
       await V.coin(`電腦發動競技場「${g.sta}」`, heads, 'a');
       if (heads) {
