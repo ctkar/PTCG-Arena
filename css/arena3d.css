@@ -85,54 +85,54 @@ body.ar3d-on #v-battle #p-hand .hcard.is-flying{display:none!important}
 
 /* v58-hand-left-no-overlap */
 body.ar3d-on #v-battle #hand-dock{
-  left:max(14px,env(safe-area-inset-left))!important;
-  right:calc(max(12px,env(safe-area-inset-right)) + 224px)!important;
-  width:auto!important;
-  max-width:none!important;
-  transform:none!important;
-  z-index:35!important;
+  left:max(14px,env(safe-area-inset-left));
+  right:calc(max(12px,env(safe-area-inset-right)) + 224px);
+  width:auto;
+  max-width:none;
+  transform:none;
+  z-index:35;
 }
 body.ar3d-on #v-battle #p-hand{
   justify-content:safe center!important;
-  padding-right:16px!important;
-  max-width:100%!important;
+  padding-right:16px;
+  max-width:100%;
 }
 body.ar3d-on #v-battle #hand-dock:hover,
 body.ar3d-on #v-battle #hand-dock:focus-within{
-  z-index:45!important;
+  z-index:45;
 }
 body.ar3d-on #v-battle #act-dock{
-  z-index:42!important;
+  z-index:42;
 }
 body.ar3d-on #ar-root[data-cam="overview"] #hand-dock{
-  transform:translateY(10%) scale(.94)!important;
+  transform:translateY(10%) scale(.94);
   transform-origin:0% 100%!important;
 }
 @media (max-height:520px),(max-width:920px){
   body.ar3d-on #v-battle #hand-dock{
-    left:max(8px,env(safe-area-inset-left))!important;
-    right:calc(max(8px,env(safe-area-inset-right)) + 190px)!important;
+    left:max(8px,env(safe-area-inset-left));
+    right:calc(max(8px,env(safe-area-inset-right)) + 190px);
   }
 }
 body.ar3d-on.mode-mobile #v-battle #hand-dock{
-  left:max(8px,env(safe-area-inset-left))!important;
-  right:calc(max(8px,env(safe-area-inset-right)) + 190px)!important;
+  left:max(8px,env(safe-area-inset-left));
+  right:calc(max(8px,env(safe-area-inset-right)) + 190px);
 }
 
 
 /* v59-no-hand-jitter */
-body.ar3d-on #p-hand.no-tr .hcard{transition:none!important}
+body.ar3d-on #p-hand.no-tr .hcard{transition:none}
 
 
 /* v60-lens-topright */
 body.ar3d-on #a3d-lens{
-  left:auto!important;
-  bottom:auto!important;
-  top:max(44px,env(safe-area-inset-top))!important;
-  right:max(12px,env(safe-area-inset-right))!important;
-  width:228px!important;
-  max-height:calc(100dvh - 270px)!important;
-  z-index:120!important;
+  left:auto;
+  bottom:auto;
+  top:max(44px,env(safe-area-inset-top));
+  right:max(12px,env(safe-area-inset-right));
+  width:228px;
+  max-height:calc(100dvh - 270px);
+  z-index:120;
 }
 body.ar3d-on:not(.mode-mobile) #v-battle #pop.open{
   display:none!important;
@@ -142,6 +142,78 @@ body.ar3d-on:not(.mode-mobile) #v-battle #pop.open{
 /* v62-mat-ball-round */
 #ar-root[data-cam="overview"] .mat-ball{
   aspect-ratio:1 / 1!important;
-  transform:translate(-50%,-50%) scaleX(1.32)!important;
+  transform:translate(-50%,-50%) scaleX(1.32);
   transform-origin:center center!important;
+}
+
+/* ptcg-v76-arena3d-unified (zero !important — owns all body.ar3d-on layout cleanly by cascade) */
+body.ar3d-on #v-battle{position:fixed;inset:0;width:100vw;height:100lvh;height:100dvh;background:var(--hud-bg,#0b1528);overflow:hidden;touch-action:none}
+body.ar3d-on #v-battle #a3d-hud,
+body.ar3d-on #a3d-hud{padding:var(--safe-t,0px) max(10px,var(--safe-r,0px)) 0 max(10px,var(--safe-l,0px))}
+body.ar3d-on #v-battle #hand-dock{bottom:var(--safe-b,0px)}
+
+/* Viewport-clamped top-right card preview (#a3d-lens & #pop) */
+body.ar3d-on #a3d-lens,
+body.ar3d-on #v-battle #pop,
+body.ar3d-on #pop{
+  position:fixed;
+  top:calc(var(--safe-t,0px) + 46px);
+  right:calc(var(--safe-r,0px) + 8px);
+  bottom:auto;left:auto;transform:none;
+  width:clamp(192px,27%,276px);
+  max-height:calc(100% - var(--safe-t,0px) - var(--safe-b,0px) - 54px);
+  overflow-y:auto;overscroll-behavior:contain;padding:7px 8px;z-index:65;
+}
+body.ar3d-on #a3d-lens img,
+body.ar3d-on #pop .det-scan,
+body.ar3d-on #pop .full-scan{max-height:172px;width:auto;max-width:100%;object-fit:contain;margin:0 auto;display:block}
+
+@media (max-height:430px),(max-width:950px) and (orientation:portrait){
+  body.ar3d-on #a3d-lens,
+  body.ar3d-on #v-battle #pop,
+  body.ar3d-on #pop{
+    top:calc(var(--safe-t,0px) + 42px);
+    max-height:calc(100% - var(--safe-t,0px) - var(--safe-b,0px) - 48px);
+    width:clamp(184px,26%,252px);
+  }
+  body.ar3d-on #a3d-lens img,
+  body.ar3d-on #pop .det-scan,
+  body.ar3d-on #pop .full-scan{max-height:148px}
+}
+
+/* Mobile landscape & auto-rotated portrait: collapsible hand peek + 8px gap right-bottom controls */
+@media (max-height:520px),(max-width:950px) and (orientation:portrait){
+  body.ar3d-on #v-battle #hand-dock,
+  body.ar3d-on #v-battle #hand-dock:hover,
+  body.ar3d-on #v-battle #hand-dock:focus-within,
+  body.ar3d-on.mode-mobile #v-battle #hand-dock{
+    transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .18s ease;
+    transform:translateX(-50%) translateY(58%);
+    will-change:transform,opacity;
+  }
+  body.ar3d-on #v-battle #hand-dock.hand-open,
+  body.ar3d-on #v-battle #hand-dock.hand-open:hover,
+  body.ar3d-on.mode-mobile #v-battle #hand-dock.hand-open{
+    transform:translateX(-50%) translateY(0);
+  }
+  body.ar3d-on.ptcg-dragging #v-battle #hand-dock,
+  body.ar3d-on.ptcg-dragging #v-battle #hand-dock.hand-open{
+    transform:translateX(-50%) translateY(80%);
+    opacity:.22;
+    pointer-events:none;
+  }
+  body.ar3d-on #v-battle .a3d-primary-wrap{
+    position:fixed;bottom:calc(var(--safe-b,0px) + 8px);right:var(--dock-r,10px);
+    width:var(--dock-w,clamp(168px,24%,224px));height:var(--btn-h,38px);z-index:35;margin:0;
+  }
+  body.ar3d-on #v-battle #a3d-primary-btn{
+    width:100%;height:var(--btn-h,38px);min-height:var(--btn-h,38px);padding:0 12px;font-size:13px;
+  }
+  body.ar3d-on #v-battle #act-dock{
+    position:fixed;bottom:calc(var(--safe-b,0px) + 54px);right:var(--dock-r,10px);
+    width:var(--dock-w,clamp(168px,24%,224px));max-height:calc(100% - 114px);z-index:34;margin:0;
+  }
+}
+@media (max-width:950px) and (orientation:portrait){
+  body.ar3d-on #v-battle{width:100%;height:100%}
 }

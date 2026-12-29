@@ -1,9 +1,10 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=75';
-import { Arena3D } from './arena3d.js?v=75';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=75';
-import { Clock, E, bindView } from './engine.js?v=75';
-import { Net } from './net.js?v=75';
-import { initMobileShell } from './mobile-shell.js?v=75';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=76';
+import { Arena3D } from './arena3d.js?v=76';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=76';
+import { Clock, E, bindView } from './engine.js?v=76';
+import { Net } from './net.js?v=76';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=76';
+import { initMobileShell } from './mobile-shell.js?v=76';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1043,7 +1044,7 @@ export const V = {
   render() {
     const g = E.G; if (!g) return;
     const ar = $('ar-root'), pm = $('playmat'), tb = $('turn-banner');
-    const isOpp = g.ph === 'opp' || g.ph === 'ai';
+    const isOpp = isOppPhase(g);
     const isMyPromo = Boolean((g.mode === 'pvp' && g.pendingPromote === E._pvpRole) || (g.mode !== 'pvp' && g.pendingPromote === 'p'));
     const isPvpOpp = Boolean(g.mode === 'pvp' && g.ph === 'opp' && !isMyPromo);
     const mySetupReady = Boolean(g.mode === 'pvp' && g.ph === 'setup' && g.p.prz.length > 0);
@@ -1152,7 +1153,7 @@ export const V = {
     } else if (!act) ad.innerHTML = `<div style="text-align:center;color:var(--tx3);font-size:10.5px">${isMyPromo ? '請將備戰區寶可夢拖上戰鬥場' : g.ph === 'setup' ? '可先拖基礎怪上戰鬥場或備戰區' : '等待派出寶可夢'}</div>`;
     else {
       const ac = DB[act.id], defC = g.a.act ? DB[g.a.act.id] : null;
-      const noA = g.ph !== 'main' || E.busy || (g.t === 1 && g.f === 'p') || act.cond === 'paralyzed' || act.cond === 'asleep';
+      const noA = g.ph !== 'main' || E.busy || (g.t === 1 && g.f === 'p') || isCondBlocked(act, 'attack');
       const rCost = E.retCost(act);
       const canRet = E.canRetreatNow();
       const canActAb = E.canUseAbility('p-act');
@@ -1186,7 +1187,7 @@ export const V = {
   },
   syncTimer(bonus = 0) {
     const g = E.G; if (!g) return;
-    const lbl = g.ph === 'setup' ? '擺陣' : g.ph === 'main' ? '我方' : g.ph === 'opp' ? '對手' : g.ph === 'ai' ? '電腦' : '結束';
+    const lbl = phaseLabel(g);
     const pct = Math.max(0, Math.min(1, g.tm / 60));
     $('box-tm').innerHTML = `<div class="btw" style="font-size:10.5px"><span class="badge mono">第${g.t}回 · ${lbl}</span><strong class="mono" style="color:${g.tm <= 12 ? '#fda4af' : 'var(--gold)'}">${g.tm}秒</strong></div><div class="btrack"><div class="bfill ${g.tm <= 12 ? 'low' : g.tm <= 25 ? 'mid' : ''}" style="transform:scaleX(${pct})"></div></div>`;
     $('mh-tm').textContent = g.tm + '秒';

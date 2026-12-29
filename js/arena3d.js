@@ -1,3 +1,4 @@
+import { isOppPhase } from './fsm.js?v=76';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 if (typeof window !== 'undefined' && !window.PTCG_BUS) { const _ls = {}; window.PTCG_BUS = { on(e, f) { (_ls[e] ||= []).push(f); }, emit(e, d) { (_ls[e] || []).forEach(f => { try { f(d); } catch {} }); } }; }
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
@@ -246,7 +247,7 @@ export const Arena3D = {
   },
   _syncHud(g) {
     const tEl = document.getElementById('a3d-turn'); if (!tEl || !g) return;
-    const isOpp = g.ph === 'opp' || g.ph === 'ai';
+    const isOpp = isOppPhase(g);
     const isMyPromo = (g.mode === 'pvp' && g.pendingPromote === this.E._pvpRole) || (g.mode !== 'pvp' && g.pendingPromote === 'p');
     const isOppPromo = Boolean(g.pendingPromote && !isMyPromo);
     const lbl = g.ph === 'setup' ? '擺陣' : isMyPromo ? '補位' : isOppPromo ? '對手補位' : isOpp ? (g.mode === 'pvp' ? '對手' : '電腦') : g.ph === 'over' ? '結束' : '我方';
@@ -862,7 +863,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     this._syncHud(g);
     if (!this.ready || !this.active) return;
 
-    const isOpp = g.ph === 'opp' || g.ph === 'ai';
+    const isOpp = isOppPhase(g);
     const isMyPromo = (g.mode === 'pvp' && g.pendingPromote === E._pvpRole) || (g.mode !== 'pvp' && g.pendingPromote === 'p');
     const isOppPromo = Boolean(g.pendingPromote && !isMyPromo);
     const st = g.ph === 'setup' ? 'setup' : ((isOpp || isOppPromo) && !isMyPromo ? 'opp' : 'mine');

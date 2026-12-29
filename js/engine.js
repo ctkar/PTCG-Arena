@@ -1,9 +1,10 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=75';
-import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=75';
-import { Arena3D } from './arena3d.js?v=75';
-import { FX } from './fx.js?v=75';
-import { Net } from './net.js?v=75';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=75';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=76';
+import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=76';
+import { Arena3D } from './arena3d.js?v=76';
+import { FX } from './fx.js?v=76';
+import { Net } from './net.js?v=76';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=76';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=76';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -113,12 +114,8 @@ export const E = {
   searchDeck(opts) {
     return searchZone({ E: this, V, DB, FX }, opts);
   },
-  _phMsg(g, act) {
-    if (!g) return '對戰尚未開始';
-    if (g.ph === 'setup') return '擺陣階段：請先按「準備完成」開戰';
-    if (g.ph === 'coin') return '請先完成開局擲幣';
-    if (g.ph === 'over') return '對戰已結束';
-    return '對手回合無法' + act;
+  _phMsg(g, act, action = 'play') {
+    return phaseBlockMsg(g, action, act);
   },
   whyNoAbility(k) {
     const g = this.G, m = g && k?.startsWith('p-') ? this.byKey(k) : null, c = m && DB[m.id];
@@ -188,8 +185,8 @@ export const E = {
     if (!g || g.ph !== 'main') return this._phMsg(g, '撤退');
     if (this.busy) return '操作進行中，請稍候';
     if (!act) return '場上沒有戰鬥寶可夢';
-    if (act.cond === 'paralyzed') return '⚡ 因麻痺狀態，本回合無法撤退！';
-    if (act.cond === 'asleep') return '💤 因睡眠狀態，本回合無法撤退！';
+    const _cb = condBlockMsg(act, 'retreat');
+    if (_cb) return _cb;
     if (g.q.ret) return '本回合已經撤退過 (1/1)';
     if (!this.benOcc('p').length) return '備戰區沒有可替換的寶可夢';
     const cost = this.retCost(act);
@@ -214,8 +211,8 @@ export const E = {
     if (this.busy) return '操作進行中，請稍候';
     if (!att || !def) return '雙方戰鬥場須有寶可夢才可攻擊';
     if (g.t === 1 && g.f === 'p') return '先攻第 1 回合無法使用招式攻擊';
-    if (att.cond === 'paralyzed') return '⚡ 因麻痺狀態，本回合無法使用招式！';
-    if (att.cond === 'asleep') return '💤 因睡眠狀態，本回合無法使用招式！';
+    const _cb = condBlockMsg(att, 'attack');
+    if (_cb) return _cb;
     const atk = DB[att.id]?.atks?.[ai];
     if (!atk) return '招式無效';
     if (atk.gx && g.p.gxUsed) return 'GX 招式每局限用 1 次';
@@ -224,7 +221,7 @@ export const E = {
   },
   canAtkNow() {
     const g = this.G, m = g?.p.act;
-    return m && g.a.act && g.ph === 'main' && !(g.t === 1 && g.f === 'p') && m.cond !== 'paralyzed' && m.cond !== 'asleep' &&
+    return m && g.a.act && canPhaseAct(g, 'attack') && !(g.t === 1 && g.f === 'p') && !isCondBlocked(m, 'attack') &&
       (DB[m.id]?.atks || []).some(a => (!a.gx || !g.p.gxUsed) && this.canPay(m.en, a.c));
   },
   bonus() { /* v50-bonus */ if (!this.G || this.G.ph !== 'main') return; this.G.tm = Math.min(60, (this.G.tm ?? 60) + 5); V?.syncTimer?.(5); },
@@ -915,7 +912,7 @@ export const E = {
         const elA = V.slotEl(ts + '-act'), elB = V.slotEl(`${ts}-ben-${bi}`);
         const rA = elA?.getBoundingClientRect(), rB = elB?.getBoundingClientRect();
         p.hand.splice(idx, 1); p.dis.push(o); if (isBoss) g.q.sup = 1;
-        const nw = t.ben[bi]; t.act.cond = null; t.ben[bi] = t.act; t.act = nw;
+        const nw = t.ben[bi]; clearCondOn(t.act, 'switch'); t.ben[bi] = t.act; t.act = nw;
         this.bonus(); if (!dropRect) FX.cast(c, pt); V.render();
         FX.crossSlide(V.slotEl(ts + '-act'), V.slotEl(`${ts}-ben-${bi}`), rA, dropRect || rB, dropRect ? 130 : 270);
         this.log(`「${c.n}」換上「${DB[nw.id].n}」`, 'p');
@@ -946,7 +943,7 @@ export const E = {
     await this.searchDeck({ title: '高級球：選擇 1 隻寶可夢加入手牌', filter: 'pokemon', max: 1, min: 0, dest: 'hand', tag: 'ub', label: '高級球', emptyLog: '高級球：未選擇寶可夢，已重洗牌庫' });
   },
   doEvo(s, m, o, k) {
-    m.stack.push(o); m.id = o.id; m.cond = null; m.abUsed = false; m.t = this.G.t;
+    m.stack.push(o); m.id = o.id; clearCondOn(m, 'evo'); m.abUsed = false; m.t = this.G.t;
     V.render(); FX.evoFlash(V.slotEl(k));
     this.log(`${s === 'p' ? '你' : 'AI'}進化「${DB[o.id].n}」`, s);
     if (DB[o.id]?.onEvo === 'infernal') {
@@ -963,7 +960,7 @@ export const E = {
       if (rsn) { V.toast(rsn); FX.shake(V.slotEl('p-act')); return; }
     }
     const opp = s === 'p' ? 'a' : 'p', att = this.G?.[s]?.act, def = this.G?.[opp]?.act;
-    if (!att || !def || (this.G.t === 1 && s === this.G.f) || att.cond === 'paralyzed' || att.cond === 'asleep') return;
+    if (!att || !def || (this.G.t === 1 && s === this.G.f) || isCondBlocked(att, 'attack')) return;
     const ac = DB[att.id], dc = DB[def.id], atk = ac.atks[ai];
     if (!atk || (atk.gx && this.G[s].gxUsed) || !this.canPay(att.en, atk.c)) return;
     this.setBusy(true);
@@ -1129,28 +1126,7 @@ export const E = {
     V.cleanDrag();
     if (!this.G || this.G.ph === 'over') return;
     if (s === 'p' && !remote) this.emit('endTurn', {});
-    ['p', 'a'].forEach(sd => {
-      const am = this.G[sd].act;
-      if (!am) return;
-      if (am.cond === 'poisoned') {
-        am.dmg += 10;
-        FX.pop(V.slotEl(sd + '-act'), '-10', 'poison');
-        this.log(`☠ 「${DB[am.id]?.n || ''}」中毒受到 10 點傷害`, sd);
-      } else if (am.cond === 'burned') {
-        am.dmg += 20;
-        FX.pop(V.slotEl(sd + '-act'), '-20', 'weak');
-        if (fairCoin()) { am.cond = null; this.log(`🔥 「${DB[am.id]?.n || ''}」灼傷扣 20 後回復`, sd); }
-        else this.log(`🔥 「${DB[am.id]?.n || ''}」灼傷受到 20 點傷害`, sd);
-      }
-    });
-    const m = this.G[s].act;
-    if (m?.cond === 'paralyzed') {
-      m.cond = null;
-      this.log(`⚡ 「${DB[m.id]?.n || ''}」麻痺狀態已解除`, s);
-    } else if (m?.cond === 'asleep' && fairCoin()) {
-      m.cond = null;
-      this.log(`💤 「${DB[m.id]?.n || ''}」醒來了`, s);
-    }
+    runBetweenTurnConditions({ G: this.G, DB, FX, V, fairCoin, log: (msg, sd) => this.log(msg, sd) }, s);
     V.render();
     await this.checkKO(s === 'p' ? 'a' : 'p');
   },
@@ -1181,7 +1157,7 @@ export const E = {
       if (!remote) this.emit('retreat', { dis, bi });
       const rA = V.slotEl('p-act')?.getBoundingClientRect(), rB = V.slotEl(`p-ben-${bi}`)?.getBoundingClientRect();
       [...dis].sort((a, b) => b - a).forEach(k => p.dis.push(p.act.en.splice(k, 1)[0]));
-      p.act.cond = null; const nw = p.ben[bi]; p.ben[bi] = p.act; p.act = nw;
+      clearCondOn(p.act, 'retreat'); const nw = p.ben[bi]; p.ben[bi] = p.act; p.act = nw;
       this.G.q.ret = 1; this.bonus();
       V.render();
       FX.crossSlide(V.slotEl('p-act'), V.slotEl(`p-ben-${bi}`), rA, dropRect || rB, dropRect ? 130 : 270);
@@ -1297,7 +1273,7 @@ export const E = {
       }
     }
     /* 6. Attack evaluation (Easy: first affordable | Smart/Master: lethal & max damage) */
-    if (a.act && g.p.act && !(g.t === 1 && g.f === 'a') && a.act.cond !== 'paralyzed' && a.act.cond !== 'asleep') {
+    if (a.act && g.p.act && !(g.t === 1 && g.f === 'a') && !isCondBlocked(a.act, 'attack')) {
       const ac = DB[a.act.id], dc = DB[g.p.act.id], rem = this.mHp(g.p.act) - g.p.act.dmg;
       let bi = -1, bs = -1;
       (ac.atks || []).forEach((k, i) => {
