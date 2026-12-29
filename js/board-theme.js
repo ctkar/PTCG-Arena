@@ -95,7 +95,7 @@ void main() {
     float outerGlow = exp(-pow(band / max(0.35, uRingW), 2.0));
     float crispCore = exp(-pow(band / max(0.10, uRingW * 0.24), 2.0));
     float wake = smoothstep(uRadius - uRingW * 2.2, uRadius, dist) * (1.0 - step(uRadius, dist)) * 0.26;
-    col += (uRingColor * (outerGlow * 0.72 + wake) + uCoreColor * crispCore * 0.85) * uWaveAlpha;
+    /* v86: keep clean stadium gradient transition without outer white ring */
   }
 
   // Soft daylight overhead sheen for bright Pokemon stadium feel

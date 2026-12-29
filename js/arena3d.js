@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=85';
-import { isOppPhase } from './fsm.js?v=85';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=85';
+import { Bus } from './bus.js?v=86';
+import { isOppPhase } from './fsm.js?v=86';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=86';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -102,16 +102,16 @@ const SFX = {
   },
   play(k) {
     if (this.muted) return; this.unlock();
-    if (k === 'tap')   this.tone(520, 0.06, 'sine', 0.05, 680);
-    if (k === 'draw')  { this.noise(0.10, 0.055, 1600); this.tone(420, 0.08, 'triangle', 0.045, 760); }
-    if (k === 'slap')  { this.noise(0.11, 0.13, 320); this.tone(165, 0.10, 'triangle', 0.12, 72); }
-    if (k === 'slide') { this.noise(0.16, 0.05, 1200); this.tone(240, 0.14, 'sine', 0.04, 150); }
-    if (k === 'en')    { this.tone(520, 0.16, 'sine', 0.08, 880); this.tone(780, 0.22, 'triangle', 0.06, 1170, 0.07); }
-    if (k === 'evo')   [392, 523, 659, 784].forEach((n, i) => this.tone(n, 0.2, 'triangle', 0.07, null, i * 0.055));
-    if (k === 'hit')   { this.noise(0.18, 0.15, 180); this.tone(140, 0.22, 'sawtooth', 0.11, 42); }
-    if (k === 'weak')  { this.noise(0.24, 0.18, 160); this.tone(220, 0.28, 'sawtooth', 0.13, 52); this.tone(660, 0.18, 'square', 0.05, 990, 0.04); }
-    if (k === 'turn')  { this.tone(440, 0.22, 'triangle', 0.07, 660); this.tone(660, 0.28, 'sine', 0.06, 880, 0.12); }
-    if (k === 'cast')  { this.tone(460, 0.22, 'sine', 0.065, 920); this.noise(0.18, 0.05, 2000); }
+    if (k === 'tap')   { this.noise(0.03, 0.04, 2400); this.tone(520, 0.055, 'sine', 0.055, 740); }
+    if (k === 'draw')  { this.noise(0.11, 0.075, 1900); this.tone(320, 0.09, 'triangle', 0.045, 540); this.tone(680, 0.06, 'sine', 0.025, 920, 0.02); }
+    if (k === 'slap')  { this.noise(0.09, 0.14, 380); this.tone(160, 0.11, 'triangle', 0.13, 66); this.tone(88, 0.09, 'sine', 0.09, 48); }
+    if (k === 'slide') { this.noise(0.15, 0.06, 1400); this.tone(240, 0.13, 'sine', 0.045, 150); }
+    if (k === 'en')    { this.noise(0.05, 0.045, 2600); this.tone(520, 0.16, 'sine', 0.085, 880); this.tone(780, 0.22, 'triangle', 0.065, 1170, 0.06); }
+    if (k === 'evo')   [392, 523, 659, 784].forEach((n, i) => this.tone(n, 0.22, 'triangle', 0.075, null, i * 0.055));
+    if (k === 'hit')   { this.noise(0.18, 0.16, 180); this.tone(140, 0.22, 'sawtooth', 0.12, 42); this.tone(90, 0.18, 'sine', 0.10, 38); }
+    if (k === 'weak')  { this.noise(0.24, 0.19, 160); this.tone(220, 0.28, 'sawtooth', 0.14, 52); this.tone(660, 0.18, 'square', 0.055, 990, 0.04); }
+    if (k === 'turn')  { this.noise(0.08, 0.05, 2200); this.tone(392, 0.22, 'triangle', 0.08, 523); this.tone(587.33, 0.28, 'sine', 0.07, 784, 0.06); }
+    if (k === 'cast')  { this.noise(0.12, 0.06, 2400); this.tone(420, 0.16, 'triangle', 0.07, 840); this.tone(840, 0.18, 'sine', 0.045, 1260, 0.03); }
   }
 };
 
@@ -862,7 +862,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     const st = g.ph === 'setup' ? 'setup' : ((isOpp || isOppPromo) && !isMyPromo ? 'opp' : 'mine');
     if (this._lastTurnFlag !== st) {
       const instant = this._lastTurnFlag === null;
-      if (!instant) SFX.play('turn');
+      if (!instant) { SFX.play('turn'); try { const b = document.createElement('div'); b.className = 'v85-turn-ban ' + (st === 'opp' ? 'opp' : 'mine'); b.textContent = st === 'opp' ? '對手回合' : '我方回合'; document.body.appendChild(b); setTimeout(() => b.remove(), 650); } catch {} /* v86-turn-ban */ }
       this._applyMood(st, instant);
       this._lastTurnFlag = st;
     }
