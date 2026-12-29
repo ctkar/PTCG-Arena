@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=96';
-import { Arena3D } from './arena3d.js?v=96';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=96';
-import { Clock, E, bindView } from './engine.js?v=96';
-import { Net } from './net.js?v=96';
-import { Bus } from './bus.js?v=96';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=96';
-import { initMobileShell } from './mobile-shell.js?v=96';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=97';
+import { Arena3D } from './arena3d.js?v=97';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=97';
+import { Clock, E, bindView } from './engine.js?v=97';
+import { Net } from './net.js?v=97';
+import { Bus } from './bus.js?v=97';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=97';
+import { initMobileShell } from './mobile-shell.js?v=97';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -708,8 +708,17 @@ export const V = {
           this.toast('卡圖設定已儲存');
         },
         openB: () => this.openBuilder(v),
-        fltC: () => { this.fC = v; this.renBuilder(); },
+        toggleFlt: () => { this._fltOpen = !this._fltOpen; this.renBuilder(); },
+        fltC: () => { this.fC = v; this.fSub = ''; this.renBuilder(); },
+        fltSub: () => { this.fSub = this.fSub === v ? '' : v; this.renBuilder(); },
+        fltType: () => { this.fType = this.fType === v ? '' : v; this.renBuilder(); },
         fltE: () => { this.fE = v; this.renBuilder(); },
+        fltRule: () => { this.fRule = this.fRule === v ? '' : v; this.renBuilder(); },
+        fltTrait: () => { this.fTrait = this.fTrait === v ? '' : v; this.renBuilder(); },
+        fltEff: () => { this.fEff = !this.fEff; this.renBuilder(); },
+        fltDeck: () => { this.fInDeck = !this.fInDeck; this.renBuilder(); },
+        clrTag: () => { if (v==='c') { this.fC='all'; this.fSub=''; } else if (v==='sub') this.fSub=''; else if (v==='type') this.fType=''; else if (v==='era') this.fE='all'; else if (v==='rule') this.fRule=''; else if (v==='trait') this.fTrait=''; else if (v==='eff') this.fEff=false; else if (v==='deck') this.fInDeck=false; this.renBuilder(); },
+        clrFlt: () => { this.fC='all'; this.fE='all'; this.fSub=''; this.fType=''; this.fRule=''; this.fTrait=''; this.fEff=false; this.fInDeck=false; this.renBuilder(); },
         bDet: () => { $('b-det').innerHTML = this.cardDetail(v, 1); },
         bAdd: () => {
           const c = DB[v]; if (!c) return;
@@ -730,8 +739,11 @@ export const V = {
           let tot = Object.values(this.ed.c).reduce((a, b) => a + b, 0);
           if (tot >= 60) return this.toast('已滿 60 張');
           this.pushUndo();
-          const ts = Object.keys(this.ed.c).map(k => DB[k]?.type).filter(Boolean);
-          const ek = ts.includes('lightning') ? 'e_light' : ts.includes('psychic') ? 'e_psy' : 'e_fire';
+          const cntT = {};
+          Object.entries(this.ed.c).forEach(([k, q]) => { const c = DB[k]; if (c?.cat === 'pokemon' && c.type) cntT[c.type] = (cntT[c.type] || 0) + q; });
+          const topT = Object.entries(cntT).sort((a, b) => b[1] - a[1])[0]?.[0] || 'fire';
+          const eMap = { fire:'e_fire', lightning:'e_light', psychic:'e_psy', grass:'e_grass', water:'e_water', fighting:'e_fighting', dark:'e_dark', metal:'e_metal' };
+          const ek = eMap[topT] || 'e_fire';
           this.ed.c[ek] = (this.ed.c[ek] || 0) + (60 - tot);
           this.renBuilder();
         },
@@ -935,28 +947,58 @@ export const V = {
     $('lb-dks').innerHTML = S.d.decks.map(d => {
       const on = d.id === S.d.actDk, vl = S.val(d), wr = S.wr(d.w || 0, d.l || 0);
       const pct = (d.w || 0) + (d.l || 0) ? ((d.w || 0) / ((d.w || 0) + (d.l || 0))) * 100 : 0;
-      return `<div class="dk-row col ${on ? 'on' : ''}"><div class="btw"><strong>${esc(d.n)}</strong><div class="row">${on ? `<span class="badge b-ok">出戰中</span>` : `<button class="btn" style="min-height:26px;padding:2px 8px" data-a="setAct" data-v="${esc(d.id)}">出戰</button>`}<button class="btn" style="min-height:26px;padding:2px 8px" data-a="openB" data-v="${esc(d.id)}">編輯</button>${S.d.decks.length > 1 ? `<button class="btn btn-err" style="min-height:26px;padding:2px 7px" data-a="delDk" data-v="${esc(d.id)}">刪</button>` : ''}</div></div><div class="row" style="flex-wrap:wrap"><span class="badge mono ${vl.ok ? '' : 'b-err'}">${vl.t}/60</span><span class="badge ${vl.rot ? 'b-warn' : 'b-ok'}">${vl.rot ? `含退環境(${vl.eras.join(',')})` : '標準 G-H'}</span><span class="badge mono">${d.w || 0}勝 ${d.l || 0}負 · ${wr}</span></div><div class="btrack"><div class="bfill" style="transform:scaleX(${pct / 100})"></div></div></div>`;
+      return `<div class="dk-row col ${on ? 'on' : ''}"><div class="btw"><strong>${esc(d.n)}</strong><div class="row">${on ? `<span class="badge b-ok">出戰中</span>` : `<button class="btn" style="min-height:26px;padding:2px 8px" data-a="setAct" data-v="${esc(d.id)}">出戰</button>`}<button class="btn" style="min-height:26px;padding:2px 8px" data-a="openB" data-v="${esc(d.id)}">編輯</button>${S.d.decks.length > 1 ? `<button class="btn btn-err" style="min-height:26px;padding:2px 7px" data-a="delDk" data-v="${esc(d.id)}">刪</button>` : ''}</div></div><div class="row" style="flex-wrap:wrap"><span class="badge mono ${vl.ok ? '' : 'b-err'}">${vl.t}/60</span><span class="badge ${vl.rot ? 'b-warn' : 'b-ok'}">${vl.rot ? `含退環境(${vl.eras.join(',')})` : '標準 H-J'}</span><span class="badge mono">${d.w || 0}勝 ${d.l || 0}負 · ${wr}</span></div><div class="btrack"><div class="bfill" style="transform:scaleX(${pct / 100})"></div></div></div>`;
     }).join('');
   },
   pushUndo() { this.uh.push(structuredClone(this.ed.c)); if (this.uh.length > 20) this.uh.shift(); },
   openBuilder(v) {
     const src = v === 'act' ? S.d.decks.find(x => x.id === S.d.actDk) : v ? S.d.decks.find(x => x.id === v) : null;
     this.ed = src ? structuredClone(src) : { id: 'd_' + Date.now(), n: '新牌組', w: 0, l: 0, c: { dreepy: 4, drakloak: 3, dragapult: 3, e_psy: 10, e_fire: 6 } };
-    this.uh = []; this.fC = 'all'; this.fE = 'all'; $('b-name').value = this.ed.n; $('b-q').value = '';
+    this.uh = []; this.fC = 'all'; this.fE = 'all'; this.fSub = ''; this.fType = ''; this.fRule = ''; this.fTrait = ''; this.fEff = false; this.fInDeck = false; this._fltOpen = false; $('b-name').value = this.ed.n; $('b-q').value = '';
     this.show('builder'); this.renBuilder();
   },
   renBuilder() {
     const vl = S.val(this.ed);
     $('b-cnt').textContent = `${vl.t}/60`; $('b-cnt').className = `badge mono ${vl.ok ? 'b-ok' : 'b-err'}`;
-    $('b-leg').textContent = vl.rot ? `開放(${vl.eras.join(',')})` : '標準 G-H'; $('b-leg').className = `badge ${vl.rot ? 'b-warn' : 'b-ok'}`;
+    $('b-leg').textContent = vl.rot ? `開放(${vl.eras.join(',')})` : '標準 H-J'; $('b-leg').className = `badge ${vl.rot ? 'b-warn' : 'b-ok'}`;
     $('b-undo').disabled = !this.uh.length;
     const al = $('b-al');
     if (vl.rot) { al.style.display = 'block'; al.style.background = 'rgba(245,158,11,.18)'; al.textContent = `提示：牌組包含退環境世代 (${vl.eras.join(', ')}) 卡牌`; }
     else al.style.display = 'none';
-    $('b-flt').innerHTML = [['all', '全部'], ['pokemon', '寶可夢'], ['trainer', '訓練家'], ['energy', '能量']].map(([k, n]) => `<button class="pill ${this.fC === k ? 'on' : ''}" data-a="fltC" data-v="${k}">${n}</button>`).join('') +
-      [['all', '全世代'], ['G', 'G代'], ['H', 'H代'], ['rot', '退環境']].map(([k, n]) => `<button class="pill ${this.fE === k ? 'on' : ''}" data-a="fltE" data-v="${k}">${n}</button>`).join('');
+    const fSub = this.fSub || '', fType = this.fType || '', fRule = this.fRule || '', fTrait = this.fTrait || '', fEff = Boolean(this.fEff), fInDeck = Boolean(this.fInDeck);
+    const activeTags = [];
+    if (this.fC !== 'all') activeTags.push({ k: 'c', lbl: { pokemon: '寶可夢', trainer: '訓練家', energy: '能量' }[this.fC] || this.fC });
+    if (fSub) activeTags.push({ k: 'sub', lbl: { basic: '基礎', stage1: '1階', stage2: '2階', item: '物品', supporter: '支援者', tool: '道具', stadium: '競技場', basicE: '基本能', specialE: '特殊能' }[fSub] || fSub });
+    if (fType) activeTags.push({ k: 'type', lbl: (ORB_COL[fType] ? '' : '') + ({ fire:'火',grass:'草',water:'水',lightning:'雷',psychic:'超',fighting:'鬥',dark:'惡',metal:'鋼',dragon:'龍',colorless:'無' }[fType] || fType) + '系' });
+    if (this.fE !== 'all') activeTags.push({ k: 'era', lbl: this.fE === 'rot' ? '退環境' : this.fE === 'std' ? '標準 H-J' : this.fE + '代' });
+    if (fRule) activeTags.push({ k: 'rule', lbl: fRule.toUpperCase() });
+    if (fTrait) activeTags.push({ k: 'trait', lbl: '太晶' });
+    if (fEff) activeTags.push({ k: 'eff', lbl: '⚡有技能' });
+    if (fInDeck) activeTags.push({ k: 'deck', lbl: '已在牌組' });
+    const fCnt = $('b-flt-cnt'), fClr = $('b-flt-clr'), fPop = $('b-flt-pop'), fChips = $('b-chips');
+    if (fCnt) { fCnt.textContent = String(activeTags.length); fCnt.style.display = activeTags.length ? 'inline-flex' : 'none'; }
+    if (fClr) fClr.style.display = activeTags.length ? 'inline-flex' : 'none';
+    if (fChips) fChips.innerHTML = activeTags.map(t => `<button type="button" class="b-chip" data-a="clrTag" data-v="${t.k}">${esc(t.lbl)} ×</button>`).join('');
+    if (fPop) {
+      fPop.hidden = !this._fltOpen;
+      if (this._fltOpen) {
+        const pill = (act, a, v, lbl, extra = '') => `<button type="button" class="pill ${act ? 'on' : ''}" data-a="${a}" data-v="${v}"${extra}>${lbl}</button>`;
+        const types = [['fire','火'],['grass','草'],['water','水'],['lightning','雷'],['psychic','超'],['fighting','鬥'],['dark','惡'],['metal','鋼'],['dragon','龍'],['colorless','無']];
+        const subs = this.fC === 'trainer' ? [['item','物品'],['supporter','支援者'],['tool','道具'],['stadium','競技場']]
+          : this.fC === 'energy' ? [['basicE','基本能'],['specialE','特殊能']]
+          : [['basic','基礎'],['stage1','1階'],['stage2','2階'],['item','物品'],['supporter','支援者'],['tool','道具'],['stadium','競技場']];
+        fPop.innerHTML = `<div class="b-flt-grp"><span>類別</span><div>${[['all','全部'],['pokemon','寶可夢'],['trainer','訓練家'],['energy','能量']].map(([k,n])=>pill(this.fC===k,'fltC',k,n)).join('')}</div></div>`
+          + `<div class="b-flt-grp"><span>子類</span><div>${subs.map(([k,n])=>pill(fSub===k,'fltSub',k,n)).join('')}</div></div>`
+          + `<div class="b-flt-grp"><span>屬性</span><div>${types.map(([k,n])=>pill(fType===k,'fltType',k,`${orb(k,11)}${n}`)).join('')}</div></div>`
+          + `<div class="b-flt-grp"><span>世代</span><div>${[['all','全部'],['std','標準 H-J'],['H','H代'],['G','G代'],['F','F代'],['rot','退環境']].map(([k,n])=>pill(this.fE===k,'fltE',k,n)).join('')}</div></div>`
+          + `<div class="b-flt-grp"><span>規則/標籤</span><div>${pill(fRule==='ex','fltRule','ex','ex')}${pill(fRule==='ace_spec','fltRule','ace_spec','ACE SPEC')}${pill(fTrait==='tera','fltTrait','tera','太晶')}${pill(fEff,'fltEff','1','⚡有技能')}${pill(fInDeck,'fltDeck','1','已在牌組')}</div></div>`;
+      }
+    }
     const q = $('b-q').value.trim().toLowerCase();
-    $('b-lib').innerHTML = Object.values(DB).filter(c => (this.fC === 'all' || c.cat === this.fC) && (this.fE === 'all' || (this.fE === 'rot' ? isRot(c.era) : c.era === this.fE)) && (!q || c.n.toLowerCase().includes(q))).map(c => {
+    const eraOpt = this.fE === 'std' ? '' : (this.fE === 'all' || this.fE === 'rot') ? '' : this.fE;
+    const baseHits = searchCards({ q, cat: this.fC === 'all' ? '' : this.fC, sub: fSub, type: fType, era: eraOpt, rule: fRule, trait: fTrait, hasEffect: fEff, legalOnly: this.fE === 'std' });
+    const filtered = baseHits.filter(c => (this.fE !== 'rot' || isRot(c.era, c)) && (!fInDeck || (this.ed.c[c.id] || 0) > 0));
+    $('b-lib').innerHTML = filtered.map(c => {
       const qty = this.ed.c[c.id] || 0;
       return `<div class="lib-card"><div style="aspect-ratio:5/7;display:flex;flex-direction:column;cursor:pointer" data-a="bDet" data-v="${c.id}">${this.card(c)}</div><div class="step"><button data-a="bSub" data-v="${c.id}">−</button><strong class="mono">${qty}</strong><button data-a="bAdd" data-v="${c.id}">+</button></div></div>`;
     }).join('');

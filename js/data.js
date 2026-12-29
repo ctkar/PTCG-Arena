@@ -38,8 +38,8 @@ export const orbs = (a, s = 14) => {
   return `<span class="e-stk">${Object.entries(m).map(([k, v]) => `${orb(k, s)}${v > 1 ? `<span class="e-cnt">×${v}</span>` : ''}`).join('')}</span>`;
 };
 export const stCls = c => c.cat === 'trainer' ? `st-${c.sub}` : `st-${c.type || 'colorless'}`;
-export { CAT_TAGS, SUB_TAGS, STANDARD_ERAS, REPRINT_LEGAL, RULE_TAGS, TRAIT_TAGS, TYPE_NAMES, getCardRule, isRot, getCardSub, stampCardTags, validateDeck } from './tags.js?v=96';
-import { isRot, validateDeck } from './tags.js?v=96';
+export { CAT_TAGS, SUB_TAGS, STANDARD_ERAS, REPRINT_LEGAL, RULE_TAGS, TRAIT_TAGS, TYPE_NAMES, getCardRule, isRot, getCardSub, stampCardTags, validateDeck } from './tags.js?v=97';
+import { isRot, validateDeck } from './tags.js?v=97';
 
 export const DB = {};
 [
@@ -122,7 +122,10 @@ export function buildCardIndex() {
   const all = Object.values(DB);
   const byCat = {}, byType = {}, byEra = {};
   for (const c of all) {
-    c._q = [c.id, c.n, c.cat, c.sub, c.type, c.era, ...(c.tags || [])].filter(Boolean).join(' ').toLowerCase();
+    const abTxt = typeof c.ab === 'string' ? c.ab : [c.ab?.n, c.ab?.desc].filter(Boolean).join(' ');
+    const atkTxt = Array.isArray(c.atks) ? c.atks.map(a => [a?.n, a?.desc].filter(Boolean).join(' ')).join(' ') : '';
+    const trTxt = Array.isArray(c.traits) ? c.traits.join(' ') : '';
+    c._q = [c.id, c.n, c.cat, c.sub, c.type, c.era, c.rule, abTxt, atkTxt, c.desc, trTxt, ...(c.tags || [])].filter(Boolean).join(' ').toLowerCase();
     (byCat[c.cat || 'other'] ||= []).push(c);
     if (c.type) (byType[c.type] ||= []).push(c);
     if (c.era) (byEra[c.era] ||= []).push(c);
@@ -133,7 +136,7 @@ export function buildCardIndex() {
 
 export function searchCards(opts = {}) {
   if (CARD_INDEX._count !== Object.keys(DB).length) buildCardIndex();
-  const { q = '', cat = '', sub = '', type = '', era = '', stage = '', hpMin = 0, hpMax = 9999, legalOnly = false } = opts;
+  const { q = '', cat = '', sub = '', type = '', era = '', stage = '', rule = '', trait = '', hasEffect = false, hpMin = 0, hpMax = 9999, legalOnly = false } = opts;
   let pool = cat ? (CARD_INDEX.byCat[cat] || []) : type ? (CARD_INDEX.byType[type] || []) : era ? (CARD_INDEX.byEra[era] || []) : CARD_INDEX.all;
   const kw = String(q || '').trim().toLowerCase();
   return pool.filter(c => {
@@ -144,6 +147,9 @@ export function searchCards(opts = {}) {
     if (stage !== '' && stage !== null && stage !== undefined && String(c.stg ?? '') !== String(stage)) return false;
     if (hpMin > 0 && (c.hp || 0) < hpMin) return false;
     if (hpMax < 9999 && c.hp && c.hp > hpMax) return false;
+    if (rule && String(c.rule || 'normal').toLowerCase() !== String(rule).toLowerCase()) return false;
+    if (trait && !(Array.isArray(c.traits) && c.traits.includes(trait))) return false;
+    if (hasEffect && !(c.ab || c.abAct || (Array.isArray(c.tags) && c.tags.length))) return false;
     if (legalOnly && isRot(c.era, c)) return false;
     if (kw && !(c._q || '').includes(kw)) return false;
     return true;
@@ -156,7 +162,7 @@ export async function loadExternalCards() {
   try {
     let shards = ['cards_G.json'];
     try {
-      const mRes = await fetch('./data/shards.json?v=96', { cache: 'no-store' });
+      const mRes = await fetch('./data/shards.json?v=97', { cache: 'no-store' });
       if (mRes.ok) {
         const mf = await mRes.json();
         if (Array.isArray(mf?.shards) && mf.shards.length) shards = mf.shards;
@@ -164,7 +170,7 @@ export async function loadExternalCards() {
     } catch {}
     const results = await Promise.all(shards.map(async f => {
       try {
-        const r = await fetch('./data/' + f + '?v=96', { cache: 'no-store' });
+        const r = await fetch('./data/' + f + '?v=97', { cache: 'no-store' });
         return r.ok ? await r.json() : null;
       } catch { return null; }
     }));

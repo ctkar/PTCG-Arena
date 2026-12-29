@@ -11,8 +11,8 @@
 <title>寶可夢卡牌競技場 — 繁體中文對戰版</title>
 <link rel="manifest" href="manifest.json"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&family=JetBrains+Mono:wght@700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="css/app.css?v=96"/>
-<link rel="stylesheet" href="css/arena3d.css?v=96"/>
+<link rel="stylesheet" href="css/app.css?v=97"/>
+<link rel="stylesheet" href="css/arena3d.css?v=97"/>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body class="ar3d-on">
@@ -23,7 +23,7 @@
   <div class="glass" style="width:100%;max-width:356px;align-items:center;text-align:center;padding:20px 18px;gap:11px">
     <div id="lg-ico" style="width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#2563eb,#1e3a8a);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,.4)"></div>
     <div>
-      <h1 style="font-size:20px;font-weight:900">寶可夢卡牌競技場 <span style="color:var(--gold)">v96</span></h1>
+      <h1 style="font-size:20px;font-weight:900">寶可夢卡牌競技場 <span style="color:var(--gold)">v97</span></h1>
       <div style="font-size:11px;color:var(--tx3);margin-top:2px">G-H 繁中對戰版</div>
     </div>
     <input id="in-nick" style="width:100%;text-align:center;font-weight:800" placeholder="訓練家名稱" value="訓練家"/>
@@ -38,7 +38,7 @@
 
 <section id="v-lobby" class="view">
   <header class="topbar">
-    <div class="row"><span id="lb-ico"></span><strong>寶可夢卡牌競技場 <span style="color:var(--gold)">v96</span></strong><span class="badge b-ok" id="lb-u"></span><span class="badge mono" id="lb-wr"></span></div>
+    <div class="row"><span id="lb-ico"></span><strong>寶可夢卡牌競技場 <span style="color:var(--gold)">v97</span></strong><span class="badge b-ok" id="lb-u"></span><span class="badge mono" id="lb-wr"></span></div>
     <div class="row">
       <button class="btn btn-warn" style="min-height:28px;padding:3px 8px;display:none" id="b-admin" data-a="adminOpen">Admin 卡庫管理</button>
       <button class="btn" style="min-height:28px;padding:3px 8px" data-a="fs">全屏</button>
@@ -87,7 +87,7 @@
   <div id="b-al" style="display:none;padding:6px 12px;font-size:11px;font-weight:800;border-bottom:1px solid var(--bd)"></div>
   <div class="b-body">
     <div class="col" style="min-height:0;overflow:hidden">
-      <div class="row" style="flex-wrap:wrap"><input id="b-q" style="width:130px;padding:4px 8px;font-size:11px" placeholder="搜尋卡名..."/><div class="row" style="flex-wrap:wrap;gap:4px" id="b-flt"></div></div>
+      <div class="b-search-bar"><input id="b-q" class="b-q-inp" placeholder="搜尋卡名、招式、特性..."/><button type="button" class="btn b-flt-btn" id="b-flt-gear" data-a="toggleFlt">⚙ 篩選<span class="b-flt-cnt" id="b-flt-cnt" style="display:none">0</span></button><button type="button" class="btn b-flt-clr" id="b-flt-clr" data-a="clrFlt" style="display:none">重設</button><div class="b-chips" id="b-chips"></div><div class="b-flt-pop" id="b-flt-pop" hidden></div></div><div id="b-flt" style="display:none"></div>
       <div class="lib-grid" id="b-lib"></div>
     </div>
     <aside class="glass" style="padding:9px;min-height:0;overflow:hidden">
@@ -161,7 +161,7 @@
 </section>
 <div id="modal" class="modal"><div class="mbox" id="mbox"></div></div>
 
-<script type="module" src="js/view.js?v=96"></script>
-<script>if('serviceWorker' in navigator && location.protocol!=='file:'){navigator.serviceWorker.register('sw.js?v=96').then(r=>r.update()).catch(()=>{});}</script>
+<script type="module" src="js/view.js?v=97"></script>
+<script>if('serviceWorker' in navigator && location.protocol!=='file:'){navigator.serviceWorker.register('sw.js?v=97').then(r=>r.update()).catch(()=>{});}</script>
 </body>
 </html>
