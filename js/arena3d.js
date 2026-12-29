@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=93';
-import { isOppPhase } from './fsm.js?v=93';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=93';
+import { Bus } from './bus.js?v=94';
+import { isOppPhase } from './fsm.js?v=94';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=94';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -1075,8 +1075,8 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       scene.add(dg); this._decks[sd] = { stack, lbl:dLbl };
 
       const wp = DIS_POS[sd], wg = new THREE.Group(); wg.position.set(wp.x, MAT_Y, wp.z);
-      const wf = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 1.26), new THREE.MeshBasicMaterial({ map:this._getDiscardWellTex(), transparent:true, depthWrite:false })); wf.rotation.x = -Math.PI / 2; wf.position.y = 0.014; wf.userData = { role:'discard', side:sd }; wg.add(wf);
-      const tc = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.20), new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.4, transparent:true, alphaTest:0.35, opacity:1 })); tc.rotation.x = -Math.PI / 2; tc.position.y = 0.024; tc.visible = false; tc.userData = { role:'discard', side:sd }; wg.add(tc);
+      const wf = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 1.26), new THREE.MeshBasicMaterial({ map:this._getDiscardWellTex(), transparent:true, depthWrite:false })); wf.rotation.x = -Math.PI / 2; if (sd === 'a') wf.rotation.z = Math.PI; wf.position.y = 0.014; wf.userData = { role:'discard', side:sd }; wg.add(wf);
+      const tc = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.20), new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.4, transparent:true, alphaTest:0.35, opacity:1 })); tc.rotation.x = -Math.PI / 2; if (sd === 'a') tc.rotation.z = Math.PI; tc.position.y = 0.024; tc.visible = false; tc.userData = { role:'discard', side:sd }; wg.add(tc);
       const wl = this._makeBadgeSprite('棄牌 0', '#091326', '#cbd5e1', 0.78); wl.position.set(0, 0.22, 0.96); wg.add(wl);
       scene.add(wg); this._discards[sd] = { topCard:tc, lbl:wl, topId:'' };
 
@@ -1155,17 +1155,17 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     ctx.strokeStyle = mt.border; ctx.lineWidth = 7; rrect(ctx, 26, 24, W - 52, H - 48, 28); ctx.stroke();
 
     const wx = x => ((x + MAT_W / 2) / MAT_W) * W, wz = z => ((z + MAT_D / 2) / MAT_D) * H;
-    const drawPad = (x, z, w, d, lbl, col) => {
+    const drawPad = (x, z, w, d, lbl, col, rot180 = false) => {
       const pw = (w / MAT_W) * W, pd = (d / MAT_D) * H;
       ctx.fillStyle = 'rgba(6,15,38,0.46)'; rrect(ctx, wx(x) - pw / 2, wz(z) - pd / 2, pw, pd, 14); ctx.fill();
       ctx.strokeStyle = col; ctx.lineWidth = 4; rrect(ctx, wx(x) - pw / 2, wz(z) - pd / 2, pw, pd, 14); ctx.stroke();
-      if (lbl) { ctx.fillStyle = 'rgba(226,232,240,0.45)'; ctx.font = 'bold 26px "Noto Sans TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lbl, wx(x), wz(z)); }
+      if (lbl) { ctx.save(); ctx.translate(wx(x), wz(z)); if (rot180) ctx.rotate(Math.PI); ctx.fillStyle = 'rgba(226,232,240,0.45)'; ctx.font = 'bold 26px "Noto Sans TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lbl, 0, 0); ctx.restore(); }
     };
     Object.entries(SLOT_POS).forEach(([k, p]) => drawPad(p.x, p.z, CW * p.s + 0.08, CH * p.s + 0.08, k.endsWith('-act') ? '戰鬥場' : '備戰', k.endsWith('-act') ? 'rgba(250,204,21,0.78)' : (theme === 'red' ? 'rgba(252,165,165,0.45)' : 'rgba(96,165,250,0.45)')));
     drawPad(STA_POS.x, STA_POS.z, 1.05, 1.44, '競技場', 'rgba(52,211,153,0.65)');
     ['a', 'p'].forEach(sd => {
-      drawPad(DECK_POS[sd].x, DECK_POS[sd].z, 0.94, 1.28, '牌庫', 'rgba(148,163,184,0.45)');
-      drawPad(DIS_POS[sd].x,  DIS_POS[sd].z,  0.94, 1.28, '棄牌', 'rgba(148,163,184,0.38)');
+      drawPad(DECK_POS[sd].x, DECK_POS[sd].z, 0.94, 1.28, '牌庫', 'rgba(148,163,184,0.45)', sd === 'a');
+      drawPad(DIS_POS[sd].x,  DIS_POS[sd].z,  0.94, 1.28, '棄牌', 'rgba(148,163,184,0.38)', sd === 'a');
       const bz = sd === 'a' ? -2.48 : 2.48;
       drawPad(sd === 'a' ? 5.65 : -5.65, bz, 1.72, 3.16, '', 'rgba(250,204,21,0.32)');
     });
@@ -1612,7 +1612,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       for (let i = 0; i < show; i++) {
         const card = this._makeRoundedBackCard(0.56, 0.78, 0.018, true);
         card.position.set(-totalW / 2 + i * step, 0, i * 0.022);
-        card.rotation.x = Math.PI / 2 - 0.32;
+        card.rotation.x = Math.PI / 2 - 0.32; card.rotation.y = Math.PI;
         oh.add(card);
       }
       if (this._oppHandLbl) {

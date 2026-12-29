@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=93';
-import { Arena3D } from './arena3d.js?v=93';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=93';
-import { Clock, E, bindView } from './engine.js?v=93';
-import { Net } from './net.js?v=93';
-import { Bus } from './bus.js?v=93';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=93';
-import { initMobileShell } from './mobile-shell.js?v=93';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=94';
+import { Arena3D } from './arena3d.js?v=94';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=94';
+import { Clock, E, bindView } from './engine.js?v=94';
+import { Net } from './net.js?v=94';
+import { Bus } from './bus.js?v=94';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=94';
+import { initMobileShell } from './mobile-shell.js?v=94';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1153,7 +1153,7 @@ export const V = {
       const cls = ok ? 'play-ok' : (g.ph === 'main' && !isOpp && !E.busy) || isArmedCandy ? 'locked' : '';
       const tag = isArmedCandy ? '已指定糖果' : '';
       const flyCls = this._flying.has(o.u) ? ' is-flying' : '';
-      return `<div class="hcard ${cls}${flyCls}" data-u="${o.u}" data-hi="${i}" data-cid="${o.id}">${this.card(DB[o.id], tag, true)}</div>`;
+      return `<div class="hcard ${cls}${flyCls}" data-u="${o.u}" data-hi="${i}" data-cid="${o.id}"><div class="hcard-face">${this.card(DB[o.id], tag, true)}</div></div>`;
     }).join('');
 
     const act = g.p.act, ad = $('act-dock');
