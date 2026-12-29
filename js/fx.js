@@ -1,5 +1,5 @@
-import { $, esc, ORB_COL, stCls } from './data.js?v=105';
-import { Arena3D } from './arena3d.js?v=105';
+import { $, esc, ORB_COL, stCls } from './data.js?v=106';
+import { Arena3D } from './arena3d.js?v=106';
 
 let _artFn = () => '';
 export const bindArtRenderer = fn => { _artFn = fn; };

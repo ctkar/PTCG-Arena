@@ -23317,7 +23317,7 @@
     "type": "grass",
     "era": "G",
     "desc": "提供 1 草能量（每回合限填 1 張）。",
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/en/sv/sv02/278/high.webp",
     "rule": "normal",
     "tags": [
       "cat:energy",
@@ -23334,7 +23334,7 @@
     "type": "water",
     "era": "G",
     "desc": "提供 1 水能量（每回合限填 1 張）。",
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/en/sv/sv02/279/high.webp",
     "rule": "normal",
     "tags": [
       "cat:energy",
@@ -23351,7 +23351,7 @@
     "type": "fighting",
     "era": "G",
     "desc": "提供 1 鬥能量（每回合限填 1 張）。",
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/en/sv/sv01/258/high.webp",
     "rule": "normal",
     "tags": [
       "cat:energy",
@@ -23368,7 +23368,7 @@
     "type": "dark",
     "era": "G",
     "desc": "提供 1 惡能量（每回合限填 1 張）。",
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/en/sv/sv06.5/098/high.webp",
     "rule": "normal",
     "tags": [
       "cat:energy",
@@ -23385,7 +23385,7 @@
     "type": "metal",
     "era": "G",
     "desc": "提供 1 鋼能量（每回合限填 1 張）。",
-    "artUrl": "",
+    "artUrl": "https://assets.tcgdex.net/en/sv/sv06.5/099/high.webp",
     "rule": "normal",
     "tags": [
       "cat:energy",
