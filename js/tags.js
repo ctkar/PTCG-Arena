@@ -175,3 +175,9 @@ export function getAuraModifiers(G, side, mon, DB) {
   }
   return out;
 }
+
+export function solveDamage({ base = 0, perE = 0, enCount = 0, toolBonus = 0, auraBonus = 0, prizeTaken = 0, perPrize = 0, weak = false, resist = 0 } = {}) {
+  const raw = Math.max(0, Number(base || 0) + Number(perE || 0) * Number(enCount || 0) + Number(toolBonus || 0) + Number(auraBonus || 0) + Number(perPrize || 0) * Number(prizeTaken || 0));
+  const afterWeak = weak ? raw * 2 : raw;
+  return Math.max(0, afterWeak - Math.max(0, Number(resist || 0)));
+}

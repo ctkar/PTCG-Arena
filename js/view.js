@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=78';
-import { Arena3D } from './arena3d.js?v=78';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=78';
-import { Clock, E, bindView } from './engine.js?v=78';
-import { Net } from './net.js?v=78';
-import { Bus } from './bus.js?v=78';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=78';
-import { initMobileShell } from './mobile-shell.js?v=78';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin } from './data.js?v=79';
+import { Arena3D } from './arena3d.js?v=79';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=79';
+import { Clock, E, bindView } from './engine.js?v=79';
+import { Net } from './net.js?v=79';
+import { Bus } from './bus.js?v=79';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=79';
+import { initMobileShell } from './mobile-shell.js?v=79';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1090,7 +1090,7 @@ export const V = {
 
     $('a-pn').textContent = g.a.prz.length; $('p-pn').textContent = g.p.prz.length;
     ['a', 'p'].forEach(s => {
-      $(`${s}-pg`).innerHTML = Array.from({ length: 6 }, (_, i) => `<div class="cback ${i >= g[s].prz.length ? 'taken' : ''}" data-pz="${s}-${i}"></div>`).join('');
+      $(`${s}-pg`).innerHTML = Array.from({ length: 6 }, (_, i) => { const taken = s === 'p' ? i < (6 - g[s].prz.length) : i >= g[s].prz.length; return `<div class="cback ${taken ? 'taken' : ''}" data-pz="${s}-${i}"></div>`; }).join('');
       const top = g[s].dis[g[s].dis.length - 1];
       const topScan = top ? (safeUrl(S.d?.art?.[top.id]?.url) || safeUrl(DB[top.id]?.artUrl)) : '';
       const oppH = s === 'a' ? `<div class="pile-item"><div class="cback pile-card"><span class="pile-cnt">${g.a.hand.length}</span></div><span style="font-size:9px;color:var(--gold);font-weight:900">敵手</span></div>` : '';

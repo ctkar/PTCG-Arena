@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=78';
-import { getCardRule, solveEnergyCost, getAuraModifiers } from './tags.js?v=78';
-import { Arena3D } from './arena3d.js?v=78';
-import { FX } from './fx.js?v=78';
-import { Net } from './net.js?v=78';
-import { Bus } from './bus.js?v=78';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=78';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=78';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=79';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=79';
+import { Arena3D } from './arena3d.js?v=79';
+import { FX } from './fx.js?v=79';
+import { Net } from './net.js?v=79';
+import { Bus } from './bus.js?v=79';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=79';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=79';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -1287,8 +1287,7 @@ export const E = {
       let bi = -1, bs = -1;
       (ac.atks || []).forEach((k, i) => {
         if ((k.gx && a.gxUsed) || !this.canPay(a.act.en, k.c)) return;
-        let dmg = k.d + (k.perE ? a.act.en.length * k.perE : 0) + this.dmgBonus(a.act) + this.elecBonus('a', a.act) + (k.ps ? (6 - g.p.prz.length) * k.ps : 0);
-        if (dc.weak === ac.type) dmg *= 2;
+        let dmg = solveDamage({ base: k.d, perE: k.perE || 0, enCount: a.act.en.length, toolBonus: this.dmgBonus(a.act), auraBonus: this.elecBonus('a', a.act), prizeTaken: 6 - g.p.prz.length, perPrize: k.ps || 0, weak: dc.weak === ac.type });
         const sc = lv === 'easy' ? 1 : (dmg >= rem ? 10000 + dmg : dmg + (k.spread || 0) - (k.disE || 0) * 15);
         if (sc > bs) { bs = sc; bi = i; }
       });

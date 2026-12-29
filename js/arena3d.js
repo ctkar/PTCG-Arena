@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=78';
-import { isOppPhase } from './fsm.js?v=78';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=78';
+import { Bus } from './bus.js?v=79';
+import { isOppPhase } from './fsm.js?v=79';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=79';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -878,7 +878,8 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       else { wO.topCard.visible = false; wO.topId = ''; }
       if (!this._prizeDealLock[sd]) {
         const pLen = g[sd].prz.length;
-        this._prizeMeshes[sd].forEach((pm, i) => { pm.visible = i < pLen; });
+        const total = this._prizeMeshes[sd].length || 6;
+        this._prizeMeshes[sd].forEach((pm, i) => { pm.visible = this._prizeVisIdx(sd, i, pLen, total); });
       }
     });
 
@@ -1357,6 +1358,15 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
   },
 
   /* Staggered 6-Card Prize Deal from Deck -> 2x3 Prize Tray */
+  _prizeVisIdx(side, i, len, total = 6) {
+    const n = Math.max(0, Math.min(total, len));
+    return side === 'p' ? i >= (total - n) : i < n;
+  },
+  _prizeMeshFor(side, rawIdx) {
+    const pms = this._prizeMeshes[side] || [];
+    if (!pms.length) return null;
+    return side === 'p' ? (pms[(pms.length - 1) - Number(rawIdx)] || pms[rawIdx] || null) : (pms[rawIdx] || null);
+  },
   fxDealPrizes(side = 'p') {
     if (!this.ready) return;
     this._prizeDealLock[side] = true;
@@ -1399,7 +1409,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
 
     cardObjs.slice(0, n).forEach((o, i) => {
       const srcP = fromType === 'prize'
-        ? (this._prizeMeshes.p[prizeIdxs[i]]?.position || new THREE.Vector3(-5.65, 0.2, 2.48))
+        ? (this._prizeMeshFor('p', prizeIdxs[i])?.position || new THREE.Vector3(-5.65, 0.2, 2.48))
         : new THREE.Vector3(DECK_POS.p.x, MAT_Y + 0.42, DECK_POS.p.z);
       const revPos = center.clone().addScaledVector(right, (i - (n - 1) / 2) * stepX);
       setTimeout(() => {
@@ -1451,7 +1461,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       return;
     }
     idxs.forEach((idx, i) => setTimeout(() => {
-      const pm = this._prizeMeshes[side]?.[idx], sx = pm ? pm.position.x : -5.65, sz = pm ? pm.position.z : -2.48;
+      const pm = this._prizeMeshFor(side, idx), sx = pm ? pm.position.x : -5.65, sz = pm ? pm.position.z : -2.48;
       const m = new this.THREE.Mesh(new this.THREE.BoxGeometry(0.76, 0.02, 1.06), new this.THREE.MeshStandardMaterial({ map:this._backTex })); m.position.set(sx, 0.3, sz); this.scene.add(m);
       this._anims.push({ t:0, dur:0.52, update:u => { m.position.set(sx + (0 - sx) * u, 0.3 + Math.sin(u * Math.PI) * 1.8, sz + (-5.1 - sz) * u); }, done:() => { this.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } });
     }, i * 95));

@@ -38,8 +38,8 @@ export const orbs = (a, s = 14) => {
   return `<span class="e-stk">${Object.entries(m).map(([k, v]) => `${orb(k, s)}${v > 1 ? `<span class="e-cnt">×${v}</span>` : ''}`).join('')}</span>`;
 };
 export const stCls = c => c.cat === 'trainer' ? `st-${c.sub}` : `st-${c.type || 'colorless'}`;
-export { CAT_TAGS, SUB_TAGS, STANDARD_ERAS, REPRINT_LEGAL, RULE_TAGS, TRAIT_TAGS, TYPE_NAMES, getCardRule, isRot, getCardSub, stampCardTags, validateDeck } from './tags.js?v=78';
-import { isRot, validateDeck } from './tags.js?v=78';
+export { CAT_TAGS, SUB_TAGS, STANDARD_ERAS, REPRINT_LEGAL, RULE_TAGS, TRAIT_TAGS, TYPE_NAMES, getCardRule, isRot, getCardSub, stampCardTags, validateDeck } from './tags.js?v=79';
+import { isRot, validateDeck } from './tags.js?v=79';
 
 export const DB = {};
 [
@@ -150,7 +150,7 @@ export async function loadExternalCards() {
   try {
     let shards = ['cards_G.json'];
     try {
-      const mRes = await fetch('./data/shards.json?v=78', { cache: 'no-store' });
+      const mRes = await fetch('./data/shards.json?v=79', { cache: 'no-store' });
       if (mRes.ok) {
         const mf = await mRes.json();
         if (Array.isArray(mf?.shards) && mf.shards.length) shards = mf.shards;
@@ -158,7 +158,7 @@ export async function loadExternalCards() {
     } catch {}
     const results = await Promise.all(shards.map(async f => {
       try {
-        const r = await fetch('./data/' + f + '?v=78', { cache: 'no-store' });
+        const r = await fetch('./data/' + f + '?v=79', { cache: 'no-store' });
         return r.ok ? await r.json() : null;
       } catch { return null; }
     }));
@@ -268,3 +268,13 @@ export const preloadDeckArts = (cards, onProg, maxMs = 4500) => {
 };
 
 export const fairCoin = () => { try { const a = new Uint32Array(1); crypto.getRandomValues(a); return (a[0] & 1) === 1; } catch (_) { return Math.random() < 0.5; } };
+
+export function migrateSave(d) {
+  if (!d || typeof d !== 'object') return d;
+  if (!Array.isArray(d.decks)) d.decks = [];
+  if (!Array.isArray(d.hist)) d.hist = [];
+  if (typeof d.w !== 'number') d.w = 0;
+  if (typeof d.l !== 'number') d.l = 0;
+  if (!d.schemaVer || d.schemaVer < 2) d.schemaVer = 2;
+  return d;
+}
