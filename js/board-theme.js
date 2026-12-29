@@ -147,7 +147,7 @@ void main() {
     float band = abs(dist - uRadius);
     float outerGlow = exp(-pow(band / max(0.55, uRingW * 1.35), 2.0));
     float crispCore = exp(-pow(band / max(0.16, uRingW * 0.30), 2.0));
-    col += (uRingColor * outerGlow * 0.62 + uCoreColor * crispCore * 0.65) * uWaveAlpha;
+    /* v81-ring-clipped-to-table: keep floor color transition only, hide ring outside playmat */
   }
   gl_FragColor = vec4(toSrgb(col), 1.0);
 }
@@ -314,7 +314,7 @@ export function createBoardThemeController({
     launchOrb.scale.setScalar(0.25);
     orbMat.color.set(th.ring);
     orbMat.opacity = 0.95;
-    launchOrb.visible = true;
+    launchOrb.visible = false;
     applyEnv(0);
     return state;
   };
@@ -333,7 +333,7 @@ export function createBoardThemeController({
 
     if (t < 0.36) {
       const k = t / 0.36;
-      launchOrb.visible = true;
+      launchOrb.visible = false;
       launchOrb.scale.setScalar(0.25 + k * 2.15);
       orbMat.opacity = (1 - k) * 0.92;
     } else {

@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=80';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=80';
-import { Arena3D } from './arena3d.js?v=80';
-import { FX } from './fx.js?v=80';
-import { Net } from './net.js?v=80';
-import { Bus } from './bus.js?v=80';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=80';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=80';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=81';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=81';
+import { Arena3D } from './arena3d.js?v=81';
+import { FX } from './fx.js?v=81';
+import { Net } from './net.js?v=81';
+import { Bus } from './bus.js?v=81';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=81';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=81';
 
 let V = null;
 export const bindView = view => { V = view; };
