@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=90';
-import { isOppPhase } from './fsm.js?v=90';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=90';
+import { Bus } from './bus.js?v=91';
+import { isOppPhase } from './fsm.js?v=91';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=91';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -76,7 +76,7 @@ function drawEnergyOrb(ctx, type, cx, cy, r) {
   ctx.restore();
 }
 
-const SFX_VER = '?v=90';
+const SFX_VER = '?v=91';
 const SFX_BASE = './assets/sfx/';
 const SFX_FILES = {
   // Core UI & Match flow
@@ -1990,7 +1990,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     if (this._frameTexCache.has(hexCol)) return this._frameTexCache.get(hexCol);
     const c = document.createElement('canvas'); c.width = 512; c.height = 716;
     const ctx = c.getContext('2d');
-    const bx = 86, by = 86, bw = 340, bh = 544, br = 30;
+    const bx = 90, by = 90, bw = 332, bh = 536, br = 26;
     const drawPass = (stroke, lw, blur, alpha) => {
       ctx.save();
       ctx.globalAlpha = alpha;
@@ -2002,13 +2002,24 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       ctx.stroke();
       ctx.restore();
     };
-    drawPass(hexCol, 46, 54, 0.72);
-    drawPass(hexCol, 28, 30, 0.92);
-    drawPass('#ffffff', 14, 18, 0.98);
-    drawPass('#ffffff', 6, 6, 1.0);
+    drawPass(hexCol, 18, 24, 0.48);
+    drawPass(hexCol, 8, 10, 0.80);
+    drawPass('#ffffff', 3, 4, 0.88);
     const tex = new this.THREE.CanvasTexture(c);
     this._frameTexCache.set(hexCol, tex);
     return tex;
+  },
+  _getCardShadowTex() {
+    if (this._cardShadowTex) return this._cardShadowTex;
+    const c = document.createElement('canvas'); c.width = 256; c.height = 358;
+    const ctx = c.getContext('2d');
+    ctx.save();
+    ctx.shadowColor = 'rgba(2,6,23,0.92)'; ctx.shadowBlur = 34;
+    ctx.fillStyle = 'rgba(2,6,23,0.85)';
+    this._rrect(ctx, 44, 44, 168, 270, 20); ctx.fill();
+    ctx.restore();
+    this._cardShadowTex = new this.THREE.CanvasTexture(c);
+    return this._cardShadowTex;
   },
   _getBeamTex() {
     if (this._beamTex) return this._beamTex;
@@ -2134,54 +2145,159 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
   },
 
   /* 5-Phase Real Energy Card Rear-Tuck + 18 Spiraling Elemental Particles */
+  _getEnergyOrbTex(type) {
+    const key = String(type || 'colorless').toLowerCase();
+    if (!this._orbTexCache) this._orbTexCache = new Map();
+    if (this._orbTexCache.has(key)) return this._orbTexCache.get(key);
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const ctx = c.getContext('2d');
+    const col = TYPE_HEX[key] || TYPE_HEX[type] || '#38bdf8';
+    // Soft elemental outer aura
+    const aura = ctx.createRadialGradient(128, 128, 42, 128, 128, 124);
+    aura.addColorStop(0, 'rgba(255,255,255,0.95)');
+    aura.addColorStop(0.45, col);
+    aura.addColorStop(0.74, col + '66');
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = aura; ctx.fillRect(0, 0, 256, 256);
+    if (typeof drawEnergyOrb === 'function') {
+      drawEnergyOrb(ctx, key, 128, 128, 76);
+    } else {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(128, 128, 72, 0, Math.PI * 2); ctx.fill();
+    }
+    // Crisp glossy highlight ring
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+    ctx.lineWidth = 6;
+    ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(128, 128, 77, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    const tex = new this.THREE.CanvasTexture(c);
+    tex.colorSpace = this.THREE.SRGBColorSpace;
+    this._orbTexCache.set(key, tex);
+    return tex;
+  },
   fxEnergy(pt, k, type, cardObj = null) {
     const so = this._slotObjs[k]; if (!this.ready || !so) return Promise.resolve();
-    const col = TYPE_HEX[type] || '#38bdf8'; SFX.play('en');
-    const c = cardObj || Object.values(this.DB || {}).find(x => x.cat === 'energy' && x.type === type) || { id: 'e_' + type, cat: 'energy', type };
-    const slab = this._makeCardSlab(c, so.w * 0.96, so.h * 0.96);
-    this.scene.add(slab);
-    const sx = so.pos.x, sz = so.pos.z, m = this.E?.byKey(k);
-    const nTotal = (m?.en?.length || 0) + (m?.tool ? 1 : 0) + 1;
-    const fPose = this._attachPose(nTotal - 1, nTotal, so.w, so.h);
-    const clearZ = sz - so.h * 0.95 - (nTotal * 0.16);
-    // Spawn 18 spiraling glowing elemental particles pouring into the Pokémon
-    const pList = [];
-    for (let i = 0; i < 18; i++) {
-      const pm = new this.THREE.Mesh(this._pGeo, new this.THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:0.95, blending:this.THREE.AdditiveBlending, depthWrite:false }));
-      this.scene.add(pm);
-      pList.push({ m: pm, ang: (i / 18) * Math.PI * 2, rad: 0.72 + (i % 3) * 0.18, dl: i * 0.014 });
+    const THREE = this.THREE;
+    const tKey = String(type || cardObj?.type || 'colorless').toLowerCase();
+    const col = TYPE_HEX[tKey] || TYPE_HEX[type] || '#38bdf8';
+    const isOpp = String(k || '').startsWith('a-');
+    const sx = so.pos.x, sz = so.pos.z;
+
+    this.wake(950);
+    SFX.play('en');
+
+    // Launch point: raycast release pt or hand edge; pull back slightly if released right on top so the arc always reads cleanly
+    const startP = new THREE.Vector3(0, MAT_Y + 1.15, isOpp ? -4.7 : 4.5);
+    if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y) && this._dragPlane) {
+      this._setNdc(pt.x, pt.y);
+      this._raycaster.setFromCamera(this._ndc, this.camera);
+      const hitP = new THREE.Vector3();
+      if (this._raycaster.ray.intersectPlane(this._dragPlane, hitP)) {
+        startP.copy(hitP);
+        startP.y = Math.max(startP.y, MAT_Y + 0.72);
+      }
     }
+    const endP = new THREE.Vector3(sx + so.w * 0.22, MAT_Y + 0.24, sz + so.h * 0.26);
+    if (Math.hypot(endP.x - startP.x, endP.z - startP.z) < 2.15) {
+      startP.x = sx + (sx >= 0 ? -0.45 : 0.45);
+      startP.z = sz + (isOpp ? -2.25 : 2.25);
+      startP.y = MAT_Y + 1.18;
+    }
+    const ctrlP = new THREE.Vector3(
+      (startP.x + endP.x) * 0.5 + (sx >= 0 ? -0.48 : 0.48),
+      Math.max(startP.y, endP.y) + 1.85,
+      (startP.z + endP.z) * 0.5
+    );
+
+    // 1. Pocket circular glowing elemental orb sprite
+    const orbMat = new THREE.SpriteMaterial({
+      map: this._getEnergyOrbTex(tKey), transparent: true, opacity: 1, depthWrite: false
+    });
+    const orb = new THREE.Sprite(orbMat);
+    orb.position.copy(startP);
+    orb.scale.setScalar(0.86);
+    this.scene.add(orb);
+
+    // 2. Soft additive core halo traveling with orb
+    const haloMat = new THREE.SpriteMaterial({
+      map: this._getGlowSpriteTex(), color: col, transparent: true, opacity: 0.75,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const halo = new THREE.Sprite(haloMat);
+    halo.position.copy(startP);
+    halo.scale.setScalar(1.38);
+    this.scene.add(halo);
+
+    // 3. Magnetic snap card-rim glow lying flat on target card (zero board dimming, zero text washout)
+    const rimGeo = new THREE.PlaneGeometry(so.w * 1.44, so.h * 1.38);
+    const rimMat = new THREE.MeshBasicMaterial({
+      map: this._getHollowFrameTex(col), color: '#ffffff', transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+    });
+    const rim = new THREE.Mesh(rimGeo, rimMat);
+    rim.rotation.x = -Math.PI / 2;
+    rim.position.set(sx, MAT_Y + 0.11, sz);
+    this.scene.add(rim);
+
+    let struck = false, lastTrail = -1;
+    const dur = 0.52;
+
     return new Promise(res => {
       this._anims.push({
-        t: 0, dur: 0.68,
+        t: 0, dur,
         update: u => {
-          pList.forEach(p => {
-            const pu = Math.max(0, Math.min(1, (u - p.dl) / 0.52));
-            const a = p.ang + pu * 6.5, r = p.rad * (1 - pu * 0.85);
-            p.m.position.set(sx + Math.cos(a) * r, MAT_Y + 1.35 * (1 - pu) + 0.12, sz + Math.sin(a) * r);
-            p.m.material.opacity = pu < 0.85 ? 0.95 : (1 - pu) / 0.15;
-          });
-          if (u < 0.30) {
-            const e = u / 0.30;
-            slab.position.set(sx, MAT_Y + 1.15, sz + (1 - e) * 0.45); slab.rotation.y = 0;
-          } else if (u < 0.58) {
-            const e = (u - 0.30) / 0.28;
-            slab.position.set(sx + fPose.x * e, MAT_Y + 1.15 - 0.45 * e, sz + (clearZ - sz) * e);
-            slab.rotation.y = fPose.rotY * e;
-          } else if (u < 0.76) {
-            const e = (u - 0.58) / 0.18;
-            slab.position.set(sx + fPose.x, MAT_Y + 0.70 * (1 - e) + fPose.y * e, clearZ);
-            slab.rotation.y = fPose.rotY;
+          if (u < 0.54) {
+            const p = u / 0.54;
+            const ep = p < 0.5 ? (2 * p * p) : (1 - Math.pow(-2 * p + 2, 2) / 2);
+            const iv = 1 - ep;
+            const ox = iv * iv * startP.x + 2 * iv * ep * ctrlP.x + ep * ep * endP.x;
+            const oy = iv * iv * startP.y + 2 * iv * ep * ctrlP.y + ep * ep * endP.y;
+            const oz = iv * iv * startP.z + 2 * iv * ep * ctrlP.z + ep * ep * endP.z;
+            orb.position.set(ox, oy, oz);
+            halo.position.set(ox, oy, oz);
+            const sc = 0.78 + Math.sin(p * Math.PI) * 0.34;
+            orb.scale.setScalar(sc);
+            halo.scale.setScalar(sc * 1.6);
+            // Luminous arc ribbon motes
+            const step = Math.floor(p * 7);
+            if (step > lastTrail && p > 0.06 && p < 0.94) {
+              lastTrail = step;
+              this._spawnParticles(ox, oy, oz, col, 2, 0.55, null, {
+                altCol: '#ffffff', gravity: 0, upBias: 0.1, size: 0.22, life: 0.24, spreadR: 0.08
+              });
+            }
+            // Subtle magnetic preview rim as orb approaches
+            if (p > 0.65) rimMat.opacity = ((p - 0.65) / 0.35) * 0.42;
           } else {
-            const e = (u - 0.76) / 0.24;
-            slab.position.set(sx + fPose.x, MAT_Y + fPose.y, clearZ + (sz + fPose.z - clearZ) * e);
-            slab.rotation.y = fPose.rotY;
+            const p = (u - 0.54) / 0.46;
+            if (!struck) {
+              struck = true;
+              this._spawnRing(sx, MAT_Y + 0.13, sz, col, 2.35, 0.38);
+              this._spawnParticles(sx, MAT_Y + 0.32, sz, col, 22, 4.2, null, {
+                altCol: '#ffffff', gravity: 3.4, upBias: 1.45, size: 0.28, life: 0.42, spreadR: 0.24
+              });
+            }
+            // Orb snaps cleanly into bottom-right energy badge corner
+            const snap = Math.min(1, p * 2.2);
+            orb.position.copy(endP);
+            halo.position.copy(endP);
+            orb.scale.setScalar(Math.max(0.05, 0.76 * (1 - snap * 0.65)));
+            orbMat.opacity = Math.max(0, 1 - snap);
+            halo.scale.setScalar(1.25 + snap * 1.1);
+            haloMat.opacity = Math.max(0, (1 - snap) * 0.78);
+            // Crisp elemental rim pulse + tiny tactile card bounce
+            rimMat.opacity = Math.sin(Math.min(1, p) * Math.PI) * 0.76;
+            rim.scale.setScalar(1.0 + p * 0.10);
+            if (so.unitGrp) so.unitGrp.position.y = MAT_Y + 0.03 + Math.sin(Math.min(1, p * 1.4) * Math.PI) * 0.085;
           }
         },
         done: () => {
-          this.scene.remove(slab); pList.forEach(p => { this.scene.remove(p.m); p.m.material.dispose(); });
-          this._spawnRing(sx, MAT_Y + 0.12, sz, col, 2.4);
-          this._spawnParticles(sx, 0.35, sz, col, 16, 3.6);
+          if (so.unitGrp) so.unitGrp.position.y = MAT_Y + 0.03;
+          this.scene.remove(orb); orbMat.dispose();
+          this.scene.remove(halo); haloMat.dispose();
+          this.scene.remove(rim); rimGeo.dispose(); rimMat.dispose();
           res();
         }
       });
@@ -2198,6 +2314,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     SFX.arm('cast', _sfxKey, 900);
     if (!this.ready || !this.active || !c || !this.camera || !this.overlayScene) return Promise.resolve();
     const side = opts.side === 'a' ? 'a' : 'p';
+    const isOpp = side === 'a';
     const now = performance.now();
     const dedupeKey = `${c.id}_${side}_${opts.targetKey || ''}`;
     if (this._lastFlashKey === dedupeKey && now - (this._lastFlashAt || 0) < 95) return Promise.resolve();
@@ -2213,7 +2330,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     const accent = isCandy ? '#c084fc' : isSup ? '#fde047' : isTool ? '#e879f9' : isSta ? '#34d399' : '#38bdf8';
     const altCol = isCandy ? '#7dd3fc' : isSup ? '#fef08a' : isTool ? '#f5d0fe' : isSta ? '#a7f3d0' : '#bae6fd';
 
-    this.wake(1200);
+    this.wake(1350);
     SFX.play('cast');
 
     const cam = this.camera;
@@ -2221,39 +2338,44 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
 
-    let offX = 0, offY = 0.06;
+    // Opponent cards sit further back above the tabletop (never shoved into player's face); player cards stay centered & crisp
+    const dist = isOpp ? 8.35 : 5.75;
+    let offX = 0, offY = isOpp ? 0.68 : 0.04;
     const so = opts.targetKey ? this._slotObjs[opts.targetKey] : null;
     if (so) {
       const p = new THREE.Vector3(so.pos.x, MAT_Y + 0.25, so.pos.z).project(cam);
-      offX = Math.max(-1.25, Math.min(1.25, p.x * 1.45));
-      offY = Math.max(-0.42, Math.min(0.62, p.y * 0.90 + 0.14));
+      const multX = isOpp ? 1.85 : 1.35;
+      offX = Math.max(-1.6, Math.min(1.6, p.x * multX));
+      if (!isOpp) offY = Math.max(-0.42, Math.min(0.56, p.y * 0.85 + 0.12));
     }
 
-    const center = cam.position.clone().addScaledVector(fwd, 5.25).addScaledVector(right, offX).addScaledVector(up, offY);
-    const startP = center.clone().addScaledVector(up, side === 'a' ? 1.15 : -1.15);
+    const center = cam.position.clone().addScaledVector(fwd, dist).addScaledVector(right, offX).addScaledVector(up, offY);
+    const startP = isOpp
+      ? center.clone().addScaledVector(up, 1.05).addScaledVector(fwd, 0.75)
+      : center.clone().addScaledVector(up, -1.10);
     const endP = so && isTool
-      ? center.clone().addScaledVector(up, -0.26)
-      : center.clone().addScaledVector(up, 0.12);
+      ? center.clone().addScaledVector(up, -0.24)
+      : center.clone().addScaledVector(up, 0.10);
 
     const holder = new THREE.Group();
     holder.position.copy(startP);
     holder.quaternion.copy(cam.quaternion);
 
-    const cw = 1.24, ch = 1.73;
+    const cw = 1.18, ch = 1.65;
 
-    // 1. Soft diffused outer aura behind card (zero sharp edges)
-    const bloomGeo = new THREE.PlaneGeometry(cw * 1.72, ch * 1.62);
-    const bloomMat = new THREE.MeshBasicMaterial({
-      map: this._getSoftBloomTex(), color: accent, transparent: true, opacity: 0,
-      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false
+    // 1. Subtle dark grounding shadow (NormalBlending -> makes card crisp on bright pink/blue mats without whiteout)
+    const shGeo = new THREE.PlaneGeometry(cw * 1.34, ch * 1.28);
+    const shMat = new THREE.MeshBasicMaterial({
+      map: this._getCardShadowTex(), transparent: true, opacity: 0,
+      depthWrite: false, depthTest: false
     });
-    const bloom = new THREE.Mesh(bloomGeo, bloomMat);
-    bloom.position.z = -0.04;
-    holder.add(bloom);
+    const sh = new THREE.Mesh(shGeo, shMat);
+    sh.position.set(0.03, -0.05, -0.04);
+    holder.add(sh);
 
-    // 2. Crisp 3D card slab
+    // 2. Crisp 3D card slab (100% readable artwork & text)
     const slab = this._makeCardSlab(c, cw, ch);
-    slab.rotation.x = Math.PI / 2;
+    slab.rotation.x = Math.PI / 2 - (isOpp ? 0.14 : 0);
     const slabMats = [];
     slab.traverse(o => {
       if (o.material) {
@@ -2263,7 +2385,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     });
     holder.add(slab);
 
-    // 3. PTCG Pocket signature HOLLOW glowing rounded-rect frame (00:07.500 style)
+    // 3. Sleek hollow glowing rounded-rect frame (controlled opacity — ZERO blinding white box)
     const frameTex = this._getHollowFrameTex(accent);
     const frameGeo = new THREE.PlaneGeometry(cw * 1.44, ch * 1.38);
     const frameMat = new THREE.MeshBasicMaterial({
@@ -2272,9 +2394,10 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     });
     const frame = new THREE.Mesh(frameGeo, frameMat);
     frame.position.z = 0.026;
+    if (isOpp) frame.rotation.x = -0.14;
     holder.add(frame);
 
-    // 4. Secondary expanding echo frame for luminous dissolve
+    // 4. Delicate outer echo frame on dissolve only
     const frame2Geo = new THREE.PlaneGeometry(cw * 1.44, ch * 1.38);
     const frame2Mat = new THREE.MeshBasicMaterial({
       map: frameTex, color: altCol, transparent: true, opacity: 0,
@@ -2282,71 +2405,64 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     });
     const frame2 = new THREE.Mesh(frame2Geo, frame2Mat);
     frame2.position.z = 0.030;
+    if (isOpp) frame2.rotation.x = -0.14;
     holder.add(frame2);
-
-    // 5. Soft radial peak bloom sprite (no hard white rectangle)
-    const coreMat = new THREE.SpriteMaterial({
-      map: this._getGlowSpriteTex(), color: '#ffffff', transparent: true, opacity: 0,
-      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false
-    });
-    const coreGlow = new THREE.Sprite(coreMat);
-    coreGlow.position.z = 0.036;
-    coreGlow.scale.set(cw * 1.65, ch * 1.35, 1);
-    holder.add(coreGlow);
 
     this.overlayScene.add(holder);
     let pulsedTarget = false, burstDone = false;
+    const dur = isOpp ? 0.80 : 0.68;
+    const maxFrameOp = isOpp ? 0.64 : 0.78;
 
     return new Promise(res => {
       this._anims.push({
-        t: 0, dur: 0.72,
+        t: 0, dur,
         update: u => {
-          if (u < 0.22) {
-            const p = u / 0.22, ep = 1 - Math.pow(1 - p, 3);
+          if (u < 0.20) {
+            const p = u / 0.20, ep = 1 - Math.pow(1 - p, 3);
             holder.position.lerpVectors(startP, center, ep);
-            holder.scale.setScalar(0.76 + 0.28 * ep);
-            slab.rotation.y = (1 - ep) * (side === 'a' ? -0.18 : 0.18);
-            bloomMat.opacity = ep * 0.48;
-            frameMat.opacity = ep * 0.32;
-            frame.scale.setScalar(0.96 + 0.04 * ep);
-          } else if (u < 0.56) {
-            const p = (u - 0.22) / 0.34;
+            holder.scale.setScalar(0.80 + 0.22 * ep);
+            slab.rotation.y = (1 - ep) * (isOpp ? -0.14 : 0.14);
+            shMat.opacity = ep * 0.42;
+            frameMat.opacity = ep * 0.28;
+            frame.scale.setScalar(0.98 + 0.02 * ep);
+          } else if (u < 0.62) {
+            const p = (u - 0.20) / 0.42;
             holder.position.copy(center);
-            holder.scale.setScalar(1.04 - p * 0.03);
+            holder.scale.setScalar(1.02 - p * 0.02);
             slab.rotation.y = 0;
-            bloomMat.opacity = 0.48 + p * 0.34;
-            frameMat.opacity = 0.32 + Math.pow(p, 1.3) * 0.68;
-            frame.scale.setScalar(1.0 + p * 0.03);
-            coreMat.opacity = Math.max(0, (p - 0.55) / 0.45) * 0.52;
-            if (!pulsedTarget && p >= 0.48 && so) {
+            shMat.opacity = 0.42;
+            // Gentle luminous rim while card stays 100% sharp & readable
+            frameMat.opacity = 0.28 + p * 0.30;
+            frame.scale.setScalar(1.0 + p * 0.02);
+            if (!pulsedTarget && p >= 0.45 && so) {
               pulsedTarget = true;
-              this._spawnRing(so.pos.x, MAT_Y + 0.09, so.pos.z, accent, 2.5, 0.52);
-              this._spawnParticles(so.pos.x, MAT_Y + 0.24, so.pos.z, accent, 14, 2.4, null, { altCol, gravity: -1.4, size: 0.26, life: 0.55, spreadR: 0.45 });
+              this._spawnRing(so.pos.x, MAT_Y + 0.09, so.pos.z, accent, 2.3, 0.46);
+              this._spawnParticles(so.pos.x, MAT_Y + 0.24, so.pos.z, accent, 12, 2.2, null, { altCol, gravity: -1.2, size: 0.24, life: 0.48, spreadR: 0.42 });
             }
           } else {
-            const p = (u - 0.56) / 0.44, ep = 1 - Math.pow(1 - p, 2.2);
+            const p = (u - 0.62) / 0.38, ep = 1 - Math.pow(1 - p, 2.2);
             if (!burstDone) {
               burstDone = true;
-              this._spawnParticles(center.x, center.y, center.z, accent, 18, 2.1, null, { overlay: true, altCol, gravity: -0.6, upBias: 0.35, size: 0.24, life: 0.46, spreadR: 0.58, spreadY: 0.72 });
+              this._spawnParticles(center.x, center.y, center.z, accent, isOpp ? 10 : 14, isOpp ? 1.5 : 1.9, null, {
+                overlay: true, altCol, gravity: -0.5, upBias: 0.3, size: isOpp ? 0.18 : 0.22, life: 0.40, spreadR: 0.48, spreadY: 0.62
+              });
             }
             holder.position.lerpVectors(center, endP, ep);
-            holder.scale.setScalar(isTool && so ? (1.01 - ep * 0.26) : (1.01 + ep * 0.05));
-            const cardAlpha = Math.max(0, 1 - p * 2.35);
+            holder.scale.setScalar(isTool && so ? (1.0 - ep * 0.24) : (1.0 + ep * 0.04));
+            const cardAlpha = Math.max(0, 1 - p * 2.2);
             slabMats.forEach(m => { m.opacity = cardAlpha; });
-            frame.scale.setScalar(1.03 + ep * 0.22);
-            frameMat.opacity = p < 0.22 ? 1.0 : Math.max(0, (1 - (p - 0.22) / 0.78) * 1.0);
-            frame2.scale.setScalar(1.02 + ep * 0.38);
-            frame2Mat.opacity = Math.sin(Math.min(1, p * 1.15) * Math.PI) * 0.68;
-            bloomMat.opacity = Math.max(0, (1 - ep) * 0.72);
-            coreMat.opacity = Math.max(0, (1 - p * 1.9) * 0.64);
+            shMat.opacity = cardAlpha * 0.42;
+            frame.scale.setScalar(1.02 + ep * 0.18);
+            frameMat.opacity = p < 0.20 ? maxFrameOp : Math.max(0, (1 - (p - 0.20) / 0.80) * maxFrameOp);
+            frame2.scale.setScalar(1.02 + ep * 0.30);
+            frame2Mat.opacity = Math.sin(Math.min(1, p * 1.15) * Math.PI) * (isOpp ? 0.32 : 0.42);
           }
         },
         done: () => {
           this.overlayScene.remove(holder);
-          bloomGeo.dispose(); bloomMat.dispose();
+          shGeo.dispose(); shMat.dispose();
           frameGeo.dispose(); frameMat.dispose();
           frame2Geo.dispose(); frame2Mat.dispose();
-          coreMat.dispose();
           if (typeof this._clearGrp === 'function') this._clearGrp(slab);
           res();
         }
