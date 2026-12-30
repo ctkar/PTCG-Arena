@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=117';
-import { isOppPhase } from './fsm.js?v=117';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=117';
+import { Bus } from './bus.js?v=118';
+import { isOppPhase } from './fsm.js?v=118';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=118';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -8,16 +8,18 @@ const TYPE_DEEP = { fire:'#7f1d1d', psychic:'#4c1d95', lightning:'#713f12', gras
 const CW = 1.14, CH = 1.60, CT = 0.026, LAYER_STEP = 0.028, MAT_W = 13.8, MAT_D = 9.4, MAT_Y = 0.06;
 
 const SLOT_POS = {
-  'a-act':{x:0,z:-1.38,s:1.06}, 'a-ben-0':{x:-2.98,z:-3.48,s:.94}, 'a-ben-1':{x:-1.49,z:-3.48,s:.94}, 'a-ben-2':{x:0,z:-3.48,s:.94}, 'a-ben-3':{x:1.49,z:-3.48,s:.94}, 'a-ben-4':{x:2.98,z:-3.48,s:.94},
-  'a-ben-5':{x:-1.42,z:-3.82,s:.70}, 'a-ben-6':{x:0,z:-3.82,s:.70}, 'a-ben-7':{x:1.42,z:-3.82,s:.70},
-  'p-act':{x:0,z:1.38,s:1.06},  'p-ben-0':{x:-2.98,z:3.48,s:.94},  'p-ben-1':{x:-1.49,z:3.48,s:.94},  'p-ben-2':{x:0,z:3.48,s:.94},  'p-ben-3':{x:1.49,z:3.48,s:.94},  'p-ben-4':{x:2.98,z:3.48,s:.94},
-  'p-ben-5':{x:-1.42,z:3.82,s:.70},  'p-ben-6':{x:0,z:3.82,s:.70},  'p-ben-7':{x:1.42,z:3.82,s:.70}
+  'a-act':{x:0,z:-1.26,s:1.04}, 'a-ben-0':{x:-2.88,z:-3.44,s:1.04}, 'a-ben-1':{x:-1.44,z:-3.44,s:1.04}, 'a-ben-2':{x:0,z:-3.44,s:1.04}, 'a-ben-3':{x:1.44,z:-3.44,s:1.04}, 'a-ben-4':{x:2.88,z:-3.44,s:1.04},
+  'a-ben-5':{x:-3.04,z:-3.66,s:.84}, 'a-ben-6':{x:1.82,z:-3.66,s:.84}, 'a-ben-7':{x:3.04,z:-3.66,s:.84},
+  'p-act':{x:0,z:1.26,s:1.04},  'p-ben-0':{x:-2.88,z:3.44,s:1.04},  'p-ben-1':{x:-1.44,z:3.44,s:1.04},  'p-ben-2':{x:0,z:3.44,s:1.04},  'p-ben-3':{x:1.44,z:3.44,s:1.04},  'p-ben-4':{x:2.88,z:3.44,s:1.04},
+  'p-ben-5':{x:-3.04,z:3.66,s:.84},  'p-ben-6':{x:1.82,z:3.66,s:.84},  'p-ben-7':{x:3.04,z:3.66,s:.84}
 };
 const SLOT_POS_8 = {
-  'a-act':{x:0,z:-0.90,s:0.90}, 'a-ben-0':{x:-2.84,z:-2.44,s:.74}, 'a-ben-1':{x:-1.42,z:-2.44,s:.74}, 'a-ben-2':{x:0,z:-2.44,s:.74}, 'a-ben-3':{x:1.42,z:-2.44,s:.74}, 'a-ben-4':{x:2.84,z:-2.44,s:.74},
-  'a-ben-5':{x:-1.42,z:-3.82,s:.70}, 'a-ben-6':{x:0,z:-3.82,s:.70}, 'a-ben-7':{x:1.42,z:-3.82,s:.70},
-  'p-act':{x:0,z:0.90,s:0.90},  'p-ben-0':{x:-2.84,z:2.44,s:.74},  'p-ben-1':{x:-1.42,z:2.44,s:.74},  'p-ben-2':{x:0,z:2.44,s:.74},  'p-ben-3':{x:1.42,z:2.44,s:.74},  'p-ben-4':{x:2.84,z:2.44,s:.74},
-  'p-ben-5':{x:-1.42,z:3.82,s:.70},  'p-ben-6':{x:0,z:3.82,s:.70},  'p-ben-7':{x:1.42,z:3.82,s:.70}
+  'a-act':{x:0,z:-1.26,s:1.04},
+  'a-ben-0':{x:-3.04,z:-2.06,s:.84}, 'a-ben-1':{x:-1.82,z:-2.06,s:.84}, 'a-ben-2':{x:-1.82,z:-3.66,s:.84}, 'a-ben-5':{x:-3.04,z:-3.66,s:.84},
+  'a-ben-3':{x:1.82,z:-2.06,s:.84},  'a-ben-4':{x:3.04,z:-2.06,s:.84},  'a-ben-6':{x:1.82,z:-3.66,s:.84},  'a-ben-7':{x:3.04,z:-3.66,s:.84},
+  'p-act':{x:0,z:1.26,s:1.04},
+  'p-ben-0':{x:-3.04,z:2.06,s:.84},  'p-ben-1':{x:-1.82,z:2.06,s:.84},  'p-ben-2':{x:-1.82,z:3.66,s:.84},  'p-ben-5':{x:-3.04,z:3.66,s:.84},
+  'p-ben-3':{x:1.82,z:2.06,s:.84},   'p-ben-4':{x:3.04,z:2.06,s:.84},   'p-ben-6':{x:1.82,z:3.66,s:.84},   'p-ben-7':{x:3.04,z:3.66,s:.84}
 };
 const DECK_POS = { a:{x:-4.65,z:-2.45}, p:{x:4.65,z:2.45} };
 const DIS_POS  = { a:{x:-5.78,z:-2.45}, p:{x:5.78,z:2.45} };
@@ -29,8 +31,8 @@ const CAMS = {
   battle:   { pos:[0, 11.15, 11.85], tgt:[0, -0.04, 0.92], fov:43.5 },
   overview: { pos:[0, 15.6, 3.5],  tgt:[0,  0.00, 0.40], fov:43 },
   closeup:  { pos:[3.5, 4.3, 5.5], tgt:[-0.15, 0.25, 0.15], fov:38 },
-  pFocus:   { pos:[0, 8.25, 9.65], tgt:[0, -0.06, 2.38], fov:42 },
-  aFocus:   { pos:[0, 9.75, 5.85], tgt:[0, -0.04, -1.95], fov:43 }
+  pFocus:   { pos:[0, 5.65, 9.10], tgt:[0, -0.04, 2.45], fov:40 },
+  aFocus:   { pos:[0, 6.40, 4.30], tgt:[0, -0.04, -2.35], fov:41 }
 };
 
 const isPortRot = () => innerWidth < innerHeight && innerWidth <= 950;
@@ -1885,10 +1887,16 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       const baseDef = (sl.expanded ? SLOT_POS_8[k] : SLOT_POS[k]) || SLOT_POS[k];
       let tx = baseDef.x, tz = baseDef.z, ts = baseDef.s;
       if (_isBench && !sl.expanded && sl.bMax < 5 && !E.byKey(`${sd}-ben-4`)) {
-        tx = (bi - (sl.bMax - 1) / 2) * 1.49;
+        tx = (bi - (sl.bMax - 1) / 2) * 1.44;
       }
       if (so) {
         const tgtRel = ts / (so.baseS || 1);
+        const wasVis = so.basePad ? so.basePad.visible : true;
+        if (_visibleSlot && !wasVis && bi >= 5) {
+          so.curX = tx; so.curZ = tz; so.curScale = 0.04;
+          this._spawnRing?.(tx, MAT_Y + 0.14, tz, '#38bdf8', 1.25, 0.44);
+          _layoutMoving = true;
+        }
         if (Math.abs((so.tgtX ?? so.curX) - tx) > 0.002 || Math.abs((so.tgtZ ?? so.curZ) - tz) > 0.002 || Math.abs((so.tgtScale ?? so.curScale) - tgtRel) > 0.002) {
           _layoutMoving = true;
         }
@@ -1902,10 +1910,20 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       }
       this._syncSlot(so, mon, g, V, E, DB);
     });
-    if (_layoutMoving) this.wake?.(700);
+    if (_layoutMoving) {
+      this.wake?.(1100);
+      if (this.active && this.ready && !this._raf) { this._lastFrame = 0; this._loop(); }
+    }
     this._syncFocusVisuals(g, V, E);
   },
 
+  highlightSlot(k) {
+    this._hlSlotKey = k || null;
+    if (k) {
+      this.wake?.(700);
+      if (this.active && this.ready && !this._raf) { this._lastFrame = 0; this._loop(); }
+    }
+  },
   _syncFocusVisuals(g = this.E?.G, V = this.V, E = this.E) {
     if (!this.ready || !this.active) return;
     const isMyPromo = Boolean(g && ((g.mode === 'pvp' && g.pendingPromote === E?._pvpRole) || (g.mode !== 'pvp' && g.pendingPromote === 'p')));
@@ -1917,13 +1935,14 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     const bsSelf = Boolean(bs && !bsOpp && bsKeys.some(k => k.startsWith('p-')));
     const selfTask = Boolean((inSetupEdit && !preCoin) || isMyPromo || V?.swapMode || bsSelf || g?.candy);
 
-    // 1. Smart Auto-Camera (never shift camera mid-pointer-drag to protect raycast accuracy)
+    // 1. Smart Half-Field Auto-Camera (never shift mid-drag; clear stale _camTimer during active selection)
     if (!this._dropTgs.size) {
       const wantCam = bsOpp ? 'aFocus' : selfTask ? 'pFocus' : null;
       if (wantCam) {
+        if (bs && this._camTimer) { clearTimeout(this._camTimer); this._camTimer = null; }
         if (!this._autoCamActive) this._autoCamSaved = (this.camKey === 'pFocus' || this.camKey === 'aFocus') ? 'battle' : this.camKey;
         this._autoCamActive = wantCam;
-        if (!this._camTimer && this.camKey !== wantCam) this.setCamera(wantCam, 1, true);
+        if (!this._camTimer && this.camKey !== wantCam) this.setCamera(wantCam, 2, true);
       } else if (this._autoCamActive) {
         const prev = this._autoCamSaved || 'battle';
         this._autoCamActive = null;
@@ -1932,20 +1951,20 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       }
     }
 
-    // 2. Focus Dimming (darkens irrelevant half + floor so legal targets pop clearly)
+    // 2. Crisp Spotlight Dimming (post-sRGB darkens irrelevant half + floor clearly)
     let dim = 0.0, fSide = 0.0;
     if (this._dropTgs.size) {
-      if (this._dropTgs.has('CAST')) { dim = 0.58; fSide = 0.0; }
-      else if ([...this._dropTgs].some(k => k.startsWith('a-'))) { dim = 0.72; fSide = -1.0; }
-      else { dim = 0.72; fSide = 1.0; }
+      if (this._dropTgs.has('CAST')) { dim = 0.72; fSide = 0.0; }
+      else if ([...this._dropTgs].some(k => k.startsWith('a-'))) { dim = 0.84; fSide = -1.0; }
+      else { dim = 0.84; fSide = 1.0; }
     } else if (bsOpp) {
-      dim = 0.74; fSide = -1.0;
+      dim = 0.86; fSide = -1.0;
     } else if (selfTask) {
-      dim = 0.68; fSide = 1.0;
+      dim = 0.84; fSide = 1.0;
     }
     if (this._boardTheme?.setFocusDim) {
       this._boardTheme.setFocusDim(dim, fSide);
-      if (this._boardTheme.isAnimating?.()) this.wake?.(450);
+      if (this._boardTheme.isAnimating?.()) this.wake?.(600);
     }
     if (g) this._syncGuide(g);
   },
@@ -3439,7 +3458,8 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     const _inSetupL = Boolean(_gL && _gL.ph === 'setup' && !(_gL.mode === 'pvp' && _gL.p?.prz?.length > 0) && !(_gL.mode === 'pvp' && !_gL.firstChosen));
     const _hasBasicHandL = Boolean(_inSetupL && _gL.p?.hand?.some(h => this.DB?.[h.id]?.cat === 'pokemon' && this.DB?.[h.id]?.st === 0));
     if (_inSetupL || _isMyPromoL || this.V?.swapMode) _needAmb = true;
-    const _lrSlot = Math.min(1, dt * 10);
+    if (this._hlSlotKey) _needAmb = true;
+    const _lrSlot = Math.min(1, dt * 6.2);
     Object.values(this._slotObjs).forEach(so => {
       if (so.tgtX !== undefined) {
         const dxS = so.tgtX - so.curX, dzS = so.tgtZ - so.curZ, dsS = so.tgtScale - so.curScale;
@@ -3458,7 +3478,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       const _setupActHint = _inSetupL && !this._dropTgs.size && so.key === 'p-act' && !so.uid;
       const _setupBenHint = _inSetupL && !this._dropTgs.size && _hasBasicHandL && Boolean(_gL?.p?.act) && so.key.startsWith('p-ben-') && !so.uid && so.basePad?.visible;
       const _promoSwapHint = !this._dropTgs.size && !bs && (_isMyPromoL || Boolean(this.V?.swapMode)) && so.key.startsWith('p-ben-') && Boolean(so.uid);
-      if (this._hoverDropKey === so.key) { so.glowMat.color.set('#ffffff'); so.glowMat.opacity = 0.98; so.fillMat.opacity = 0.24; }
+      if (this._hoverDropKey === so.key || this._hlSlotKey === so.key) { so.glowMat.color.set('#ffffff'); so.glowMat.opacity = 0.98; so.fillMat.opacity = 0.26; }
       else if (this._dropTgs.has(so.key)) { so.glowMat.color.set('#facc15'); so.glowMat.opacity = Math.max(0.55, pulse); so.fillMat.opacity = 0.14; }
       else if ((bs?.kind === 'pick' && bs.keys?.has?.(so.key)) || (bs?.kind === 'spread' && so.key.startsWith('a-ben-') && this.E?.byKey(so.key))) { so.glowMat.color.set('#38bdf8'); so.glowMat.opacity = Math.max(0.55, pulse); so.fillMat.opacity = 0.15; }
       else if (_setupActHint) { so.glowMat.color.set('#facc15'); so.glowMat.opacity = Math.max(0.5, pulse); so.fillMat.opacity = 0.14; }

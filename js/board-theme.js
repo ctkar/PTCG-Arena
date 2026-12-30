@@ -102,9 +102,9 @@ void main() {
 
   // Soft daylight overhead sheen for bright Pokemon stadium feel
   float sheen = 1.04 - 0.10 * length(vUv - vec2(0.5, 0.46));
-  float sideMask = uFocusSide > 0.5 ? smoothstep(-0.25, -1.65, vWorldPos.z) * 0.44 + 0.24 : (uFocusSide < -0.5 ? smoothstep(0.25, 1.65, vWorldPos.z) * 0.44 + 0.24 : 0.36);
+  float sideMask = uFocusSide > 0.5 ? (smoothstep(0.15, -1.05, vWorldPos.z) * 0.62 + 0.14) : (uFocusSide < -0.5 ? (smoothstep(-0.15, 1.05, vWorldPos.z) * 0.62 + 0.14) : 0.48);
   float dimMul = 1.0 - clamp(uDim, 0.0, 1.0) * sideMask;
-  gl_FragColor = vec4(toSrgb(col * sheen * dimMul), 1.0);
+  gl_FragColor = vec4(toSrgb(col * sheen) * dimMul, 1.0);
 }
 `;
 
@@ -155,8 +155,8 @@ void main() {
     float crispCore = exp(-pow(band / max(0.16, uRingW * 0.30), 2.0));
     /* v81-ring-clipped-to-table: keep floor color transition only, hide ring outside playmat */
   }
-  col *= (1.0 - clamp(uDim, 0.0, 1.0) * 0.44);
-  gl_FragColor = vec4(toSrgb(col), 1.0);
+  float floorDim = 1.0 - clamp(uDim, 0.0, 1.0) * 0.66;
+  gl_FragColor = vec4(toSrgb(col) * floorDim, 1.0);
 }
 `;
 

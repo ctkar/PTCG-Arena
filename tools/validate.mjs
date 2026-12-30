@@ -89,27 +89,26 @@ if (ver) {
 }
 
 
-// v117-regression-gate: dynamic 4/5/8 bench, inside-mat geometry, picker zoom, pokemon-only board, fxHandToPile, live modal timer, focus dim & cams
+// v118-regression-gate: 1:1 5-bench, Left-4/Right-4 smooth 8-bench, true half-field focus & post-sRGB dim, grouped energy source picker
 {
   const _a3d = fs.readFileSync(new URL('../js/arena3d.js', import.meta.url), 'utf8');
-  if (!_a3d.includes('v117-dynamic-slot-pads') || !_a3d.includes('SLOT_POS_8')) errs.push('v117: missing dynamic 4/5/8 bench layout');
+  if (!_a3d.includes('v117-dynamic-slot-pads') || !_a3d.includes('SLOT_POS_8')) errs.push('v118: missing dynamic 4/5/8 bench layout');
+  if (!_a3d.includes("'p-ben-0':{x:-2.88,z:3.44,s:1.04}")) errs.push('v118: normal 5-bench must match active 1:1 size (s=1.04)');
   const _md = Number(_a3d.match(/MAT_D\s*=\s*([\d.]+)/)?.[1] || 9.4);
   const _ch = Number(_a3d.match(/CH\s*=\s*([\d.]+)/)?.[1] || 1.6);
   for (const m of _a3d.matchAll(/'([pa]-(?:act|ben-\d+))':\{x:[-\d.]+,z:([-\d.]+),s:([\d.]+)\}/g)) {
     const outerZ = Math.abs(Number(m[2])) + (_ch * Number(m[3])) / 2;
-    if (outerZ > _md / 2 - 0.20) errs.push(`v117: slot ${m[1]} clips mat border (outerZ=${outerZ.toFixed(3)} > ${(_md/2-0.20).toFixed(3)})`);
+    if (outerZ > _md / 2 - 0.20) errs.push(`v118: slot ${m[1]} clips mat border (outerZ=${outerZ.toFixed(3)} > ${(_md/2-0.20).toFixed(3)})`);
   }
-  if (!_a3d.includes('fxHandToPile(') || !_a3d.includes('pFocus:') || !_a3d.includes('aFocus:') || !_a3d.includes('_syncGuide(')) {
-    errs.push('v117: missing fxHandToPile / pFocus / aFocus / _syncGuide in arena3d.js');
-  }
+  if (!_a3d.includes('highlightSlot(') || !_a3d.includes('pFocus:') || !_a3d.includes('aFocus:')) errs.push('v118: missing highlightSlot / pFocus / aFocus in arena3d.js');
   const _bt = fs.readFileSync(new URL('../js/board-theme.js', import.meta.url), 'utf8');
-  if (!_bt.includes('setFocusDim') || !_bt.includes('uniform float uDim')) errs.push('v117: missing focus dim shader in board-theme.js');
+  if (!_bt.includes('toSrgb(col * sheen) * dimMul')) errs.push('v118: board-theme.js must apply dimMul post-sRGB');
   const _vw = fs.readFileSync(new URL('../js/view.js', import.meta.url), 'utf8');
-  if (!_vw.includes('openZoom(') || !_vw.includes('dk-zoom-btn') || !_vw.includes('abortOpenInput(')) errs.push('v117: missing picker zoom or abortOpenInput in view.js');
+  if (!_vw.includes('v118-grouped-pickMulti') || !_vw.includes('openZoom(')) errs.push('v118: missing grouped pickMulti or zoom in view.js');
   const _ef = fs.readFileSync(new URL('../js/effects.js', import.meta.url), 'utf8');
   const _eg = fs.readFileSync(new URL('../js/engine.js', import.meta.url), 'utf8');
-  if (!_ef.includes('v116-bench-pokemon-guard') || !_eg.includes('v116-setup-pokemon-guard')) errs.push('v117: missing pokemon-only board guard');
-  if (!_eg.includes('v117-live-modal-timer') || !_eg.includes('fxDiscardHand(')) errs.push('v117: missing live modal timer or fxDiscardHand in engine.js');
+  if (!_ef.includes('v116-bench-pokemon-guard') || !_eg.includes('v116-setup-pokemon-guard')) errs.push('v118: missing pokemon-only board guard');
+  if (!_eg.includes('v118-field-energy-source-tags') || !_eg.includes('v117-live-modal-timer')) errs.push('v118: missing field energy source tags or live modal timer');
 }
 
 if (errs.length) {

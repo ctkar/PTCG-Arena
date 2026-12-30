@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=117';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=117';
-import { Arena3D } from './arena3d.js?v=117';
-import { FX } from './fx.js?v=117';
-import { Net } from './net.js?v=117';
-import { Bus } from './bus.js?v=117';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=117';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=117';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=118';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=118';
+import { Arena3D } from './arena3d.js?v=118';
+import { FX } from './fx.js?v=118';
+import { Net } from './net.js?v=118';
+import { Bus } from './bus.js?v=118';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=118';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=118';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -1236,13 +1236,17 @@ export const E = {
       }
       let disFieldSel = [];
       if (atk.disFieldBasicE) {
+        /* v118-field-energy-source-tags */
         const pool = [];
         this.mons(s).forEach(x => {
           const mn = DB[x.m.id]?.n || x.m.id;
+          const slotLabel = x.k.endsWith('-act') ? '出戰' : `備戰 #${Number(x.k.split('-')[2]) + 1}`;
+          const maxHp = Math.max(10, this.mHp(x.m));
+          const remHp = Math.max(0, maxHp - (x.m.dmg || 0));
           (x.m.en || []).forEach((eo, ei) => {
             const ec = DB[eo.id];
             if (ec?.cat === 'energy' && (ec.sub === 'basicE' || eo.id.startsWith('e_'))) {
-              pool.push({ o: eo, val: { k: x.k, ei }, sub: mn });
+              pool.push({ o: eo, val: { k: x.k, ei }, sub: `${slotLabel}・${mn}`, slotKey: x.k, slotLabel, monName: mn, hpTxt: `${remHp}/${maxHp} HP` });
             }
           });
         });

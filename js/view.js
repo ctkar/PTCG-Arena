@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=117';
-import { Arena3D } from './arena3d.js?v=117';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=117';
-import { Clock, E, bindView } from './engine.js?v=117';
-import { Net } from './net.js?v=117';
-import { Bus } from './bus.js?v=117';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=117';
-import { initMobileShell } from './mobile-shell.js?v=117';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=118';
+import { Arena3D } from './arena3d.js?v=118';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=118';
+import { Clock, E, bindView } from './engine.js?v=118';
+import { Net } from './net.js?v=118';
+import { Bus } from './bus.js?v=118';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=118';
+import { initMobileShell } from './mobile-shell.js?v=118';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -519,41 +519,82 @@ export const V = {
   },
   pickMulti({ title = '請選擇卡牌', items = [], min = 0, max = items.length, cancel = 1, perDmg = 0 } = {}) {
     return new Promise(_resolve => {
-      const resolve = out => { this._abortModal = null; _resolve(out); };
+      const resolve = out => { this._abortModal = null; Arena3D.highlightSlot?.(null); _resolve(out); };
       this._abortModal = () => { this.closeM(); resolve(null); };
       const sel = new Set();
-      const cardsHtml = items.map((it, idx) => {
+      const hasSlots = items.some(it => it.slotKey);
+      const renderItem = (it, idx) => {
         const c = DB[it.o?.id];
-        return `<div class="pm-item" data-pm="${idx}" style="border:2px solid rgba(148,163,184,.28);border-radius:8px;padding:4px;cursor:pointer;background:rgba(15,23,42,.85);transition:border-color .12s,transform .12s">
+        return `<div class="pm-item" data-pm="${idx}" ${it.slotKey ? `data-pmslot="${esc(it.slotKey)}"` : ''} data-zcard="${esc(it.o?.id || '')}" style="position:relative;border:2px solid rgba(148,163,184,.32);border-radius:8px;padding:4px;cursor:pointer;background:rgba(15,23,42,.88);transition:border-color .12s,transform .12s">
           ${c ? this.art(c, 0, 'pick') : ''}
           <div style="font-size:10px;font-weight:800;text-align:center;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c?.n || it.o?.id || '')}</div>
-          ${it.sub ? `<div style="font-size:9px;color:var(--gold);text-align:center">${esc(it.sub)}</div>` : ''}
+          ${!hasSlots && it.sub ? `<div style="font-size:9px;color:var(--gold);text-align:center">${esc(it.sub)}</div>` : ''}
         </div>`;
-      }).join('');
-      this.modal(`
-        <div class="btw m-drag"><strong style="font-size:12px">${esc(title)}</strong><span id="pm-cnt" class="badge mono">已選 0 / ${max}</span></div>
-        ${perDmg ? '<div id="pm-dmg" style="font-size:11px;color:var(--gold);font-weight:800">預計追加傷害：0</div>' : ''}
-        <div id="pm-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;max-height:52vh;overflow-y:auto;padding:2px">${cardsHtml}</div>
-        <div class="row" style="gap:6px;justify-content:flex-end;margin-top:6px">
-          ${cancel ? '<button type="button" class="btn" id="pm-cancel">取消</button>' : ''}
-          <button type="button" class="btn btn-p" id="pm-ok"${min > 0 ? ' disabled' : ''}>確認</button>
-        </div>
-      `, 1);
+      };
+      let bodyHtml = '';
+      if (hasSlots) {
+        /* v118-grouped-pickMulti */
+        const grpMap = new Map();
+        items.forEach((it, idx) => {
+          const sk = it.slotKey || 'other';
+          if (!grpMap.has(sk)) grpMap.set(sk, { sk, lbl: it.slotLabel || '', mn: it.monName || it.sub || '', hp: it.hpTxt || '', list: [] });
+          grpMap.get(sk).list.push({ it, idx });
+        });
+        const sections = [...grpMap.values()].map(g => {
+          const isAct = g.sk.endsWith('-act');
+          const badgeStyle = isAct
+            ? 'background:rgba(250,204,21,.22);border:1px solid #facc15;color:#fef08a'
+            : 'background:rgba(56,189,248,.20);border:1px solid #38bdf8;color:#bae6fd';
+          return `<div class="pm-grp" data-pmslot="${esc(g.sk)}" style="border:1.5px solid rgba(148,163,184,.34);border-radius:10px;padding:7px;background:rgba(15,23,42,.72)">
+            <div class="btw" style="gap:6px;margin-bottom:6px;align-items:center">
+              <div class="row" style="gap:6px;align-items:center;min-width:0">
+                <span style="${badgeStyle};border-radius:99px;padding:1px 8px;font-size:10.5px;font-weight:900;flex-shrink:0">${esc(g.lbl)}</span>
+                <strong style="font-size:12px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.mn)}</strong>
+                ${g.hp ? `<span class="mono" style="font-size:10px;color:#94a3b8;flex-shrink:0">${esc(g.hp)}</span>` : ''}
+              </div>
+              <span class="mono pm-gcnt" data-gcnt="${esc(g.sk)}" style="font-size:10px;color:#86efac;flex-shrink:0">0/${g.list.length}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px">${g.list.map(x => renderItem(x.it, x.idx)).join('')}</div>
+          </div>`;
+        }).join('');
+        bodyHtml = `<div id="pm-grid" style="display:flex;flex-direction:column;gap:8px;max-height:54vh;overflow-y:auto;padding:2px">${sections}</div>`;
+      } else {
+        bodyHtml = `<div id="pm-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;max-height:52vh;overflow-y:auto;padding:2px">${items.map(renderItem).join('')}</div>`;
+      }
+      const foot = `${hasSlots ? '<span class="dk-hint">移過或點擊會同步點亮場上該隻寶可夢</span>' : ''}${cancel ? '<button type="button" class="btn" id="pm-cancel">取消</button>' : ''}<button type="button" class="btn btn-p" id="pm-ok"${min > 0 ? ' disabled' : ''}>確認</button>`;
+      this.sheet(title, `已選 0 / ${max}`, `${perDmg ? '<div id="pm-dmg" style="font-size:12px;color:var(--gold);font-weight:900">預計追加傷害：0</div>' : ''}${bodyHtml}`, foot, 'pm');
       const syncUi = () => {
-        const cntEl = $('pm-cnt'), okBtn = $('pm-ok'), dmgEl = $('pm-dmg');
+        const cntEl = $('mbox')?.querySelector('.m-drag .badge'), okBtn = $('pm-ok'), dmgEl = $('pm-dmg');
         if (cntEl) cntEl.textContent = `已選 ${sel.size} / ${max}`;
         if (dmgEl) dmgEl.textContent = `預計追加傷害：${sel.size * perDmg}`;
         if (okBtn) okBtn.disabled = sel.size < min || sel.size > max;
         document.querySelectorAll('#pm-grid .pm-item').forEach(el => {
           const on = sel.has(+el.dataset.pm);
-          el.style.borderColor = on ? '#4ade80' : 'rgba(148,163,184,.28)';
-          el.style.background = on ? 'rgba(34,197,94,.22)' : 'rgba(15,23,42,.85)';
+          el.style.borderColor = on ? '#4ade80' : 'rgba(148,163,184,.32)';
+          el.style.background = on ? 'rgba(34,197,94,.24)' : 'rgba(15,23,42,.88)';
         });
+        if (hasSlots) {
+          document.querySelectorAll('#pm-grid [data-gcnt]').forEach(el => {
+            const sk = el.dataset.gcnt;
+            const totG = items.filter(x => x.slotKey === sk).length;
+            const pickG = [...sel].filter(i => items[i]?.slotKey === sk).length;
+            el.textContent = `${pickG}/${totG}`;
+          });
+        }
       };
-      $('pm-grid')?.addEventListener('click', e => {
+      const grid = $('pm-grid');
+      if (hasSlots && grid) {
+        grid.addEventListener('pointerover', e => {
+          const sk = e.target.closest('[data-pmslot]')?.dataset?.pmslot;
+          if (sk) Arena3D.highlightSlot?.(sk);
+        });
+        grid.addEventListener('pointerleave', () => Arena3D.highlightSlot?.(null));
+      }
+      grid?.addEventListener('click', e => {
         const el = e.target.closest('.pm-item');
         if (!el) return;
         const idx = +el.dataset.pm;
+        if (el.dataset.pmslot) Arena3D.highlightSlot?.(el.dataset.pmslot);
         if (sel.has(idx)) sel.delete(idx);
         else if (sel.size < max) sel.add(idx);
         syncUi();
