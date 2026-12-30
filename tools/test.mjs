@@ -153,3 +153,11 @@ test('v135 touch-track GPU scroll parity', async () => {
   assert.ok(!/\.dk-dis\s+\.dk-top\{[^}]*filter:\s*grayscale/.test(css), 'disabled card grayscale filter still active');
   assert.ok(sw.includes('touch-track.js'), 'sw.js CORE missing touch-track.js');
 });
+
+test('v137 PvP mulligan trace schema', async () => {
+  const fs = await import('node:fs');
+  const assert = (await import('node:assert/strict')).default;
+  const eg = fs.readFileSync('js/engine.js', 'utf8');
+  assert.ok(eg.includes('trace.push({ ids:'), 'mullTrace must wrap id arrays inside objects for Firestore');
+  assert.ok((eg.match(/this\.playPvpSetupDeal\(/g) || []).length >= 2, 'dual entry parity missing');
+});

@@ -1,12 +1,12 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=136';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=136';
-import { Arena3D } from './arena3d.js?v=136';
-import { FX } from './fx.js?v=136';
-import { Net } from './net.js?v=136';
-import { Bus } from './bus.js?v=136';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=136';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=136';
-import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=136';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=137';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=137';
+import { Arena3D } from './arena3d.js?v=137';
+import { FX } from './fx.js?v=137';
+import { Net } from './net.js?v=137';
+import { Bus } from './bus.js?v=137';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=137';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=137';
+import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=137';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -461,6 +461,149 @@ export const E = {
     if (pm > am) return (pm === 1 ? '你無基礎怪' : '你重抽×' + pm) + ' · 對面+' + (pm - am) + '張';
     return pm > 0 ? '雙方重抽×' + pm : '';
   },
+  /* v137-pvp-mull-trace */
+  _clearMullBar() {
+    if (this._mullBarTm) { clearTimeout(this._mullBarTm); this._mullBarTm = null; }
+    if (typeof document !== 'undefined') document.getElementById('pvp-mull-bar')?.remove();
+  },
+  _showMullBar(title, ids = [], maxMs = 2400) {
+    this._clearMullBar();
+    if (!Array.isArray(ids) || !ids.length || typeof document === 'undefined') return;
+    const bar = document.createElement('div');
+    bar.id = 'pvp-mull-bar';
+    bar.style.cssText = 'position:fixed;top:54px;left:50%;transform:translateX(-50%);z-index:88;display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 10px;border-radius:10px;background:rgba(15,23,42,.92);border:1.5px solid rgba(250,204,21,.72);box-shadow:0 12px 28px rgba(0,0,0,.68);pointer-events:none;max-width:92vw';
+    const hdr = document.createElement('div');
+    hdr.style.cssText = 'font-size:11px;font-weight:900;color:#facc15;letter-spacing:.3px;white-space:nowrap';
+    hdr.textContent = title;
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:5px;align-items:center;justify-content:center;flex-wrap:nowrap;overflow:hidden';
+    ids.slice(0, 7).forEach(id => {
+      const c = DB[id];
+      const cell = document.createElement('div');
+      cell.style.cssText = 'position:relative;width:48px;height:67px;border-radius:5px;overflow:hidden;border:1px solid rgba(148,163,184,.55);background:#1e293b;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#e2e8f0;font-size:8px;text-align:center;line-height:1.15';
+      if (V?.art && c) cell.innerHTML = V.art(c, 0, 'pick');
+      const cap = document.createElement('div');
+      cap.style.cssText = 'position:absolute;left:0;right:0;bottom:0;background:rgba(2,6,23,.8);color:#f8fafc;font-size:7px;font-weight:700;padding:1px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+      cap.textContent = c?.n || id;
+      cell.appendChild(cap);
+      row.appendChild(cell);
+    });
+    bar.appendChild(hdr);
+    bar.appendChild(row);
+    document.body.appendChild(bar);
+    this._mullBarTm = setTimeout(() => this._clearMullBar(), maxMs);
+  },
+  async playPvpSetupDeal(seed) {
+    const g = this.G;
+    if (!g || g.seed !== seed || g.ph !== 'setup' || !g.p.hand.length) return;
+    const has3d = () => Boolean(window.__A3D__?.active && window.__A3D__?.ready);
+    const alive = () => Boolean(this.G && this.G.seed === seed && this.G.ph === 'setup');
+    const pm = Number(g.mull?.p || 0), am = Number(g.mull?.a || 0);
+    const pBonus = Math.max(0, am - pm), aBonus = Math.max(0, pm - am);
+    const boardDirty = Boolean(g.p.act || (g.p.ben || []).some(Boolean));
+    const pAll = [...g.p.hand];
+    const pAllU = pAll.map(o => o.u);
+    const pBaseCount = Math.max(0, pAll.length - pBonus);
+    const pBase = pAll.slice(0, pBaseCount);
+    const pExtras = pAll.slice(pBaseCount);
+    const traceP = Array.isArray(g.mullTrace?.p) ? g.mullTrace.p : [];
+    const traceA = Array.isArray(g.mullTrace?.a) ? g.mullTrace.a : [];
+    const note = g.mullNote || this.mullNote(pm, am);
+    pAllU.forEach(u => V._flying.add(u));
+    window.__A3D__?.reserveOppFlight?.(g.a.hand.length);
+    V.render();
+    if ((pm === 0 && am === 0) || boardDirty) {
+      const go = () => { if (!alive()) return; V.flyNewHand(this.G.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(this.G.a.hand.length, 'a'); };
+      if (Arena3D._sched) Arena3D._sched(go, 180); else setTimeout(go, 180);
+      return;
+    }
+    this._mullPlayingSeed = seed;
+    this.setBusy(true);
+    const showMyFail = (idx, roundNum) => {
+      const ids = traceP[idx]?.ids;
+      if (Array.isArray(ids) && ids.length && has3d() && typeof window.__A3D__?.fxRevealToHand === 'function') {
+        const fObjs = ids.map((id, i) => ({ u: 'mp_' + roundNum + '_' + i, id }));
+        window.__A3D__.fxRevealToHand(fObjs, 'deck', [], () => {});
+      } else if (Array.isArray(ids) && ids.length) {
+        this._showMullBar('你無基礎怪 · 重抽×' + roundNum, ids);
+      } else {
+        window.__A3D__?.fxDraw?.(7, 'p');
+      }
+    };
+    const revealMine = objs => {
+      if (!objs.length) return;
+      if (typeof V._run3dReveal === 'function') V._run3dReveal(objs, 'deck');
+      else objs.forEach(o => V._flying.delete(o.u));
+    };
+    try {
+      await this.wait(180);
+      if (!alive()) return;
+      // 1) Opening 7 cards (valid side keeps its 7 cards untouched throughout opponent redraws)
+      if (pm === 0) revealMine(pBase);
+      else showMyFail(0, 1);
+      window.__A3D__?.fxDraw?.(7, 'a');
+      await this.wait(has3d() ? 1900 : 880);
+      if (!alive()) return;
+      // 2) Live round-by-round redraws
+      const maxR = Math.max(pm, am);
+      for (let r = 1; r <= maxR; r++) {
+        if (!alive()) return;
+        this.setBusy(true);
+        const pNeed = r <= pm, aNeed = r <= am;
+        if (pNeed && aNeed) V.toast?.('雙方無基礎怪 · 重抽');
+        else if (pNeed) V.toast?.('你無基礎怪 · 重抽×' + r);
+        else V.toast?.('對面無基礎怪 · 重抽×' + r);
+        if (aNeed) {
+          const aIds = traceA[r - 1]?.ids;
+          if (Array.isArray(aIds) && aIds.length) {
+            this._showMullBar('對面無基礎怪 · 重抽×' + r, aIds);
+            await this.wait(has3d() ? 1100 : 880);
+            if (!alive()) return;
+          }
+        }
+        let retWait = 0;
+        if (pNeed) retWait = Math.max(retWait, this.fxDiscardHand('p', 7, 'deck'));
+        if (aNeed) retWait = Math.max(retWait, this.fxDiscardHand('a', 7, 'deck'));
+        await this.wait(has3d() ? Math.max(680, retWait) : 260);
+        this._clearMullBar();
+        if (!alive()) return;
+        if (pNeed) {
+          if (r < pm) showMyFail(r, r + 1);
+          else revealMine(pBase);
+        }
+        if (aNeed) window.__A3D__?.fxDraw?.(7, 'a');
+        await this.wait(has3d() ? 1900 : 380);
+        if (!alive()) return;
+      }
+      // 3) Net bonus draw ONE BY ONE (left-to-right)
+      if (note) V.toast?.(note);
+      if (pExtras.length) {
+        for (let k = 0; k < pExtras.length; k++) {
+          if (!alive()) return;
+          this.setBusy(true);
+          revealMine([pExtras[k]]);
+          await this.wait(has3d() ? 1320 : 280);
+        }
+      }
+      if (aBonus > 0) {
+        for (let k = 0; k < aBonus; k++) {
+          if (!alive()) return;
+          this.setBusy(true);
+          window.__A3D__?.fxDraw?.(1, 'a');
+          await this.wait(has3d() ? 560 : 240);
+        }
+      }
+    } finally {
+      this._clearMullBar();
+      if (this._mullPlayingSeed === seed) this._mullPlayingSeed = null;
+      pAllU.forEach(u => V._flying.delete(u));
+      if (this.G && this.G.seed === seed) {
+        const stillOpp = this.G.mode === 'pvp' && this.G.ph === 'opp' && this.G.pendingPromote !== this._pvpRole;
+        this.setBusy(stillOpp);
+        V.render();
+      }
+    }
+  },
   /* v131-mulligan-replay */
   mull(s, trace = null) {
     const p = this.G[s];
@@ -478,15 +621,17 @@ export const E = {
 
   _dealSide(dk, rand) {
     const side = { dk: this.exp(dk, rand), hand: [], act: null, ben: Array(8).fill(null), prz: [], dis: [] };
+    const trace = [];
     let m = 0;
     while (m < 8) {
       for (let i = 0; i < 7 && side.dk.length; i++) side.hand.push(side.dk.shift());
       if (side.hand.some(x => DB[x.id]?.cat === 'pokemon' && DB[x.id]?.st === 0)) break;
+      if (trace.length < 5) trace.push({ ids: side.hand.map(x => x.id) });
       m++;
       side.dk = this.shuf([...side.dk, ...side.hand], rand);
       side.hand = [];
     }
-    return { side, mull: m };
+    return { side, mull: m, trace };
   },
   serializeState() {
     const g = this.G;
@@ -502,6 +647,7 @@ export const E = {
       winner: g.winner || null, endReason: g.endReason || null, coinEvt: g.coinEvt || null, atkEvt: g.atkEvt || null,
       sta: g.sta || null, q: { ...g.q }, tm: g.tm, dmg: g.dmg, log: g.log.slice(0, 30),
       mull: g.mull ? { host: isHost ? (g.mull.p || 0) : (g.mull.a || 0), guest: isHost ? (g.mull.a || 0) : (g.mull.p || 0) } : null,
+      mullTrace: g.mullTrace ? { host: isHost ? (g.mullTrace.p || []) : (g.mullTrace.a || []), guest: isHost ? (g.mullTrace.a || []) : (g.mullTrace.p || []) } : null,
       host: isHost ? g.p : g.a, guest: isHost ? g.a : g.p
     };
   },
@@ -528,6 +674,7 @@ export const E = {
       pendingPromote: null, pendingNextTurn: null, winner: null, endReason: null,
       sta: null, q: { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 }, tm: 60, dmg: 0, log,
       /* v132-pvp-mull-meta */ mull: { host: hDeal.mull, guest: gDeal.mull },
+      mullTrace: { host: hDeal.trace || [], guest: gDeal.trace || [] },
       host: hDeal.side, guest: gDeal.side
     };
   },
@@ -651,11 +798,12 @@ export const E = {
       tm: typeof st.tm === 'number' ? st.tm : 60, dmg: st.dmg || 0,
       log: Array.isArray(st.log) ? st.log : [],
       mull: st.mull ? { p: st.mull[this._pvpRole] || 0, a: st.mull[oppRole] || 0 } : null,
+      mullTrace: st.mullTrace ? { p: Array.isArray(st.mullTrace[this._pvpRole]) ? st.mullTrace[this._pvpRole] : [], a: Array.isArray(st.mullTrace[oppRole]) ? st.mullTrace[oppRole] : [] } : null,
       mullNote: st.mull ? this.mullNote(st.mull[this._pvpRole] || 0, st.mull[oppRole] || 0) : '',
       p: st[this._pvpRole], a: st[oppRole]
     };
     this._sanitizeBoard(this.G);
-    if (seedChanged || (prevPh && prevPh !== ph)) V.cleanDrag?.();
+    if (seedChanged || (prevPh && prevPh !== ph)) { V.cleanDrag?.(); this._clearMullBar?.(); }
     this.setBusy(ph === 'opp' && st.pendingPromote !== this._pvpRole);
     /* v51-snap-clock */ if (ph === 'main' && !Clock.t) { Clock.turn(() => { if (!this.G || this.G.ph !== 'main') return; this.G.tm = Math.max(0, Math.min(60, (this.G.tm ?? 60) - 1)); V?.syncTimer?.(); if (this.G.tm <= 0) { V.abortOpenInput?.(); this.endCheck('p'); } }); } else if (ph !== 'main') { Clock.clear(); }
     if (!V.slotEl('p-act')) V.mountArena();
@@ -665,10 +813,7 @@ export const E = {
     V.render();
     if (st.ph === 'setup' && firstChosen && this._dealtSeed !== st.seed && this.G.p.hand.length) {
       this._dealtSeed = st.seed;
-      this.G.p.hand.forEach(o => V._flying.add(o.u));
-      window.__A3D__?.reserveOppFlight?.(this.G.a.hand.length);
-      V.render();
-      (Arena3D._sched ? Arena3D._sched(() => { if (!this.G) return; V.flyNewHand(this.G.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(this.G.a.hand.length, 'a'); }, 180) : setTimeout(() => { if (!this.G) return; V.flyNewHand(this.G.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(this.G.a.hand.length, 'a'); }, 180));
+      this.playPvpSetupDeal(st.seed);
     }
     if (!seedChanged && prevOppPrz === 0 && this.G.a.prz.length > 0) window.__A3D__?.fxDealPrizes?.('a');
     if (!seedChanged && this.G.sta && this.G.sta !== prevSta && this.G.turnRole !== this._pvpRole) {
@@ -801,13 +946,11 @@ export const E = {
     g.f = goFirst ? 'p' : 'a'; g.cur = g.f; g.firstChosen = true;
     this._announcedFirstSeed = g.seed;
     this._dealtSeed = g.seed;
-    g.p.hand.forEach(o => V._flying.add(o.u));
-    window.__A3D__?.reserveOppFlight?.(g.a.hand.length);
-    this.log(`${S.d.user || '訓練家'} 選擇${goFirst ? '先攻' : '後攻'}`, 'p');
-    V.closeCoinHud?.(); V.closeM(); V.render();
-    V.toast(`你選擇了${goFirst ? '先攻' : '後攻'}`);
-    (Arena3D._sched ? Arena3D._sched(() => { if (!this.G) return; V.flyNewHand(g.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(g.a.hand.length, 'a'); }, 180) : setTimeout(() => { if (!this.G) return; V.flyNewHand(g.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(g.a.hand.length, 'a'); }, 180));
+    this.log((S.d.user || '訓練家') + ' 選擇' + (goFirst ? '先攻' : '後攻'), 'p');
+    V.closeCoinHud?.(); V.closeM();
+    V.toast('你選擇了' + (goFirst ? '先攻' : '後攻'));
     this.syncPvpState();
+    this.playPvpSetupDeal(g.seed);
   },
   enterPvpFromRoom(data) {
     Arena3D.sfx?.('matchStart');

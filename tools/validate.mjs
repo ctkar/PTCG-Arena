@@ -255,6 +255,16 @@ if (ver) {
   if (_vw.includes("hand-dock')?.classList.remove('hand-open'); window.__A3D__?.clearDragArc?.")) errs.push('v136: stale bindDrag clearDragArc line remains');
 }
 
+// v137-regression-gate: PvP Plan B mulligan trace (Firestore-safe), unified dual-entry deal & overlay cleanup
+{
+  const _eg = fs.readFileSync(new URL('../js/engine.js', import.meta.url), 'utf8');
+  if (!_eg.includes('v137-pvp-mull-trace') || !_eg.includes('playPvpSetupDeal')) errs.push('v137: missing PvP mulligan trace or playPvpSetupDeal');
+  const _pdCnt = (_eg.match(/this\.playPvpSetupDeal\(/g) || []).length;
+  if (_pdCnt < 2) errs.push('v137: both applyRoomSnapshot and choosePvpFirst must call playPvpSetupDeal');
+  if (!_eg.includes('mullTrace: g.mullTrace ?') || !_eg.includes('trace.push({ ids:')) errs.push('v137: mullTrace must serialize and avoid nested Firestore arrays');
+  if (!_eg.includes('_clearMullBar()')) errs.push('v137: missing _clearMullBar cleanup');
+}
+
 if (errs.length) {
   console.error('[VALIDATE FAIL]\n - ' + errs.join('\n - '));
   process.exit(1);
