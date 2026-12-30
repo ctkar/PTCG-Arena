@@ -143,12 +143,24 @@ export async function searchZone({ E, V, DB, FX }, opts = {}) {
   }
 
   if (picked.length) {
+    const _a3d = window.__A3D__?.active && window.__A3D__?.ready ? window.__A3D__ : null;
+    const _srcZ = from === 'discard' ? 'discard' : 'deck';
     if (dest === 'hand') {
       sd.hand.push(...picked);
       if (side === 'p') {
+        if (from === 'discard' && _a3d?.fxPileTransfer) {
+          picked.forEach((o, i) => _a3d.fxPileTransfer({ from: 'discard', to: 'hand', side: 'p', card: DB[o.id], delayMs: i * 85, dur: 340 }));
+        }
         picked.forEach(o => V._flying.add(o.u));
         V.render();
         V.flyNewHand(picked.length, from === 'discard' ? null : V.pileEl('p'), 0);
+      } else if (_a3d) {
+        if (from === 'discard' && _a3d.fxPileTransfer) {
+          picked.forEach((o, i) => _a3d.fxPileTransfer({ from: 'discard', to: 'hand', side: 'a', card: DB[o.id], delayMs: i * 85, dur: 360 }));
+        } else {
+          _a3d.reserveOppFlight?.(picked.length);
+          _a3d.fxDraw?.(picked.length, 'a');
+        }
       }
     } else if (dest === 'bench') {
       const free = E.benFree(side);
@@ -156,15 +168,32 @@ export async function searchZone({ E, V, DB, FX }, opts = {}) {
       picked.forEach(o => {
         const pc = o && DB[o.id];
         if (!pc || pc.cat !== 'pokemon' || pc.st !== 0 || !free[fi]) return;
-        const bi = +free[fi++].split('-')[2];
-        sd.ben[bi] = E.mon(o, g.t);
-        FX.slap(V.slotEl(`${side}-ben-${bi}`));
+        const _idx = fi++;
+        const bi = +free[_idx].split('-')[2];
+        const _tk = `${side}-ben-${bi}`;
+        if (_a3d?.fxPileTransfer) {
+          _a3d.fxPileTransfer({ from: _srcZ, to: _tk, side, card: pc, delayMs: _idx * 130, dur: 460 });
+          sd.ben[bi] = E.mon(o, g.t);
+        } else {
+          sd.ben[bi] = E.mon(o, g.t);
+          FX.slap(V.slotEl(_tk));
+        }
       });
     } else if (dest === 'deck') {
+      if (_a3d?.fxPileTransfer) {
+        picked.forEach((o, i) => _a3d.fxPileTransfer({ from: from === 'discard' ? 'discard' : 'hand', to: 'deck', side, card: DB[o.id], delayMs: i * 95, dur: 420 }));
+      }
       sd.dk.push(...picked);
     } else if (dest === 'discard') {
+      if (_a3d?.fxPileTransfer) {
+        picked.forEach((o, i) => _a3d.fxPileTransfer({ from: _srcZ === 'deck' ? 'deck' : 'hand', to: 'discard', side, card: DB[o.id], delayMs: i * 85, dur: 380 }));
+      }
       sd.dis.push(...picked);
     } else if (dest === 'attach' && targetMon) {
+      if (_a3d?.fxPileTransfer) {
+        const _tk = E.mons(side).find(x => x.m === targetMon)?.k;
+        if (_tk) picked.forEach((o, i) => _a3d.fxPileTransfer({ from: _srcZ, to: _tk, side, card: DB[o.id], isEnergy: true, delayMs: i * 100, dur: 440 }));
+      }
       targetMon.en.push(...picked);
     }
   }
@@ -356,11 +385,12 @@ export async function execTagCard({ E, V, DB, FX, getTag, fairCoin = () => Math.
         const eo = p.dis.splice(chosenDi, 1)[0];
         tm.en.push(eo);
         attached++;
+        window.__A3D__?.fxPileTransfer?.({ from: 'discard', to: tk, side: 'p', card: DB[eo.id], isEnergy: true, dur: 440 });
         V.render();
       }
     }
     const drawN = Number(drawNS) || 0;
-    if (attached > 0 && drawN > 0) E.draw('p', drawN, 1);
+    if (attached > 0 && drawN > 0) E.draw('p', drawN, 360);
     E.log(`${c.n}：從棄牌堆為 ${attached} 隻寶可夢各填附 1 張基本能量${attached > 0 && drawN > 0 ? `並抽 ${drawN} 張卡` : ''}`, 'p');
     V.render();
     return true;

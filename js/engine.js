@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=119';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=119';
-import { Arena3D } from './arena3d.js?v=119';
-import { FX } from './fx.js?v=119';
-import { Net } from './net.js?v=119';
-import { Bus } from './bus.js?v=119';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=119';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=119';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=120';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=120';
+import { Arena3D } from './arena3d.js?v=120';
+import { FX } from './fx.js?v=120';
+import { Net } from './net.js?v=120';
+import { Bus } from './bus.js?v=120';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=120';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=120';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -238,7 +238,7 @@ export const E = {
         if (tk) {
           const ei = g.p.dis.findIndex(x => x.id === 'e_psy'), tm = this.byKey(tk);
           if (ei >= 0 && tm) {
-            tm.en.push(g.p.dis.splice(ei, 1)[0]); tm.dmg += 20; this.bonus();
+            const _eo = g.p.dis.splice(ei, 1)[0]; tm.en.push(_eo); tm.dmg += 20; this.bonus(); window.__A3D__?.fxPileTransfer?.({ from: 'discard', to: tk, side: 'p', card: DB[_eo.id], isEnergy: true, dur: 420 });
             FX.slap(V.slotEl(tk), '#c084fc'); FX.pop(V.slotEl(tk), '-20', 'weak');
             this.log(`精神擁抱：填附超能至「${DB[tm.id].n}」(-20)`, 'p');
             V.render(); this.syncPvpState();
@@ -1381,7 +1381,7 @@ export const E = {
             const tm = tk ? this.byKey(tk) : null;
             if (tm) {
               [...chosenE].sort((a, b) => b - a).forEach(di => {
-                if (this.G[s].dis[di]) tm.en.push(this.G[s].dis.splice(di, 1)[0]);
+                if (this.G[s].dis[di]) { const _eo = this.G[s].dis.splice(di, 1)[0]; tm.en.push(_eo); const _ek = this.mons(s).find(x => x.m === tm)?.k; if (_ek) window.__A3D__?.fxPileTransfer?.({ from: 'discard', to: _ek, side: s, card: DB[_eo.id], isEnergy: true, dur: 420 }); }
               });
               this.log(`【${atk.n}】從棄牌堆填附 ${chosenE.length} 張基本能量至「${DB[tm.id]?.n}」`, s);
             }

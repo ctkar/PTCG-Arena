@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=119';
-import { isOppPhase } from './fsm.js?v=119';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=119';
+import { Bus } from './bus.js?v=120';
+import { isOppPhase } from './fsm.js?v=120';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=120';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -1928,7 +1928,18 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
           _layoutMoving = true;
         }
         so.tgtX = tx; so.tgtZ = tz; so.tgtScale = tgtRel;
-        if (so.basePad) so.basePad.visible = _visibleSlot;
+        if (so.basePad) {
+          so.basePad.visible = _visibleSlot;
+          if (_isBench) {
+            /* v120-symmetric-pad-rows */
+            const _wantPad = sl.expanded && (bi === 2 || bi >= 5) ? 'extra' : 'ben';
+            const _padTex = this._getSlotPadTex(_wantPad);
+            if (so.basePad.material.map !== _padTex) {
+              so.basePad.material.map = _padTex;
+              so.basePad.material.needsUpdate = true;
+            }
+          }
+        }
         if (so.hitPlane) so.hitPlane.visible = _visibleSlot;
         if (so.unitGrp) so.unitGrp.visible = _visibleSlot && !this._slotPlaceLock[so.key];
         if (so.frameGrp) so.frameGrp.visible = _visibleSlot;
@@ -2906,6 +2917,105 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
   },
 
   /* Unified Screen-to-3D Card Placement (Zero Ghosting, Banking Tilt, Contact Shadow, Touchdown Settle) */
+  fxPileTransfer(opts = {}) {
+    /* v120-fx-pile-transfer */
+    const { from = 'deck', to = 'discard', side = 'p', card = null, isEnergy = false, delayMs = 0, dur = 440, faceDown = false } = opts;
+    if (!this.ready || !this.active) return 0;
+    const THREE = this.THREE;
+    const sd = side === 'a' ? 'a' : 'p';
+    const getZonePos = z => {
+      if (z === 'deck') return { x: DECK_POS[sd].x, y: MAT_Y + 0.42, z: DECK_POS[sd].z, isSlot: false, so: null };
+      if (z === 'discard') return { x: DIS_POS[sd].x, y: MAT_Y + 0.16, z: DIS_POS[sd].z, isSlot: false, so: null };
+      if (z === 'hand') return { x: 0, y: MAT_Y + 0.78, z: sd === 'a' ? -5.35 : 4.95, isSlot: false, so: null };
+      const so = this._slotObjs?.[z];
+      if (so) return { x: so.tgtX ?? so.pos.x, y: MAT_Y + (isEnergy ? 0.18 : 0.03), z: so.tgtZ ?? so.pos.z, isSlot: true, so };
+      return null;
+    };
+    const p0 = getZonePos(from), p1 = getZonePos(to);
+    if (!p0 || !p1) return 0;
+    const lockSlot = Boolean(p1.isSlot && !isEnergy);
+    if (lockSlot) {
+      this._slotPlaceLock[to] = true;
+      if (p1.so?.unitGrp) p1.so.unitGrp.visible = false;
+    }
+    const totalMs = Math.max(0, delayMs) + dur;
+    const unlockSafety = () => {
+      if (lockSlot) {
+        this._slotPlaceLock[to] = false;
+        if (p1.so?.unitGrp && p1.so.basePad?.visible !== false && this.E?.byKey?.(to)) p1.so.unitGrp.visible = true;
+      }
+    };
+    const safetyTimer = setTimeout(unlockSafety, totalMs + 900);
+    this.wake?.(totalMs + 420);
+    const launch = () => {
+      if (!this.ready || !this.active) { clearTimeout(safetyTimer); unlockSafety(); return; }
+      const destNow = p1.isSlot ? { x: p1.so.tgtX ?? p1.so.pos.x, y: p1.y, z: p1.so.tgtZ ?? p1.so.pos.z } : p1;
+      const w = p1.isSlot ? p1.so.w * (p1.so.tgtScale ?? p1.so.curScale ?? 1) : 0.88;
+      const h = p1.isSlot ? p1.so.h * (p1.so.tgtScale ?? p1.so.curScale ?? 1) : 1.24;
+      const cardData = card || { id: isEnergy ? 'e_colorless' : 'back', cat: isEnergy ? 'energy' : 'pokemon', type: 'colorless', n: '' };
+      const slab = faceDown
+        ? this._makeRoundedBackCard(w * 0.92, h * 0.92, CT, sd === 'a')
+        : this._makeCardSlab(cardData, w, h);
+      slab.position.set(p0.x, p0.y, p0.z);
+      const doFlip = !faceDown && from === 'deck' && !isEnergy;
+      if (doFlip) slab.rotation.z = Math.PI;
+      this.scene.add(slab);
+      const shadow = new THREE.Mesh(
+        new THREE.PlaneGeometry(w * 1.12, h * 1.08),
+        new THREE.MeshBasicMaterial({ map: this._getContactShadowTex(), transparent: true, opacity: 0.22, depthWrite: false })
+      );
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.set(p0.x, MAT_Y + 0.014, p0.z);
+      this.scene.add(shadow);
+      SFX.play(isEnergy ? 'en' : (to === 'deck' ? 'draw' : (sd === 'a' ? 'placeOpp' : 'placeMe')));
+      if (lockSlot && /(\bex\b|\bgx\b|\bv\b|\bvmax\b|\bvstar\b|ex$)/i.test(String(cardData?.n || ''))) SFX.play('exEnter', { delay: 0.16 });
+      const cy = Math.max(p0.y, destNow.y) + (p1.isSlot ? 2.15 : 1.75);
+      const dSec = Math.max(0.18, dur / 1000);
+      this._anims.push({
+        t: 0, dur: dSec,
+        update: u => {
+          const tx = p1.isSlot ? (p1.so.tgtX ?? p1.so.pos.x) : destNow.x;
+          const tz = p1.isSlot ? (p1.so.tgtZ ?? p1.so.pos.z) : destNow.z;
+          const cxl = (p0.x + tx) * 0.5, czl = (p0.z + tz) * 0.5;
+          const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+          const iv = 1 - e;
+          const px = iv * iv * p0.x + 2 * iv * e * cxl + e * e * tx;
+          const py = iv * iv * p0.y + 2 * iv * e * cy + e * e * destNow.y;
+          const pz = iv * iv * p0.z + 2 * iv * e * czl + e * e * tz;
+          slab.position.set(px, py, pz);
+          if (doFlip) {
+            const fp = Math.max(0, Math.min(1, (u - 0.12) / 0.48));
+            slab.rotation.z = Math.PI * (1 - fp);
+          }
+          const bankDir = Math.sign(tx - p0.x || 1);
+          slab.rotation.y = isEnergy ? Math.sin(u * Math.PI) * 0.38 * bankDir : 0;
+          slab.rotation.x = Math.sin(u * Math.PI) * -0.18;
+          const startSc = p1.isSlot ? 0.80 : 0.90;
+          slab.scale.setScalar(startSc + (1 - startSc) * e);
+          shadow.position.set(px, MAT_Y + 0.014, pz);
+          shadow.material.opacity = 0.28 * (1 - Math.min(1, (py - MAT_Y) / 3.2) * 0.6);
+        },
+        done: () => {
+          clearTimeout(safetyTimer);
+          this.scene.remove(slab); this._clearGrp(slab);
+          this.scene.remove(shadow); shadow.geometry.dispose(); shadow.material.dispose();
+          unlockSafety();
+          const fx = p1.isSlot ? (p1.so.tgtX ?? p1.so.pos.x) : destNow.x;
+          const fz = p1.isSlot ? (p1.so.tgtZ ?? p1.so.pos.z) : destNow.z;
+          const ringCol = isEnergy ? (TYPE_HEX[String(cardData?.type || 'colorless').toLowerCase()] || '#38bdf8') : (to === 'deck' ? '#38bdf8' : to === 'discard' ? '#fb7185' : '#facc15');
+          this._spawnRing?.(fx, MAT_Y + 0.14, fz, ringCol, p1.isSlot ? 1.6 : 1.25, 0.34);
+          if (lockSlot) this._spawnParticles?.(fx, MAT_Y + 0.22, fz, ringCol, 10, 2.2);
+        }
+      });
+      if (this.active && this.ready && !this._raf && !document.hidden) {
+        this._lastFrame = 0;
+        this._raf = requestAnimationFrame(() => this._loop());
+      }
+    };
+    if (delayMs > 0) this._sched(launch, delayMs);
+    else launch();
+    return totalMs;
+  },
   fxPlaceCard(slotKey, cardData, fromScreenPt = null, opts = {}) {
     const _isOppPl = opts?.side === 'a' || String(slotKey || '').startsWith('a-');
     if (_isOppPl) SFX.play('dragOpp', { gain: 0.65 });
