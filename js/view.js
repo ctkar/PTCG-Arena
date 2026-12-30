@@ -1,13 +1,13 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=133';
-import { Arena3D } from './arena3d.js?v=133';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=133';
-import { Clock, E, bindView } from './engine.js?v=133';
-import { Net } from './net.js?v=133';
-import { Bus } from './bus.js?v=133';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=133';
-import { initMobileShell } from './mobile-shell.js?v=133';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=134';
+import { Arena3D } from './arena3d.js?v=134';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=134';
+import { Clock, E, bindView } from './engine.js?v=134';
+import { Net } from './net.js?v=134';
+import { Bus } from './bus.js?v=134';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=134';
+import { initMobileShell } from './mobile-shell.js?v=134';
 
-import { markHandFlying, landHandCard } from './hand-bridge.js?v=133';
+import { markHandFlying, landHandCard } from './hand-bridge.js?v=134';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -311,7 +311,7 @@ export const V = {
     qAll('.fslot.dragging-src').forEach(s => s.classList.remove('dragging-src'));
     qAll('[data-drop]').forEach(e => { e.classList.remove('drop-ok', 'drop-hv'); e.dataset.ok = '0'; });
     $('cast-zone')?.classList.remove('show', 'drop-hv');
-    document.body.classList.remove('ptcg-dragging'); document.getElementById('hand-dock')?.classList.remove('hand-open'); window.__A3D__?.clearDragArc?.(); window.__A3D__?.setDropTargets?.([]);
+    document.body.classList.remove('ptcg-dragging'); document.getElementById('hand-dock')?.classList.remove('hand-open', 'drop-ok', 'drop-hv'); window.__A3D__?.clearDragArc?.(); window.__A3D__?.cancelDrag?.(); window.__A3D__?.setDropTargets?.([]);
   },
   cancelBoardSel() {
     if (!this.boardSel) return;

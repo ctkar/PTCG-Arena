@@ -1,7 +1,7 @@
-import { Bus } from './bus.js?v=133';
-import { isOppPhase } from './fsm.js?v=133';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=133';
-import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=133';
+import { Bus } from './bus.js?v=134';
+import { isOppPhase } from './fsm.js?v=134';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=134';
+import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=134';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -2135,7 +2135,49 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     return this._raycaster.intersectObjects(list, true);
   },
   _bindCanvasEvents(cv) {
-    let downPt = null, downSlot = null, dragging = false;
+    /* v134-setup-drag-hand-parity */
+    let downPt = null, downSlot = null, dragging = false, activePid = null;
+    const detachWin = () => {
+      removeEventListener('pointermove', onWinMove);
+      removeEventListener('pointerup', end);
+      removeEventListener('pointercancel', end);
+    };
+    const resetLocal = () => {
+      detachWin();
+      dragging = false; downSlot = null; downPt = null; activePid = null;
+    };
+    this._abortCanvasDrag = resetLocal;
+    const handleDragMove = ev => {
+      const pt = toPt(ev.clientX, ev.clientY);
+      const g = this.E?.G, isMyPromo = g && ((g.mode === 'pvp' && g.pendingPromote === this.E._pvpRole) || (g.mode !== 'pvp' && g.pendingPromote === 'p'));
+      const inSet = g && g.ph === 'setup' && !(g.mode === 'pvp' && g.p.prz.length > 0);
+      const canD = downSlot.startsWith('p-') && !this.V?.boardSel && (inSet || (downSlot.startsWith('p-ben-') && (isMyPromo || Boolean(this.V?.swapMode) || this.E.canRetreatNow())));
+      if (!dragging && canD && Math.hypot(pt.x - downPt.x, pt.y - downPt.y) > 10) {
+        dragging = true;
+        this._dragSlotObj = this._slotObjs[downSlot];
+        const bMax = this.E?.getBenchMax ? this.E.getBenchMax('p') : 5;
+        const _tgs = inSet ? ['p-act', ...Array.from({ length: bMax }, (_, i) => 'p-ben-' + i), 'p-hand'].filter(k => k !== downSlot) : ['p-act'];
+        this.setDropTargets(_tgs);
+        SFX.play('pickup');
+      }
+      if (dragging && this._dragSlotObj) {
+        this._setNdc(ev.clientX, ev.clientY);
+        this._raycaster.setFromCamera(this._ndc, this.camera);
+        if (this._raycaster.ray.intersectPlane(this._dragPlane, this._dragHit)) {
+          this._dragTarget = { x: this._dragHit.x, y: MAT_Y + 1.15, z: this._dragHit.z };
+        }
+        const _nh = this.hitDrop(ev.clientX, ev.clientY, [...this._dropTgs]);
+        if (_nh && _nh !== this._hoverDropKey) SFX.play('hoverSlot');
+        this._hoverDropKey = _nh;
+        const _hd = document.getElementById('hand-dock');
+        if (_hd && this._dropTgs.has('p-hand')) _hd.classList.toggle('drop-hv', _nh === 'p-hand');
+      }
+    };
+    const onWinMove = ev => {
+      if (!this.active || !downSlot || !downPt) return;
+      if (activePid !== null && ev.pointerId !== undefined && ev.pointerId !== activePid) return;
+      handleDragMove(ev);
+    };
     cv.addEventListener('contextmenu', ev => {
       if (!this.active || this.V?.boardSel?.kind !== 'spread') return;
       ev.preventDefault();
@@ -2147,33 +2189,16 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     });
     cv.addEventListener('pointerdown', ev => {
       if (!this.active || ev.button > 0) return; SFX.unlock();
-      const hits = this._raycastAll(ev.clientX, ev.clientY); downPt = toPt(ev.clientX, ev.clientY); downSlot = null; dragging = false;
+      resetLocal();
+      const hits = this._raycastAll(ev.clientX, ev.clientY); downPt = toPt(ev.clientX, ev.clientY); downSlot = null; dragging = false; activePid = ev.pointerId ?? null;
       const sk = hits[0]?.object?.userData?.slotKey; if (sk && this.E?.byKey(sk)) downSlot = sk;
+      addEventListener('pointermove', onWinMove, { passive: true });
+      addEventListener('pointerup', end);
+      addEventListener('pointercancel', end);
     });
     cv.addEventListener('pointermove', ev => {
       if (!this.active) return; const pt = toPt(ev.clientX, ev.clientY);
-      if (downSlot && downPt) {
-        const g = this.E?.G, isMyPromo = g && ((g.mode === 'pvp' && g.pendingPromote === this.E._pvpRole) || (g.mode !== 'pvp' && g.pendingPromote === 'p'));
-        const inSet = g && g.ph === 'setup' && !(g.mode === 'pvp' && g.p.prz.length > 0);
-        const canD = downSlot.startsWith('p-') && !this.V?.boardSel && (inSet || (downSlot.startsWith('p-ben-') && (isMyPromo || Boolean(this.V?.swapMode) || this.E.canRetreatNow())));
-        if (!dragging && canD && Math.hypot(pt.x - downPt.x, pt.y - downPt.y) > 10) {
-          dragging = true;
-          this._dragSlotObj = this._slotObjs[downSlot];
-          this.setDropTargets(inSet ? ['p-act', ...Array.from({ length: this.E?.getBenchMax ? this.E.getBenchMax('p') : 5 }, (_, i) => `p-ben-${i}`)].filter(k => k !== downSlot) : ['p-act']);
-          SFX.play('pickup');
-        }
-        if (dragging && this._dragSlotObj) {
-          this._setNdc(ev.clientX, ev.clientY);
-          this._raycaster.setFromCamera(this._ndc, this.camera);
-          if (this._raycaster.ray.intersectPlane(this._dragPlane, this._dragHit)) {
-            this._dragTarget = { x: this._dragHit.x, y: MAT_Y + 1.15, z: this._dragHit.z };
-          }
-          const _nh = this.hitDrop(ev.clientX, ev.clientY, [...this._dropTgs]);
-          if (_nh && _nh !== this._hoverDropKey) SFX.play('hoverSlot');
-          this._hoverDropKey = _nh;
-          return;
-        }
-      }
+      if (dragging && this._dragSlotObj) return;
       if (this._dropTgs.size) { this._hoverKey = null; return; }
       if (this.V?.boardSel?.kind === 'spread') {
         const subs = Object.values(this._slotObjs).filter(s => s.key.startsWith('a-ben-') && s.spreadSubSprite?.visible).map(s => s.spreadSubSprite);
@@ -2187,30 +2212,40 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       cv.style.cursor = (this._hoverKey || ['stadium','discard'].includes(ud?.role)) ? 'pointer' : 'default';
     });
     const end = ev => {
+      if (activePid !== null && ev.pointerId !== undefined && ev.pointerId !== activePid) return;
       if (dragging && downSlot) {
         const from = downSlot, so = this._dragSlotObj;
         const hk = ev.type === 'pointercancel' ? null : this.hitDrop(ev.clientX, ev.clientY, [...this._dropTgs]);
         const relPos = so ? { x: so.unitGrp.position.x, y: so.unitGrp.position.y, z: so.unitGrp.position.z } : null;
-        this._dragSlotObj = null; this._dragTarget = null;
-        this.setDropTargets([]); dragging = false; downSlot = null; downPt = null;
+        this._dragSlotObj = null; this._dragTarget = null; this._hoverDropKey = null;
+        this.setDropTargets([]); resetLocal();
+        const tx = so ? (so.curX ?? so.pos.x) : 0, tz = so ? (so.curZ ?? so.pos.z) : 0, tsc = so ? (so.curScale ?? 1) : 1;
         if (hk && so) {
-          this._lastDropRelease = { toKey: hk, fromKey: from, ...relPos, at: performance.now() };
-          so.unitGrp.position.set(so.pos.x, MAT_Y + 0.03, so.pos.z); so.unitGrp.rotation.set(0, 0, 0); so.unitGrp.scale.setScalar(1);
-          const g = this.E.G, inSet = g.ph === 'setup' && !(g.mode === 'pvp' && g.p.prz.length > 0);
-          if (inSet) this.E.moveSetupSlot(from, hk); else if (from.startsWith('p-ben-') && hk === 'p-act') this.E.swapBenchToActive(+from.split('-')[2]);
+          so.unitGrp.position.set(tx, MAT_Y + 0.03, tz); so.unitGrp.rotation.set(0, 0, 0); so.unitGrp.scale.setScalar(tsc);
+          const g = this.E.G, inSet = g && g.ph === 'setup' && !(g.mode === 'pvp' && g.p.prz.length > 0);
+          if (inSet && hk === 'p-hand') {
+            this.E.returnSetupToHand(from);
+          } else {
+            this._lastDropRelease = { toKey: hk, fromKey: from, ...relPos, at: performance.now() };
+            if (inSet) this.E.moveSetupSlot(from, hk);
+            else if (from.startsWith('p-ben-') && hk === 'p-act') this.E.swapBenchToActive(+from.split('-')[2]);
+          }
         } else if (so) {
           const sx = so.unitGrp.position.x, sy = so.unitGrp.position.y, sz = so.unitGrp.position.z;
           const rX = so.unitGrp.rotation.x, rZ = so.unitGrp.rotation.z, sc0 = so.unitGrp.scale.x;
+          const _snapReset = () => { so.unitGrp.position.set(tx, MAT_Y + 0.03, tz); so.unitGrp.rotation.set(0, 0, 0); so.unitGrp.scale.setScalar(tsc); };
           this._anims.push({
-            t: 0, dur: 0.18,
-            update: u => { const e = 1 - Math.pow(1 - u, 2.4); so.unitGrp.position.set(sx + (so.pos.x - sx) * e, sy + (MAT_Y + 0.03 - sy) * e, sz + (so.pos.z - sz) * e); so.unitGrp.rotation.set(rX * (1 - e), 0, rZ * (1 - e)); so.unitGrp.scale.setScalar(sc0 + (1 - sc0) * e); },
-            done: () => { so.unitGrp.position.set(so.pos.x, MAT_Y + 0.03, so.pos.z); so.unitGrp.rotation.set(0, 0, 0); so.unitGrp.scale.setScalar(1); }
+            _isDragSnap: true, _snapReset, t: 0, dur: 0.18,
+            update: u => { const e = 1 - Math.pow(1 - u, 2.4); so.unitGrp.position.set(sx + (tx - sx) * e, sy + (MAT_Y + 0.03 - sy) * e, sz + (tz - sz) * e); so.unitGrp.rotation.set(rX * (1 - e), 0, rZ * (1 - e)); so.unitGrp.scale.setScalar(sc0 + (tsc - sc0) * e); },
+            done: _snapReset
           });
         }
         return;
       }
-      if (!downPt) return; const pt = toPt(ev.clientX, ev.clientY), mv = Math.hypot(pt.x - downPt.x, pt.y - downPt.y); downPt = null; downSlot = null;
-      if (mv > 12) return;
+      if (!downPt) { resetLocal(); return; }
+      const pt = toPt(ev.clientX, ev.clientY), mv = Math.hypot(pt.x - downPt.x, pt.y - downPt.y);
+      resetLocal();
+      if (mv > 12 || ev.target !== cv) return;
       if (this.V?.boardSel?.kind === 'spread') {
         const subs = Object.values(this._slotObjs).filter(s => s.key.startsWith('a-ben-') && s.spreadSubSprite?.visible).map(s => s.spreadSubSprite);
         if (subs.length) {
@@ -2242,14 +2277,35 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
         SFX.play('tap');
       }
     };
-    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    /* v134: pointerup/pointercancel dynamically bound to window during drag */
   },
 
+  cancelDrag() {
+    this._abortCanvasDrag?.();
+    if (this._anims?.length) {
+      this._anims = this._anims.filter(an => {
+        if (!an._isDragSnap) return true;
+        an._snapReset?.();
+        return false;
+      });
+    }
+    const so = this._dragSlotObj;
+    this._dragSlotObj = null; this._dragTarget = null; this._hoverDropKey = null;
+    if (so?.unitGrp) {
+      so.unitGrp.position.set(so.curX ?? so.pos.x, MAT_Y + 0.03, so.curZ ?? so.pos.z);
+      so.unitGrp.rotation.set(0, 0, 0);
+      so.unitGrp.scale.setScalar(so.curScale ?? 1);
+    }
+    document.getElementById('hand-dock')?.classList.remove('drop-ok', 'drop-hv');
+    this.setDropTargets([]);
+  },
   setDropTargets(tgs) { this.wake?.(600);
     this._dropTgs = new Set(tgs || []); this._syncFocusVisuals?.();
     this._hoverDropKey = null;
     if (this._dropTgs.size) this._hoverKey = null;
     if (this._matCastGlow) this._matCastGlow.visible = this._dropTgs.has('CAST');
+    const _hd = document.getElementById('hand-dock');
+    if (_hd) { const _okH = this._dropTgs.has('p-hand'); _hd.classList.toggle('drop-ok', _okH); if (!_okH) _hd.classList.remove('drop-hv'); }
     const needOppView = [...this._dropTgs].some(k => k.startsWith('a-'));
     if (needOppView) {
       if (!this._dragCamSaved) this._dragCamSaved = this.camKey;
@@ -2264,6 +2320,15 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
   },
   hitDrop(cx, cy, tgs) {
     if (!this.ready || !tgs?.length) return null;
+    if (tgs.includes('p-hand')) {
+      const _els = typeof document.elementsFromPoint === 'function' ? document.elementsFromPoint(cx, cy) : [];
+      if (_els.some(el => el?.closest?.('[data-drop="p-hand"], #p-hand'))) return 'p-hand';
+      const _hd = document.getElementById('hand-dock');
+      if (_hd) {
+        const _r = _hd.getBoundingClientRect();
+        if (_r.width > 0 && _r.height > 0 && cx >= _r.left - 12 && cx <= _r.right + 12 && cy >= _r.top - 12 && cy <= _r.bottom + 12) return 'p-hand';
+      }
+    }
     this._setNdc(cx, cy); this._raycaster.setFromCamera(this._ndc, this.camera);
     const validSlots = Object.values(this._slotObjs).filter(s => tgs.includes(s.key)).map(s => s.hitPlane);
     if (validSlots.length) {

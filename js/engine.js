@@ -1,12 +1,12 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=133';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=133';
-import { Arena3D } from './arena3d.js?v=133';
-import { FX } from './fx.js?v=133';
-import { Net } from './net.js?v=133';
-import { Bus } from './bus.js?v=133';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=133';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=133';
-import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=133';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=134';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=134';
+import { Arena3D } from './arena3d.js?v=134';
+import { FX } from './fx.js?v=134';
+import { Net } from './net.js?v=134';
+import { Bus } from './bus.js?v=134';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=134';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=134';
+import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=134';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -655,6 +655,7 @@ export const E = {
       p: st[this._pvpRole], a: st[oppRole]
     };
     this._sanitizeBoard(this.G);
+    if (seedChanged || (prevPh && prevPh !== ph)) V.cleanDrag?.();
     this.setBusy(ph === 'opp' && st.pendingPromote !== this._pvpRole);
     /* v51-snap-clock */ if (ph === 'main' && !Clock.t) { Clock.turn(() => { if (!this.G || this.G.ph !== 'main') return; this.G.tm = Math.max(0, Math.min(60, (this.G.tm ?? 60) - 1)); V?.syncTimer?.(); if (this.G.tm <= 0) { V.abortOpenInput?.(); this.endCheck('p'); } }); } else if (ph !== 'main') { Clock.clear(); }
     if (!V.slotEl('p-act')) V.mountArena();
@@ -849,11 +850,14 @@ export const E = {
     const g = this.G;
     if (!g || g.ph !== 'setup') return;
     if (g.mode === 'pvp' && g.p.prz.length > 0) return;
+    if (!/^p-act$|^p-ben-[0-7]$/.test(String(fromKey || ''))) return;
     const m = this.byKey(fromKey);
     if (!m) return;
+    V.cleanDrag?.();
     if (fromKey === 'p-act') g.p.act = null;
     else g.p.ben[+fromKey.split('-')[2]] = null;
-    g.p.hand.push(...m.stack);
+    g.p.hand.push(...(m.stack || []));
+    Arena3D.sfx?.('cardPlace');
     V.render();
     this.syncPvpState();
   },
@@ -1051,6 +1055,7 @@ export const E = {
     }
   },
   confirmSetup() {
+    V.cleanDrag?.();
     Arena3D.sfx?.('setupReady');
     (Arena3D._sched ? Arena3D._sched(() => Arena3D.sfx?.('battleBegin'), 620) : setTimeout(() => Arena3D.sfx?.('battleBegin'), 620));
     if (!this.G?.p?.act) return V.toast('請先放置基礎寶可夢到戰鬥場');
@@ -1073,6 +1078,7 @@ export const E = {
   },
   nextTurn(s) {
     if (!this.G || this.G.ph === 'over') return;
+    V.cleanDrag?.();
     Clock.clear(); this.G.t++; this.G.cur = s;
     this.G.candy = null; if (V) V.swapMode = null;
     ['p', 'a'].forEach(sd => this.mons(sd).forEach(x => { x.m.abUsed = false; }));

@@ -234,6 +234,18 @@ if (ver) {
   if (!_eg.includes('v133-bench-order-lr-tb') || !_eg.includes('[0, 1, 3, 4, 5, 2, 6, 7]')) errs.push('v133: missing left-to-right top-to-bottom 8-bench order');
 }
 
+// v134-regression-gate: 2D/3D setup drag-to-hand parity, window pointerup, cancelDrag() cleanup on phase transitions
+{
+  const _a3 = fs.readFileSync(new URL('../js/arena3d.js', import.meta.url), 'utf8');
+  const _vw = fs.readFileSync(new URL('../js/view.js', import.meta.url), 'utf8');
+  const _eg = fs.readFileSync(new URL('../js/engine.js', import.meta.url), 'utf8');
+  if (!_a3.includes('v134-setup-drag-hand-parity') || !_a3.includes('cancelDrag()') || !_a3.includes('addEventListener(\'pointerup\', end)')) errs.push('v134: missing window pointerup or cancelDrag in arena3d.js');
+  if (!_a3.includes('tgs.includes(\'p-hand\')') || !_a3.includes('this.E.returnSetupToHand(from)')) errs.push('v134: missing 3D setup return-to-hand parity');
+  if (!_vw.includes('window.__A3D__?.cancelDrag?.()')) errs.push('v134: view.cleanDrag must invoke Arena3D.cancelDrag');
+  const _csS = _eg.indexOf('  confirmSetup() {'), _csE = _eg.indexOf('  nextTurn(s) {');
+  if (_csS < 0 || _csE <= _csS || !_eg.slice(_csS, _csE).includes('V.cleanDrag?.()')) errs.push('v134: confirmSetup must call V.cleanDrag');
+}
+
 if (errs.length) {
   console.error('[VALIDATE FAIL]\n - ' + errs.join('\n - '));
   process.exit(1);
