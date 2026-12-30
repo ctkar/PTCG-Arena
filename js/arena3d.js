@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=120';
-import { isOppPhase } from './fsm.js?v=120';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=120';
+import { Bus } from './bus.js?v=121';
+import { isOppPhase } from './fsm.js?v=121';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=121';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -1139,16 +1139,17 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       const hp = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.22, h + 0.26), new THREE.MeshBasicMaterial({ transparent:true, opacity:0, depthWrite:false }));
       hp.rotation.x = -Math.PI / 2; hp.position.set(p.x, MAT_Y + 0.04, p.z); hp.userData = { slotKey:k, role:'slot' }; scene.add(hp);
       const ug = new THREE.Group(); ug.position.set(p.x, MAT_Y + 0.03, p.z); scene.add(ug);
-      const padKind = k.endsWith('-act') ? 'act' : (/^[pa]-ben-[567]$/.test(k) ? 'extra' : 'ben');
+      const isExtra = /^[pa]-ben-[567]$/.test(k);
+      const padKind = k.endsWith('-act') ? 'act' : 'ben';
       const basePad = new THREE.Mesh(
         new THREE.PlaneGeometry(w + 0.08, h + 0.08),
         new THREE.MeshBasicMaterial({ map: this._getSlotPadTex(padKind), transparent: true, depthWrite: false })
       );
       basePad.rotation.x = -Math.PI / 2;
       basePad.position.set(p.x, MAT_Y + 0.009, p.z);
-      basePad.visible = padKind !== 'extra';
+      basePad.visible = !isExtra;
       scene.add(basePad);
-      this._slotObjs[k] = { key:k, pos:{ ...p }, baseS:p.s, curX:p.x, curZ:p.z, curScale:1, tgtX:p.x, tgtZ:p.z, tgtScale:1, w, h, basePad, extraPad:padKind === 'extra' ? basePad : null, frameGrp:fg, glowMat:gm, fillMat:fillG.material, hitPlane:hp, unitGrp:ug, uid:null, cid:null, enSig:'', toolId:'', cond:null, abUsed:false, topGrp:null, enGrp:null, hudSprite:null, condGrp:null, spreadSprite:null, swapAnim:null };
+      this._slotObjs[k] = { key:k, pos:{ ...p }, baseS:p.s, curX:p.x, curZ:p.z, curScale:1, tgtX:p.x, tgtZ:p.z, tgtScale:1, w, h, basePad, extraPad:isExtra ? basePad : null, frameGrp:fg, glowMat:gm, fillMat:fillG.material, hitPlane:hp, unitGrp:ug, uid:null, cid:null, enSig:'', toolId:'', cond:null, abUsed:false, topGrp:null, enGrp:null, hudSprite:null, condGrp:null, spreadSprite:null, swapAnim:null };
     });
 
     /* Decks, Discard Wells, 2x3 Physical Prize Cards (Zero Extra Prize Text Label!) */
@@ -1224,22 +1225,12 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     const bump = new this.THREE.CanvasTexture(bc); bump.wrapS = bump.wrapT = this.THREE.RepeatWrapping; bump.repeat.set(6, 4); return bump;
   },
   _getSlotPadTex(kind = 'ben') {
+    kind = kind === 'act' ? 'act' : 'ben';
     if (!this._slotPadCache) this._slotPadCache = {};
     if (this._slotPadCache[kind]) return this._slotPadCache[kind];
     const c = document.createElement('canvas'); c.width = 256; c.height = 356;
     const ctx = c.getContext('2d');
-    if (kind === 'extra') {
-      ctx.fillStyle = 'rgba(71,85,105,0.46)';
-      rrect(ctx, 8, 8, 240, 340, 22); ctx.fill();
-      ctx.strokeStyle = 'rgba(203,213,225,0.82)';
-      ctx.lineWidth = 7; ctx.setLineDash([16, 10]);
-      rrect(ctx, 8, 8, 240, 340, 22); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(226,232,240,0.78)';
-      ctx.font = 'bold 46px "Noto Sans TC",sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('備戰', 128, 178);
-    } else if (kind === 'act') {
+    if (kind === 'act') {
       ctx.fillStyle = 'rgba(6,15,38,0.48)';
       rrect(ctx, 8, 8, 240, 340, 22); ctx.fill();
       ctx.strokeStyle = 'rgba(250,204,21,0.82)';
@@ -1931,9 +1922,8 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
         if (so.basePad) {
           so.basePad.visible = _visibleSlot;
           if (_isBench) {
-            /* v120-symmetric-pad-rows */
-            const _wantPad = sl.expanded && (bi === 2 || bi >= 5) ? 'extra' : 'ben';
-            const _padTex = this._getSlotPadTex(_wantPad);
+            /* v121-uniform-bench-pads */
+            const _padTex = this._getSlotPadTex('ben');
             if (so.basePad.material.map !== _padTex) {
               so.basePad.material.map = _padTex;
               so.basePad.material.needsUpdate = true;

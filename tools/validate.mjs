@@ -89,12 +89,13 @@ if (ver) {
 }
 
 
-// v120-regression-gate: v119 invariants + symmetric 8-bench row colors + universal fxPileTransfer
+// v121-regression-gate: v120 invariants + uniform dark solid bench pads + universal fxPileTransfer
 {
   const _a3d = fs.readFileSync(new URL('../js/arena3d.js', import.meta.url), 'utf8');
   if (!_a3d.includes('v117-dynamic-slot-pads') || !_a3d.includes('SLOT_POS_8')) errs.push('v120: missing dynamic 4/5/8 bench layout');
   if (!_a3d.includes("'p-ben-0':{x:-2.88,z:3.44,s:1.04}")) errs.push('v120: normal 5-bench must match active 1:1 size (s=1.04)');
-  if (!_a3d.includes('v120-symmetric-pad-rows') || !_a3d.includes('v120-fx-pile-transfer')) errs.push('v120: missing symmetric pad rows or fxPileTransfer in arena3d.js');
+  if (!_a3d.includes('v121-uniform-bench-pads') || !_a3d.includes('v120-fx-pile-transfer')) errs.push('v121: missing uniform bench pads or fxPileTransfer in arena3d.js');
+  if (/rgba\(71,85,105,0\.46\)|_wantPad|kind === 'extra'|_getSlotPadTex\(['"]extra['"]\)/.test(_a3d)) errs.push('v121: residual grey/dashed extra bench pad style in arena3d.js');
   const _md = Number(_a3d.match(/MAT_D\s*=\s*([\d.]+)/)?.[1] || 9.4);
   const _ch = Number(_a3d.match(/CH\s*=\s*([\d.]+)/)?.[1] || 1.6);
   for (const m of _a3d.matchAll(/'([pa]-(?:act|ben-\d+))':\{x:[-\d.]+,z:([-\d.]+),s:([\d.]+)\}/g)) {
