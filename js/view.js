@@ -1,11 +1,13 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=122';
-import { Arena3D } from './arena3d.js?v=122';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=122';
-import { Clock, E, bindView } from './engine.js?v=122';
-import { Net } from './net.js?v=122';
-import { Bus } from './bus.js?v=122';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=122';
-import { initMobileShell } from './mobile-shell.js?v=122';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=123';
+import { Arena3D } from './arena3d.js?v=123';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=123';
+import { Clock, E, bindView } from './engine.js?v=123';
+import { Net } from './net.js?v=123';
+import { Bus } from './bus.js?v=123';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=123';
+import { initMobileShell } from './mobile-shell.js?v=123';
+
+import { markHandFlying, landHandCard } from './hand-bridge.js?v=123';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -192,19 +194,11 @@ export const V = {
     }, slotIdx, total);
   },
   _landCard(u) {
-    this._flying.delete(u);
-    const live = $('p-hand')?.querySelector(`[data-u="${u}"]`);
-    if (live) { live.classList.remove('is-flying'); live.style.visibility = ''; }
-    try { Arena3D.layoutHand($('p-hand')); } catch (_) {}
+    landHandCard($('p-hand'), this._flying, u);
   },
   _run3dReveal(added, kind, pzIdxs = []) {
     if (!added.length) return;
-    added.forEach(o => {
-      this._flying.add(o.u);
-      const el = $('p-hand')?.querySelector(`[data-u="${o.u}"]`);
-      if (el) el.classList.add('is-flying');
-    });
-    try { Arena3D.layoutHand($('p-hand')); } catch (_) {}
+    markHandFlying($('p-hand'), this._flying, added.map(o => o.u));
     const fire = (tries = 0) => {
       if (window.__A3D__?.active && window.__A3D__?.ready) {
         if (kind === 'prize') window.__A3D__.fxPrize(pzIdxs, 'p', added, u => this._landCard(u));
@@ -313,7 +307,7 @@ export const V = {
   },
   cleanDrag() {
     qAll('.d-ghost').forEach(g => g.remove());
-    qAll('.hcard').forEach(c => { if (c.style.visibility === 'hidden' && !this._flying.has(c.dataset.u)) c.style.visibility = ''; });
+    qAll('.hcard').forEach(c => { if (c.style.visibility === 'hidden' && !this._flying.has(c.dataset.u) && !c.classList.contains('is-flying')) c.style.visibility = ''; });
     qAll('.fslot.dragging-src').forEach(s => s.classList.remove('dragging-src'));
     qAll('[data-drop]').forEach(e => { e.classList.remove('drop-ok', 'drop-hv'); e.dataset.ok = '0'; });
     $('cast-zone')?.classList.remove('show', 'drop-hv');

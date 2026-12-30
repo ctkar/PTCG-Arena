@@ -80,7 +80,7 @@ body.ar3d-on .d-ghost{border-color:#fde047;box-shadow:0 20px 44px rgba(0,0,0,.85
   .a3d-btn{min-height:21px;padding:2px 6px;font-size:9.5px}
 }
 
-body.ar3d-on #v-battle #p-hand .hcard.is-flying{display:none!important}
+/* v123-flying-placeholder */ body.ar3d-on #v-battle #p-hand .hcard.is-flying,body.ar3d-on #v-battle #p-hand .hcard.is-flying *{visibility:hidden!important;pointer-events:none!important}
 
 /* v87-coin-hud: Sleek non-blocking floating HUD pill for 3D Coin Toss */
 #a3d-coin-hud{

@@ -1,6 +1,7 @@
-import { Bus } from './bus.js?v=122';
-import { isOppPhase } from './fsm.js?v=122';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=122';
+import { Bus } from './bus.js?v=123';
+import { isOppPhase } from './fsm.js?v=123';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=123';
+import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=123';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -980,20 +981,7 @@ export const Arena3D = {
   hideLens() { document.getElementById('a3d-lens')?.classList.remove('open'); },
   layoutHand(handEl) {
     if (!handEl || !this.active) return;
-    const cards = [...handEl.children].filter(el => !el.classList.contains('is-flying')), n = cards.length; if (!n) return;
-    const dockW = Math.max(240, (handEl.parentElement?.clientWidth || (innerWidth * 0.65)) - 36);
-    const cardW = cards[0]?.offsetWidth || Math.min(98, Math.max(60, innerHeight * 0.115));
-    const idealOv = n <= 5 ? -8 : n <= 8 ? -18 : -28;
-    const fitOv = n > 1 ? Math.floor((dockW - cardW) / (n - 1) - cardW) : 0;
-    const ov = n > 1 ? Math.max(-Math.floor(cardW * 0.72), Math.min(idealOv, fitOv)) : 0;
-    const maxA = Math.min(11, Math.max(2.5, (n - 1) * 1.45)), mid = (n - 1) / 2;
-    cards.forEach((el, i) => {
-      const t = mid > 0 ? (i - mid) / mid : 0;
-      el.style.setProperty('--fa', (t * maxA).toFixed(2) + 'deg');
-      el.style.setProperty('--fy', (t * t * 10).toFixed(1) + 'px');
-      el.style.setProperty('--fz', String(10 + i));
-      el.style.setProperty('--f-ov', i === 0 ? '0px' : ov + 'px');
-    });
+    layoutHandStrip(handEl);
   },
   _syncHud(g) {
     const tEl = document.getElementById('a3d-turn'); if (!tEl || !g) return;
@@ -3090,100 +3078,43 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
 
   /* Orthonormal Front-Center Reveal (Deck Draw / Prize Take -> Hold Side-by-Side -> Curved Swoop to Hand) */
   fxRevealToHand(cardObjs = [], fromType = 'deck', prizeIdxs = [], onCardLand = null) {
-    /* v122-live-cam-bench-reveal */
+    /* v123-hand-bridge-reveal */
     if (fromType === 'prize' || fromType === 'search') SFX.play('revealToHand', { delay: 0.24 });
     if (!this.ready || !cardObjs.length) { cardObjs.forEach(o => onCardLand?.(o.u)); return; }
     this._shake = 0;
     const THREE = this.THREE, n = Math.min(cardObjs.length, 7);
     if (this.camKey === 'closeup') this.returnToBattleCam();
-    const dist = 5.35, stagger = 65, dur = n > 3 ? 1.48 : 1.24;
-    this.wake?.(n * stagger + Math.ceil(dur * 1000) + 400);
+    const dist = 5.35, stagger = 60, dur = n > 3 ? 1.46 : 1.24;
+    this.wake?.(n * stagger + Math.ceil(dur * 1000) + 420);
+    const benchRef = new THREE.Vector3(0, MAT_Y + 0.03, 3.44);
 
     const getPose = () => {
-      const posArr = this._camCur?.pos || [this.camera.position.x, this.camera.position.y, this.camera.position.z];
-      const tgtArr = this._camCur?.tgt || [0, 0, 0];
-      const fov = this._camCur?.fov || this.camera.fov || 43.5;
-      const camP = new THREE.Vector3(posArr[0], posArr[1], posArr[2]);
-      const camT = new THREE.Vector3(tgtArr[0], tgtArr[1], tgtArr[2]);
-      const fwd = camT.sub(camP).normalize();
-      const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
-      const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
-      const rot = isPortRot();
-      const vw = Math.max(1, rot ? innerHeight : innerWidth);
-      const vh = Math.max(1, rot ? innerWidth : innerHeight);
-      const aspect = (this.camera && Number.isFinite(this.camera.aspect) && this.camera.aspect > 0) ? this.camera.aspect : (vw / vh);
-      const tanHalf = Math.tan((fov * Math.PI) / 360);
-      const halfH = tanHalf * dist;
-      const halfW = halfH * aspect;
-      const basis = new THREE.Matrix4().makeBasis(right, fwd.clone().negate(), up.clone().negate());
-      const faceQuat = new THREE.Quaternion().setFromRotationMatrix(basis);
-      const relB = new THREE.Vector3(0, MAT_Y + 0.03, 3.44).sub(camP);
-      const bz = Math.max(0.5, relB.dot(fwd));
-      const benchNy = relB.dot(up) / (bz * tanHalf);
-      let dockTopSy = 0.82, dockL = 0.12, dockR = 0.88, dockCy = 0.90;
-      try {
-        const dockEl = document.getElementById('p-hand') || document.getElementById('hand-dock');
-        if (dockEl) {
-          const dr = dockEl.getBoundingClientRect();
-          if (dr.width > 0 && dr.height > 0) {
-            const p1 = toPt(dr.left, dr.top), p2 = toPt(dr.right, dr.bottom);
-            dockTopSy = Math.max(0.68, Math.min(0.94, Math.min(p1.y, p2.y) / vh));
-            dockL = Math.max(0.06, Math.min(p1.x, p2.x) / vw);
-            dockR = Math.min(0.94, Math.max(p1.x, p2.x) / vw);
-            dockCy = Math.max(0.76, Math.min(0.96, ((p1.y + p2.y) * 0.5) / vh));
-          }
-        }
-      } catch {}
-      const baseHFrac = n <= 4 ? 0.24 : 0.21;
-      const maxWFrac = 0.84 / (n * 1.12);
-      const cardHFrac = Math.min(baseHFrac, maxWFrac * (1.29 / 0.92) * aspect);
-      const cardH = Math.max(0.45, cardHFrac * 2 * halfH);
+      const f = projectCameraFrame(THREE, this.camera, this._camCur, dist);
+      const dock = measureHandDock();
+      const baseHFrac = n <= 4 ? 0.23 : 0.205;
+      const maxWFrac = 0.82 / (n * 1.12);
+      const cardHFrac = Math.min(baseHFrac, maxWFrac * (1.29 / 0.92) * f.aspect);
+      const cardH = Math.max(0.45, cardHFrac * 2 * f.halfH);
       const cardW = cardH * (0.92 / 1.29);
-      const stepNx = (cardW * 1.12) / halfW;
-      const benchSy = (1 - benchNy) * 0.5;
-      const maxSafeSy = Math.max(0.54, dockTopSy - 0.015 - cardHFrac * 0.5);
-      const revSy = Math.max(0.55, Math.min(0.67, Math.min(benchSy, maxSafeSy)));
-      const revNy = 1 - revSy * 2;
-      const at = (nx, ny) => camP.clone().addScaledVector(fwd, dist).addScaledVector(right, nx * halfW).addScaledVector(up, ny * halfH);
-      return { camP, fwd, right, up, vw, vh, aspect, halfW, halfH, faceQuat, cardH, cardW, cardHFrac, stepNx, revNy, dockL, dockR, dockCy, at };
+      const stepNx = (cardW * 1.12) / f.halfW;
+      const benchSy = (1 - f.worldToNdcY(benchRef)) * 0.5;
+      const maxSafeSy = Math.max(0.54, dock.topSy - 0.015 - cardHFrac * 0.5);
+      const revSy = Math.max(0.55, Math.min(0.65, Math.min(benchSy, maxSafeSy)));
+      return { ...f, dock, cardH, cardW, cardHFrac, stepNx, revNy: 1 - revSy * 2 };
     };
 
     const initPose = getPose();
     const initCardW = initPose.cardW, initCardH = initPose.cardH;
     const deckSrc = new THREE.Vector3(DECK_POS.p.x, MAT_Y + 0.42, DECK_POS.p.z);
+    const disSrc = new THREE.Vector3(DIS_POS.p.x, MAT_Y + 0.32, DIS_POS.p.z);
 
     cardObjs.slice(0, n).forEach((o, i) => {
       const pMeshPos = fromType === 'prize' ? this._prizeMeshFor('p', prizeIdxs[i])?.position : null;
       const srcP = fromType === 'prize'
         ? (pMeshPos ? pMeshPos.clone() : new THREE.Vector3(-5.65, 0.2, 2.48))
-        : deckSrc.clone();
+        : (fromType === 'discard' ? disSrc.clone() : deckSrc.clone());
       const idxOff = i - (n - 1) / 2;
-      const uEsc = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(String(o.u)) : String(o.u).replace(/"/g, '\\"');
-
-      const readHandTarget = (pose) => {
-        let tgtSx = pose.dockL + (pose.dockR - pose.dockL) * (n > 1 ? i / (n - 1) : 0.5);
-        let tgtSy = pose.dockCy;
-        let tgtHFrac = Math.min(0.18, pose.cardHFrac * 0.72);
-        try {
-          const cardEl = document.querySelector('#p-hand [data-u="' + uEsc + '"]');
-          if (cardEl) {
-            const cr = cardEl.getBoundingClientRect();
-            if (cr.width > 4 && cr.height > 4) {
-              const c1 = toPt(cr.left, cr.top), c2 = toPt(cr.right, cr.bottom);
-              const rawSx = ((c1.x + c2.x) * 0.5) / pose.vw;
-              const rawSy = ((c1.y + c2.y) * 0.5) / pose.vh;
-              if (rawSx > 0.02 && rawSx < 0.98) tgtSx = Math.max(0.05, Math.min(0.95, rawSx));
-              if (rawSy > 0.65 && rawSy < 0.99) tgtSy = rawSy;
-              const chPx = Math.abs(c2.y - c1.y);
-              if (chPx > 24) tgtHFrac = Math.max(0.08, Math.min(0.28, chPx / pose.vh));
-            }
-          }
-        } catch {}
-        const tgtNx = tgtSx * 2 - 1;
-        const tgtNy = Math.min(pose.revNy - 0.14, 1 - tgtSy * 2);
-        const tgtSc = Math.max(0.32, Math.min(1.08, (tgtHFrac * 2 * pose.halfH) / initCardH));
-        return { tgtNx, tgtNy, tgtSc };
-      };
+      const zOff = i * 0.012;
 
       this._sched(() => {
         SFX.play(fromType === 'prize' ? 'en' : 'draw');
@@ -3198,32 +3129,33 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
           update: u => {
             const pose = getPose();
             const revNx = idxOff * pose.stepNx;
-            const revPos = pose.at(revNx, pose.revNy);
+            const revPos = pose.at(revNx, pose.revNy, zOff);
             const fovSc = pose.cardH / initCardH;
-            if (u < 0.20) {
-              const e = 1 - Math.pow(1 - u / 0.20, 2.5);
-              slab.position.lerpVectors(srcP, revPos, e).addScaledVector(pose.up, Math.sin(e * Math.PI) * 0.28);
+            if (u < 0.18) {
+              const e = 1 - Math.pow(1 - u / 0.18, 2.5);
+              slab.position.lerpVectors(srcP, revPos, e).addScaledVector(pose.up, Math.sin(e * Math.PI) * 0.24);
               slab.quaternion.slerpQuaternions(startQ, pose.faceQuat, e);
-              slab.scale.setScalar((0.68 + (1.06 - 0.68) * e) * fovSc);
-            } else if (u < 0.54) {
-              const bu = Math.min(1, (u - 0.20) / 0.16);
+              slab.scale.setScalar((0.68 + (1.05 - 0.68) * e) * fovSc);
+            } else if (u < 0.50) {
+              const bu = Math.min(1, (u - 0.18) / 0.15);
               slab.position.copy(revPos);
               slab.quaternion.copy(pose.faceQuat);
-              slab.scale.setScalar((1.06 - 0.06 * bu) * fovSc);
+              slab.scale.setScalar((1.05 - 0.05 * bu) * fovSc);
             } else {
-              // Strictly monotonic downward pull directly into live [data-u] hand card rect
-              const t = Math.min(1, (u - 0.54) / 0.46);
+              // Strictly monotonic pull straight into live [data-u] placeholder rect + exact fan angle
+              const t = Math.min(1, (u - 0.50) / 0.50);
               const et = t * t * (3 - 2 * t);
-              const { tgtNx, tgtNy, tgtSc } = readHandTarget(pose);
-              const ctrlNx = revNx + (tgtNx - revNx) * 0.38;
-              const ctrlNy = pose.revNy + (tgtNy - pose.revNy) * 0.32;
+              const slot = measureHandSlot(o.u, { idx: i, total: n, dock: pose.dock, fallbackHFrac: Math.min(0.18, pose.cardHFrac * 0.72) });
+              const tgtNy = Math.min(pose.revNy - 0.12, slot.ny);
+              const tgtSc = Math.max(0.32, Math.min(1.12, (slot.hFrac * 2 * pose.halfH) / initCardH));
+              const ctrlNx = revNx + (slot.nx - revNx) * 0.42;
+              const ctrlNy = pose.revNy + (tgtNy - pose.revNy) * 0.36;
               const inv = 1 - et;
-              const curNx = inv * inv * revNx + 2 * inv * et * ctrlNx + et * et * tgtNx;
+              const curNx = inv * inv * revNx + 2 * inv * et * ctrlNx + et * et * slot.nx;
               const curNy = inv * inv * pose.revNy + 2 * inv * et * ctrlNy + et * et * tgtNy;
-              slab.position.copy(pose.at(curNx, curNy));
+              slab.position.copy(pose.at(curNx, curNy, zOff));
               const bank = Math.sin(et * Math.PI);
-              const dxDir = Math.max(-1, Math.min(1, tgtNx - revNx));
-              tiltQ.setFromEuler(new THREE.Euler(0.14 * bank, -dxDir * 0.09 * bank, 0));
+              tiltQ.setFromEuler(new THREE.Euler(0.12 * bank, slot.faRad * et, 0));
               slab.quaternion.copy(pose.faceQuat).multiply(tiltQ);
               slab.scale.setScalar(fovSc + (tgtSc - fovSc) * et);
             }

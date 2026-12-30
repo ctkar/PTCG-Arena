@@ -128,14 +128,28 @@ if (ver) {
   if (!_eg.includes('v118-field-energy-source-tags') || !_eg.includes('v117-live-modal-timer')) errs.push('v120: missing field energy source tags or live modal timer');
 }
 
-// v122-regression-gate: live-camera bench-level reveal + monotonic drag-down to exact [data-u] hand slot
+// v123-regression-gate: modular hand-bridge 2D<->3D alignment + placeholder visibility lock (never display:none)
 {
+  const _hbPath = new URL('../js/hand-bridge.js', import.meta.url);
+  if (!fs.existsSync(_hbPath)) errs.push('v123: missing js/hand-bridge.js module');
+  else {
+    const _hb = fs.readFileSync(_hbPath, 'utf8');
+    if (!_hb.includes('v123-hand-bridge') || !_hb.includes('measureHandSlot(') || !_hb.includes('layoutHandStrip(') || !_hb.includes('#p-hand [data-u=')) errs.push('v123: incomplete js/hand-bridge.js exports');
+  }
+  const _swTxt = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  if (!_swTxt.includes('./js/hand-bridge.js')) errs.push('v123: sw.js CORE missing ./js/hand-bridge.js');
+  const _css3 = fs.readFileSync(new URL('../css/arena3d.css', import.meta.url), 'utf8');
+  if (/\.is-flying\s*\{[^}]*display\s*:\s*none/i.test(_css3)) errs.push('v123: .is-flying must never use display:none (collapses hand slot to 0x0)');
+  if (!_css3.includes('v123-flying-placeholder') || !/\.is-flying[^}]*visibility\s*:\s*hidden/i.test(_css3)) errs.push('v123: missing visibility:hidden placeholder rule on .is-flying');
   const _a3d = fs.readFileSync(new URL('../js/arena3d.js', import.meta.url), 'utf8');
+  if (!_a3d.includes('layoutHandStrip(handEl)') || _a3d.includes("!el.classList.contains('is-flying')")) errs.push('v123: layoutHand must lay out .is-flying placeholders via layoutHandStrip');
   const _rs = _a3d.indexOf('fxRevealToHand(');
   const _re = _rs >= 0 ? _a3d.indexOf('fxHandToPile(', _rs) : -1;
   const _rb = (_rs >= 0 && _re > _rs) ? _a3d.slice(_rs, _re) : '';
-  if (!_rb.includes('v122-live-cam-bench-reveal') || !_rb.includes('#p-hand [data-u=')) errs.push('v122: missing live-cam bench reveal or [data-u] hand target in fxRevealToHand');
-  if (/addScaledVector\(up,\s*0\.65\)|handTgt\.copy\(camP\)|const preset = CAMS\[/.test(_rb)) errs.push('v122: residual upward hump or static preset camera bug in fxRevealToHand');
+  if (!_rb.includes('v123-hand-bridge-reveal') || !_rb.includes('measureHandSlot(') || !_rb.includes('projectCameraFrame(')) errs.push('v123: fxRevealToHand must use hand-bridge measureHandSlot & projectCameraFrame');
+  if (/addScaledVector\(up,\s*0\.65\)|handTgt\.copy\(camP\)|const preset = CAMS\[/.test(_rb)) errs.push('v123: residual upward hump or static preset camera bug in fxRevealToHand');
+  const _vw = fs.readFileSync(new URL('../js/view.js', import.meta.url), 'utf8');
+  if (!_vw.includes('markHandFlying(') || !_vw.includes('landHandCard(') || !_vw.includes("!c.classList.contains('is-flying')")) errs.push('v123: view.js missing hand-bridge flight lock or cleanDrag guard');
 }
 
 if (errs.length) {
