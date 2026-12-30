@@ -1,13 +1,13 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=126';
-import { Arena3D } from './arena3d.js?v=126';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=126';
-import { Clock, E, bindView } from './engine.js?v=126';
-import { Net } from './net.js?v=126';
-import { Bus } from './bus.js?v=126';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=126';
-import { initMobileShell } from './mobile-shell.js?v=126';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=128';
+import { Arena3D } from './arena3d.js?v=128';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=128';
+import { Clock, E, bindView } from './engine.js?v=128';
+import { Net } from './net.js?v=128';
+import { Bus } from './bus.js?v=128';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=128';
+import { initMobileShell } from './mobile-shell.js?v=128';
 
-import { markHandFlying, landHandCard } from './hand-bridge.js?v=126';
+import { markHandFlying, landHandCard } from './hand-bridge.js?v=128';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -497,6 +497,21 @@ export const V = {
     const ov = $('ptcg-zoom');
     if (ov) { ov.classList.remove('open'); ov.innerHTML = ''; }
   },
+  /* v128-scroll-click-guard */
+  _bindScrollGuard(el) {
+    if (!el || el.dataset.sgBound) return;
+    el.dataset.sgBound = '1';
+    let sx = 0, sy = 0, moved = false, tm = null;
+    const freeze = () => {
+      el.classList.add('is-scrolling');
+      clearTimeout(tm);
+      tm = setTimeout(() => el.classList.remove('is-scrolling'), 130);
+    };
+    el.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; moved = false; }, { passive: true });
+    el.addEventListener('pointermove', e => { if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) { moved = true; freeze(); } }, { passive: true });
+    el.addEventListener('scroll', freeze, { passive: true });
+    el.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+  },
   abortOpenInput() {
     this.closeZoom?.();
     if (typeof this._abortModal === 'function') {
@@ -578,7 +593,7 @@ export const V = {
         }
       };
       const grid = $('pm-grid');
-      /* v125-pm-wheel-x */ if (grid) { grid.addEventListener('wheel', e => { const sc = e.target.closest('.pm-cards'); if (sc && sc.scrollWidth > sc.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) { e.preventDefault(); sc.scrollLeft += e.deltaY * 1.15; } }, { passive: false }); }
+      /* v125-pm-wheel-x */ if (grid) { grid.querySelectorAll('.pm-cards').forEach(sc => this._bindScrollGuard(sc)); grid.addEventListener('wheel', e => { const sc = e.target.closest('.pm-cards'); if (sc && sc.scrollWidth > sc.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) { e.preventDefault(); sc.scrollLeft += e.deltaY * 1.15; } }, { passive: false }); }
       if (hasSlots && grid) {
         grid.addEventListener('pointerover', e => {
           const sk = e.target.closest('[data-pmslot]')?.dataset?.pmslot;
@@ -1792,7 +1807,7 @@ export const V = {
       }).join('');
       const foot = `${cancel ? '<button class="btn" id="dp-can">取消</button>' : ''}${minPick === 0 ? '<button class="btn" id="dp-skip">不選擇</button>' : ''}<button class="btn btn-p" id="dp-ok" ${minPick === 0 ? '' : 'disabled'}>確認 0/${maxPick}</button>`;
       this.sheet(title, `0/${maxPick}`, `<div class="dk-row-grid">${cards}</div>`, foot, tag);
-      const box = $('mbox'), btns = [...box.querySelectorAll('[data-dpid]')], bg = box.querySelector('.m-drag .badge'), ok = $('dp-ok');
+      const box = $('mbox'); this._bindScrollGuard(box.querySelector('.dk-row-grid')); const btns = [...box.querySelectorAll('[data-dpid]')], bg = box.querySelector('.m-drag .badge'), ok = $('dp-ok');
       const sync = () => {
         const cnt = tot();
         btns.forEach(b => {
@@ -1827,6 +1842,7 @@ export const V = {
       const foot = `${cancel ? '<button class="btn" id="pk-can">取消</button>' : ''}${need > 1 ? `<button class="btn btn-p" id="pk-ok" disabled>確認 0/${need}</button>` : ''}`;
       this.sheet(title, left ? `${left}秒` : `0/${need}`, `<div class="m-cards">${cards}</div>`, foot, tag);
       const box = $('mbox'), bg = box.querySelector('.m-drag .badge'), ok = $('pk-ok');
+      /* v127-mcards-wheel-x */ const _mc = box.querySelector('.m-cards'); if (_mc) { this._bindScrollGuard(_mc); _mc.addEventListener('wheel', e => { if (_mc.scrollWidth > _mc.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) { e.preventDefault(); _mc.scrollLeft += e.deltaY * 1.15; } }, { passive: false }); }
       box.querySelector('.m-cards').onclick = e => {
         const b = e.target.closest('[data-pi]'); if (!b) return;
         const i = +b.dataset.pi;

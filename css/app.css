@@ -585,14 +585,18 @@ body.ar3d-on .ptcg-team-rail{display:flex}
 .modal.open.mid-sheet:not(.peek) .m-foot{flex:0 0 auto!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;flex-wrap:wrap!important;gap:6px!important;padding-top:8px!important;margin-top:2px!important;border-top:1px solid rgba(148,163,184,.28)!important;background:var(--s1)!important;position:relative;z-index:2}
 .modal.open.mid-sheet:not(.peek) .m-body-hide > .g2{flex:0 0 auto!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important;padding-top:8px!important;border-top:1px solid rgba(148,163,184,.28)!important;background:var(--s1)!important}
 .modal.open.mid-sheet:not(.peek) .m-foot .btn{flex-shrink:0}
-/* v126-pinkbox-pm-v124-cards */
-.pm-cards{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:8px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:4px 2px 6px!important;touch-action:pan-x;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
-.pm-cards>.pk-wrap{flex:0 0 104px!important;width:104px!important}
+/* v128-zero-twitch-scroll-picker */
+.pm-cards .m-card-btn:hover,.m-cards .m-card-btn:hover,.dk-row-grid .m-card-btn:hover{transform:none!important;border-color:var(--gold)!important;box-shadow:0 0 0 2px rgba(250,204,21,.65)!important}
+@media (hover:none),(pointer:coarse){.m-card-btn:hover,.dk-zoom-btn:hover{transform:none!important}}
+.is-scrolling .m-card-btn,.is-scrolling .pk-wrap,.is-scrolling .dk-grp{pointer-events:none!important}
+/* v127-unified-deckpick-row-wide */
+.pm-cards,.modal.open.mid-sheet:not(.peek) .m-cards{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:10px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:6px 4px 8px!important;align-items:flex-start!important;justify-content:flex-start!important;touch-action:pan-x;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.pm-cards>.pk-wrap,.modal.open.mid-sheet:not(.peek) .m-cards>.pk-wrap{flex:0 0 104px!important;width:104px!important}
 .pm-grp{padding:6px 8px!important}
-.modal.open.mid-sheet:not(.peek) #mbox,.modal.open.mid-sheet:not(.peek) .mbox{width:min(62vw,560px)!important;max-height:min(74dvh,420px)!important;padding:8px 10px!important;gap:6px!important}
+.modal.open.mid-sheet:not(.peek) #mbox,.modal.open.mid-sheet:not(.peek) .mbox{width:min(90vw,740px)!important;max-height:min(76dvh,420px)!important;padding:8px 12px!important;gap:6px!important}
 @media (max-width:760px),(max-height:520px){
-  .modal.open.mid-sheet:not(.peek) #mbox,.modal.open.mid-sheet:not(.peek) .mbox{width:min(74vw,520px)!important;max-height:min(76dvh,360px)!important;padding:7px 9px!important;gap:5px!important}
-  .pm-cards>.pk-wrap{flex:0 0 88px!important;width:88px!important}
+  .modal.open.mid-sheet:not(.peek) #mbox,.modal.open.mid-sheet:not(.peek) .mbox{width:min(92vw,680px)!important;max-height:min(76dvh,360px)!important;padding:7px 10px!important;gap:5px!important}
+  .pm-cards>.pk-wrap,.modal.open.mid-sheet:not(.peek) .m-cards>.pk-wrap{flex:0 0 88px!important;width:88px!important}
 }
 @media (max-width:760px),(max-height:520px){
   .modal.open.mid-sheet:not(.peek) #mbox,
