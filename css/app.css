@@ -563,3 +563,20 @@ body.ar3d-on .ptcg-team-rail{display:flex}
   .pz-img{height:min(44vh,300px);max-width:74vw}
   .pz-info{width:100%;max-height:none;overflow:visible}
 }
+
+/* v119-sheet-pin-footer: Keep confirm/cancel footer permanently pinned inside ALL mid-sheet modals */
+.modal.open.mid-sheet:not(.peek) #mbox,
+.modal.open.mid-sheet:not(.peek) .mbox{display:flex!important;flex-direction:column!important;max-height:min(84dvh,640px)!important;overflow:hidden!important}
+.modal.open.mid-sheet:not(.peek) .m-drag{flex:0 0 auto!important}
+.modal.open.mid-sheet:not(.peek) .m-body-hide{flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;gap:7px!important}
+.modal.open.mid-sheet:not(.peek) #pm-dmg{flex:0 0 auto!important}
+.modal.open.mid-sheet:not(.peek) #pm-grid,
+.modal.open.mid-sheet:not(.peek) #ep-g,
+.modal.open.mid-sheet:not(.peek) .m-cards{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain}
+.modal.open.mid-sheet:not(.peek) .m-foot{flex:0 0 auto!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;flex-wrap:wrap!important;gap:6px!important;padding-top:8px!important;margin-top:2px!important;border-top:1px solid rgba(148,163,184,.28)!important;background:var(--s1)!important;position:relative;z-index:2}
+.modal.open.mid-sheet:not(.peek) .m-body-hide > .g2{flex:0 0 auto!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important;padding-top:8px!important;border-top:1px solid rgba(148,163,184,.28)!important;background:var(--s1)!important}
+.modal.open.mid-sheet:not(.peek) .m-foot .btn{flex-shrink:0}
+@media (max-width:760px),(max-height:520px){
+  .modal.open.mid-sheet:not(.peek) #mbox,
+  .modal.open.mid-sheet:not(.peek) .mbox{max-height:min(86dvh,440px)!important}
+}

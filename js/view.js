@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=118';
-import { Arena3D } from './arena3d.js?v=118';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=118';
-import { Clock, E, bindView } from './engine.js?v=118';
-import { Net } from './net.js?v=118';
-import { Bus } from './bus.js?v=118';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=118';
-import { initMobileShell } from './mobile-shell.js?v=118';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=119';
+import { Arena3D } from './arena3d.js?v=119';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=119';
+import { Clock, E, bindView } from './engine.js?v=119';
+import { Net } from './net.js?v=119';
+import { Bus } from './bus.js?v=119';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=119';
+import { initMobileShell } from './mobile-shell.js?v=119';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -557,17 +557,17 @@ export const V = {
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px">${g.list.map(x => renderItem(x.it, x.idx)).join('')}</div>
           </div>`;
         }).join('');
-        bodyHtml = `<div id="pm-grid" style="display:flex;flex-direction:column;gap:8px;max-height:54vh;overflow-y:auto;padding:2px">${sections}</div>`;
+        bodyHtml = `<div id="pm-grid" style="display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0;overflow-y:auto;padding:2px">${sections}</div>`;
       } else {
-        bodyHtml = `<div id="pm-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;max-height:52vh;overflow-y:auto;padding:2px">${items.map(renderItem).join('')}</div>`;
+        bodyHtml = `<div id="pm-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;flex:1 1 auto;min-height:0;overflow-y:auto;padding:2px">${items.map(renderItem).join('')}</div>`;
       }
-      const foot = `${hasSlots ? '<span class="dk-hint">移過或點擊會同步點亮場上該隻寶可夢</span>' : ''}${cancel ? '<button type="button" class="btn" id="pm-cancel">取消</button>' : ''}<button type="button" class="btn btn-p" id="pm-ok"${min > 0 ? ' disabled' : ''}>確認</button>`;
+      const foot = `${hasSlots ? '<span class="dk-hint">移過或點擊會同步點亮場上該隻寶可夢</span>' : ''}${cancel ? '<button type="button" class="btn" id="pm-cancel">取消</button>' : ''}<button type="button" class="btn btn-p" id="pm-ok"${min > 0 ? ' disabled' : ''}>確認 0/${max}</button>`;
       this.sheet(title, `已選 0 / ${max}`, `${perDmg ? '<div id="pm-dmg" style="font-size:12px;color:var(--gold);font-weight:900">預計追加傷害：0</div>' : ''}${bodyHtml}`, foot, 'pm');
       const syncUi = () => {
         const cntEl = $('mbox')?.querySelector('.m-drag .badge'), okBtn = $('pm-ok'), dmgEl = $('pm-dmg');
         if (cntEl) cntEl.textContent = `已選 ${sel.size} / ${max}`;
         if (dmgEl) dmgEl.textContent = `預計追加傷害：${sel.size * perDmg}`;
-        if (okBtn) okBtn.disabled = sel.size < min || sel.size > max;
+        if (okBtn) { okBtn.disabled = sel.size < min || sel.size > max; okBtn.textContent = `確認 ${sel.size}/${max}`; }
         document.querySelectorAll('#pm-grid .pm-item').forEach(el => {
           const on = sel.has(+el.dataset.pm);
           el.style.borderColor = on ? '#4ade80' : 'rgba(148,163,184,.32)';
@@ -1774,7 +1774,7 @@ export const V = {
   /* Unified Solid-Slate Draggable Sheet & Exclusive-Call 3D Coin System */
   sheet(title, badge, body, foot = '', tag = 'pick') {
     const isPeek = $('modal')?.classList.contains('peek');
-    this.modal(`<div class="btw m-drag"><strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(title)}</strong><div class="row">${badge ? `<span class="badge mono">${badge}</span>` : ''}<button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">${isPeek ? '展開選牌' : '收起看全場'}</button></div></div><div class="m-body-hide col" style="gap:7px">${body}${foot ? `<div class="row" style="justify-content:flex-end">${foot}</div>` : ''}</div>`, 1, { midSheet: true, keepPeek: true, tag });
+    this.modal(`<div class="btw m-drag"><strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(title)}</strong><div class="row">${badge ? `<span class="badge mono">${badge}</span>` : ''}<button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">${isPeek ? '展開選牌' : '收起看全場'}</button></div></div><div class="m-body-hide col" style="gap:7px">${body}${foot ? `<div class="row m-foot" style="justify-content:flex-end">${foot}</div>` : ''}</div>`, 1, { midSheet: true, keepPeek: true, tag });
   },
   deckPick({ title, deck, filterFn, maxPick = 1, minPick = 1, cancel = 0, tag = 'sta' }) {
     return new Promise(res => {

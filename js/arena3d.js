@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=118';
-import { isOppPhase } from './fsm.js?v=118';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=118';
+import { Bus } from './bus.js?v=119';
+import { isOppPhase } from './fsm.js?v=119';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=119';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -31,8 +31,8 @@ const CAMS = {
   battle:   { pos:[0, 11.15, 11.85], tgt:[0, -0.04, 0.92], fov:43.5 },
   overview: { pos:[0, 15.6, 3.5],  tgt:[0,  0.00, 0.40], fov:43 },
   closeup:  { pos:[3.5, 4.3, 5.5], tgt:[-0.15, 0.25, 0.15], fov:38 },
-  pFocus:   { pos:[0, 5.65, 9.10], tgt:[0, -0.04, 2.45], fov:40 },
-  aFocus:   { pos:[0, 6.40, 4.30], tgt:[0, -0.04, -2.35], fov:41 }
+  pFocus:   { pos:[0, 9.10, 4.65], tgt:[0,  0.00, 2.85], fov:43 },
+  aFocus:   { pos:[0, 9.10, -0.40], tgt:[0, 0.00, -2.20], fov:43 }
 };
 
 const isPortRot = () => innerWidth < innerHeight && innerWidth <= 950;
@@ -576,13 +576,40 @@ export const Arena3D = {
     if (!on) { this._clearTimers(); this._hitStop = 0; this._shake = 0; this._oppFlyingCount = 0; this._oppReserved = 0; document.getElementById('a3d-cutin')?.remove(); this.clearCoin(0); document.body.classList.remove('ar3d-on', 'ar3d-drawer-open'); this.clearDragArc(); this.hideLens(); if (this._idleTm) { clearTimeout(this._idleTm); this._idleTm = 0; } if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; } }
     else if (this.enabled && this.ready) { document.body.classList.add('ar3d-on'); this._onResize(); this.wake(900); }
   },
-  setCamera(k, priority = 1, silent = false) { this.wake?.(900);
+  _resolveCamTarget(k) {
+    const _baseTg = CAMS[k] || CAMS.battle;
+    const _mobCam = k === 'battle' && Math.min(window.innerWidth, window.innerHeight) <= 520;
+    return _mobCam
+      ? { pos: [_baseTg.pos[0], _baseTg.pos[1] + 0.5, _baseTg.pos[2] + 0.6], tgt: [_baseTg.tgt[0], _baseTg.tgt[1], _baseTg.tgt[2] + 0.58], fov: _baseTg.fov }
+      : _baseTg;
+  },
+  setCamera(k, priority = 1, silent = false) {
     if (this._camLock && priority < (this._camLock.p || 0) && Date.now() < this._camLock.until) return;
     if (priority >= 2) this._camLock = { p: priority, until: Date.now() + 900 };
     if (!CAMS[k]) return;
     const changed = this.camKey !== k;
+    const tg = this._resolveCamTarget(k);
+    const distRem = this._camCur ? Math.hypot(tg.pos[0] - this._camCur.pos[0], tg.pos[1] - this._camCur.pos[1], tg.pos[2] - this._camCur.pos[2]) : 0;
+    if (this.ready && this._camCur && (changed || distRem > 0.02)) {
+      this._camTween = {
+        fromPos: [...this._camCur.pos],
+        fromTgt: [...this._camCur.tgt],
+        fromFov: this._camCur.fov,
+        toPos: [...tg.pos],
+        toTgt: [...tg.tgt],
+        toFov: tg.fov,
+        key: k,
+        t: 0,
+        dur: (k === 'closeup' || this.camKey === 'closeup') ? 0.48 : 0.62
+      };
+    }
     this.camKey = k;
     document.querySelectorAll('[data-a3d-cam]').forEach(b => b.classList.toggle('on', b.dataset.a3dCam === k));
+    this.wake?.(950);
+    if (this.active && this.ready && !this._raf && !document.hidden) {
+      this._lastFrame = 0;
+      this._raf = requestAnimationFrame(() => this._loop());
+    }
     if (!silent && changed) SFX.play('tap');
   },
   setCam(k, autoMs = 0) {
@@ -1942,7 +1969,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
         if (bs && this._camTimer) { clearTimeout(this._camTimer); this._camTimer = null; }
         if (!this._autoCamActive) this._autoCamSaved = (this.camKey === 'pFocus' || this.camKey === 'aFocus') ? 'battle' : this.camKey;
         this._autoCamActive = wantCam;
-        if (!this._camTimer && this.camKey !== wantCam) this.setCamera(wantCam, 2, true);
+        if (!this._camTimer && this.camKey !== wantCam) this.setCamera(wantCam, 1, true);
       } else if (this._autoCamActive) {
         const prev = this._autoCamSaved || 'battle';
         this._autoCamActive = null;
@@ -3514,17 +3541,34 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       if (u >= 1) { (p.parent || this.scene).remove(p.m); p.m.material.dispose(); this._particles.splice(i, 1); }
     }
 
-    const _baseTg = CAMS[this.camKey] || CAMS.battle;
-    const _mobCam = this.camKey === 'battle' && Math.min(window.innerWidth, window.innerHeight) <= 520;
-    const tg = _mobCam ? { pos: [_baseTg.pos[0], _baseTg.pos[1] + 0.5, _baseTg.pos[2] + 0.6], tgt: [_baseTg.tgt[0], _baseTg.tgt[1], _baseTg.tgt[2] + 0.58], fov: _baseTg.fov } : _baseTg;
-    const lr = Math.min(1, dt * 6.5);
-    for (let i = 0; i < 3; i++) {
-      const dp = tg.pos[i] - this._camCur.pos[i], dtg = tg.tgt[i] - this._camCur.tgt[i];
-      if (Math.abs(dp) > 0.004) { this._camCur.pos[i] += dp * lr; _needFast = true; } else this._camCur.pos[i] = tg.pos[i];
-      if (Math.abs(dtg) > 0.004) { this._camCur.tgt[i] += dtg * lr; _needFast = true; } else this._camCur.tgt[i] = tg.tgt[i];
+    /* v119-smooth-cam-tween */
+    const _baseTg = this._resolveCamTarget(this.camKey);
+    if (this._camTween) {
+      const tw = this._camTween;
+      tw.toPos = [..._baseTg.pos]; tw.toTgt = [..._baseTg.tgt]; tw.toFov = _baseTg.fov;
+      tw.t = Math.min(1, tw.t + dt / tw.dur);
+      const u = tw.t;
+      const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+      const dist = Math.hypot(tw.toPos[0] - tw.fromPos[0], tw.toPos[1] - tw.fromPos[1], tw.toPos[2] - tw.fromPos[2]);
+      const arcLift = Math.sin(e * Math.PI) * Math.min(1.5, dist * 0.14);
+      for (let i = 0; i < 3; i++) {
+        this._camCur.pos[i] = tw.fromPos[i] + (tw.toPos[i] - tw.fromPos[i]) * e;
+        this._camCur.tgt[i] = tw.fromTgt[i] + (tw.toTgt[i] - tw.fromTgt[i]) * e;
+      }
+      this._camCur.pos[1] += arcLift;
+      this._camCur.fov = tw.fromFov + (tw.toFov - tw.fromFov) * e;
+      if (u >= 1) this._camTween = null;
+      else _needFast = true;
+    } else {
+      const lr = Math.min(1, dt * 6.5);
+      for (let i = 0; i < 3; i++) {
+        const dp = _baseTg.pos[i] - this._camCur.pos[i], dtg = _baseTg.tgt[i] - this._camCur.tgt[i];
+        if (Math.abs(dp) > 0.004) { this._camCur.pos[i] += dp * lr; _needFast = true; } else this._camCur.pos[i] = _baseTg.pos[i];
+        if (Math.abs(dtg) > 0.004) { this._camCur.tgt[i] += dtg * lr; _needFast = true; } else this._camCur.tgt[i] = _baseTg.tgt[i];
+      }
+      const df = _baseTg.fov - this._camCur.fov;
+      if (Math.abs(df) > 0.05) { this._camCur.fov += df * lr; _needFast = true; } else this._camCur.fov = _baseTg.fov;
     }
-    const df = tg.fov - this._camCur.fov;
-    if (Math.abs(df) > 0.05) { this._camCur.fov += df * lr; _needFast = true; } else this._camCur.fov = tg.fov;
     const sx = this._shake > 0.005 ? (Math.random() - 0.5) * this._shake : 0, sy = this._shake > 0.005 ? (Math.random() - 0.5) * this._shake : 0; this._shake *= Math.pow(0.04, dt);
     this.camera.position.set(this._camCur.pos[0] + sx, this._camCur.pos[1] + sy, this._camCur.pos[2]);
     if (this._boardTheme?.update(dt)) _needFast = true;
