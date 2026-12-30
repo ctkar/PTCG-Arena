@@ -128,6 +128,16 @@ if (ver) {
   if (!_eg.includes('v118-field-energy-source-tags') || !_eg.includes('v117-live-modal-timer')) errs.push('v120: missing field energy source tags or live modal timer');
 }
 
+// v122-regression-gate: live-camera bench-level reveal + monotonic drag-down to exact [data-u] hand slot
+{
+  const _a3d = fs.readFileSync(new URL('../js/arena3d.js', import.meta.url), 'utf8');
+  const _rs = _a3d.indexOf('fxRevealToHand(');
+  const _re = _rs >= 0 ? _a3d.indexOf('fxHandToPile(', _rs) : -1;
+  const _rb = (_rs >= 0 && _re > _rs) ? _a3d.slice(_rs, _re) : '';
+  if (!_rb.includes('v122-live-cam-bench-reveal') || !_rb.includes('#p-hand [data-u=')) errs.push('v122: missing live-cam bench reveal or [data-u] hand target in fxRevealToHand');
+  if (/addScaledVector\(up,\s*0\.65\)|handTgt\.copy\(camP\)|const preset = CAMS\[/.test(_rb)) errs.push('v122: residual upward hump or static preset camera bug in fxRevealToHand');
+}
+
 if (errs.length) {
   console.error('[VALIDATE FAIL]\n - ' + errs.join('\n - '));
   process.exit(1);
