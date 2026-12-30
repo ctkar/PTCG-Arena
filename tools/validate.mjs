@@ -208,6 +208,21 @@ if (ver) {
   if (!_eg.includes('v131-jewel-fly-guard') || !_eg.includes("this.draw('a', 7, 1)")) errs.push('v131: missing jewel seeker _flying guard or AI research draw anim');
 }
 
+// v132-regression-gate: persistent mullNote, zero-bloat setup copy, left-to-right hand strip
+{
+  const _eg = fs.readFileSync(new URL('../js/engine.js', import.meta.url), 'utf8');
+  const _a3 = fs.readFileSync(new URL('../js/arena3d.js', import.meta.url), 'utf8');
+  const _ms = fs.readFileSync(new URL('../js/mobile-shell.js', import.meta.url), 'utf8');
+  const _vw = fs.readFileSync(new URL('../js/view.js', import.meta.url), 'utf8');
+  const _css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
+  const _hs = (_css.match(/\.hand-strip\{[^}]*\}/) || [''])[0];
+  if (/row-reverse|column-reverse/.test(_hs)) errs.push('v132: .hand-strip must stay left-to-right');
+  if (!_eg.includes('v132-mull-note') || !_eg.includes('v132-pvp-mull-meta')) errs.push('v132: missing mullNote or PvP mull meta');
+  if (_a3.includes('請先從下方手牌拖拉') || _a3.includes('可繼續拖基礎寶可夢到')) errs.push('v132: verbose setup banner remains in arena3d.js');
+  if (_ms.includes('開戰揭曉') || _ms.includes('拖基礎怪上場')) errs.push('v132: redundant setup copy remains in mobile-shell.js');
+  if (_vw.includes('可先拖基礎怪上戰鬥場或備戰區')) errs.push('v132: duplicate setup hint remains in view.js');
+}
+
 if (errs.length) {
   console.error('[VALIDATE FAIL]\n - ' + errs.join('\n - '));
   process.exit(1);

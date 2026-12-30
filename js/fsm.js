@@ -2,7 +2,7 @@
 
 export const PHASE_RULES = {
   coin:  { allow: new Set([]), label: '擲幣', isOpp: false, blockMsg: () => '請先完成開局擲幣' },
-  setup: { allow: new Set(['setupDrop', 'setupSwap', 'confirmSetup']), label: '擺陣', isOpp: false, blockMsg: () => '擺陣階段：請先按「準備完成」開戰' },
+  setup: { allow: new Set(['setupDrop', 'setupSwap', 'confirmSetup']), label: '擺陣', isOpp: false, blockMsg: () => '請先按準備完成' },
   main:  { allow: new Set(['play', 'attack', 'retreat', 'ability', 'stadium', 'endTurn', 'bonus']), label: '我方', isOpp: false, blockMsg: () => '' },
   opp:   { allow: new Set([]), label: '對手', isOpp: true,  blockMsg: act => '對手回合無法' + act },
   ai:    { allow: new Set([]), label: '電腦', isOpp: true,  blockMsg: act => '對手回合無法' + act },

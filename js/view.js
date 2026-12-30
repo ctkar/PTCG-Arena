@@ -1,13 +1,13 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=131';
-import { Arena3D } from './arena3d.js?v=131';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=131';
-import { Clock, E, bindView } from './engine.js?v=131';
-import { Net } from './net.js?v=131';
-import { Bus } from './bus.js?v=131';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=131';
-import { initMobileShell } from './mobile-shell.js?v=131';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=132';
+import { Arena3D } from './arena3d.js?v=132';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=132';
+import { Clock, E, bindView } from './engine.js?v=132';
+import { Net } from './net.js?v=132';
+import { Bus } from './bus.js?v=132';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=132';
+import { initMobileShell } from './mobile-shell.js?v=132';
 
-import { markHandFlying, landHandCard } from './hand-bridge.js?v=131';
+import { markHandFlying, landHandCard } from './hand-bridge.js?v=132';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1447,8 +1447,9 @@ export const V = {
       else if (g.candy) tb.innerHTML = `神奇糖果已指定：將手牌 2 階進化卡拖上目標寶可夢 <button class="btn" style="min-height:19px;padding:0 7px;font-size:10px;margin-left:6px" data-a="cancelSwap">取消</button>`;
       else if (this.swapMode) tb.innerHTML = `請從備戰區將寶可夢拖拉上戰鬥場換人 <button class="btn" style="min-height:19px;padding:0 7px;font-size:10px;margin-left:6px" data-a="cancelSwap">取消</button>`;
       else if (g.ph === 'setup') {
-        const ord = (g.mode === 'pvp' && !g.firstChosen) ? ' · 等待擲幣決定先後攻' : (g.f === 'p' ? ' · 我方先攻' : ' · 我方後攻');
-        tb.textContent = mySetupReady ? `已準備完成${ord}，等待對手確認` : oppSetupReady ? `對手已就緒${ord}，請擺陣並按準備完成` : `擺陣階段${ord}`;
+        const ord = (g.mode === 'pvp' && !g.firstChosen) ? ' · 等擲幣' : (g.f === 'p' ? ' · 先攻' : ' · 後攻');
+        const mn = ((g.mode !== 'pvp' || g.firstChosen) && g.mullNote) ? ' · ' + g.mullNote : '';
+        tb.textContent = (mySetupReady ? '已準備' : oppSetupReady ? '對手已就緒' : '擺陣') + ord + mn;
       }
       else if (isPvpOpp) tb.textContent = '對手回合';
       else if (isOpp) tb.textContent = '電腦回合';
@@ -1498,11 +1499,11 @@ export const V = {
       sd.className = 'sta-dock'; sd.innerHTML = '<span style="font-size:10px;color:var(--tx2)">競技場</span>'; ms.style.display = 'none'; ms.style.transform = '';
     }
 
-    const setLbl = mySetupReady ? '已準備・等待對手' : oppSetupReady ? '準備完成 · 對手已就緒' : '準備完成';
+    const setLbl = mySetupReady ? '已準備' : oppSetupReady ? '準備完成 · 對手就緒' : '準備完成';
     $('box-set').innerHTML = g.ph === 'setup' ? `<button class="btn ${mySetupReady ? 'btn-ok' : 'btn-p'}" style="width:100%;min-height:38px" data-a="confirm" ${(!g.p.act || mySetupReady) ? 'disabled' : ''}>${setLbl}</button>` : '';
     $('mh-set').style.display = g.ph === 'setup' ? 'inline-flex' : 'none';
     $('mh-set').className = `btn ${mySetupReady ? 'btn-ok' : 'btn-p'}`;
-    $('mh-set').textContent = mySetupReady ? '已準備・等待對手' : '準備完成';
+    $('mh-set').textContent = mySetupReady ? '已準備' : '準備完成';
     $('mh-set').disabled = !g.p.act || mySetupReady;
 
     $('mh-t').textContent = `第${g.t}回`; $('mh-pr').textContent = `${g.p.prz.length}:${g.a.prz.length}`; $('mh-dk').textContent = g.p.dk.length;
@@ -1576,7 +1577,7 @@ export const V = {
       } else {
         ad.innerHTML = `<div class="col" style="gap:5px;text-align:center"><strong style="color:#7dd3fc;font-size:10.5px">${esc(bs.title)}</strong>${bs.cancel ? '<button class="btn" style="min-height:30px;width:100%" data-a="bsCancel">取消選擇</button>' : ''}</div>`;
       }
-    } else if (!act) ad.innerHTML = `<div style="text-align:center;color:var(--tx3);font-size:10.5px">${isMyPromo ? '請將備戰區寶可夢拖上戰鬥場' : g.ph === 'setup' ? '可先拖基礎怪上戰鬥場或備戰區' : '等待派出寶可夢'}</div>`;
+    } else if (!act) ad.innerHTML = g.ph === 'setup' ? '' : `<div style="text-align:center;color:var(--tx3);font-size:10.5px">${isMyPromo ? '拖備戰怪上場' : '等待上場'}</div>`;
     else {
       const ac = DB[act.id], defC = g.a.act ? DB[g.a.act.id] : null;
       const noA = g.ph !== 'main' || E.busy || (g.t === 1 && g.f === 'p') || isCondBlocked(act, 'attack');

@@ -1,12 +1,12 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=131';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=131';
-import { Arena3D } from './arena3d.js?v=131';
-import { FX } from './fx.js?v=131';
-import { Net } from './net.js?v=131';
-import { Bus } from './bus.js?v=131';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=131';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=131';
-import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=131';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=132';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=132';
+import { Arena3D } from './arena3d.js?v=132';
+import { FX } from './fx.js?v=132';
+import { Net } from './net.js?v=132';
+import { Bus } from './bus.js?v=132';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=132';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=132';
+import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=132';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -448,6 +448,12 @@ export const E = {
     }
     return added.length;
   },
+  /* v132-mull-note */
+  mullNote(pm = 0, am = 0) {
+    if (am > pm) return (am === 1 ? '對面無基礎怪' : '對面重抽×' + am) + ' · 你+' + (am - pm) + '張';
+    if (pm > am) return (pm === 1 ? '你無基礎怪' : '你重抽×' + pm) + ' · 對面+' + (pm - am) + '張';
+    return pm > 0 ? '雙方重抽×' + pm : '';
+  },
   /* v131-mulligan-replay */
   mull(s, trace = null) {
     const p = this.G[s];
@@ -488,6 +494,7 @@ export const E = {
       pendingPromote: g.pendingPromote || null, pendingNextTurn: g.pendingNextTurn || null,
       winner: g.winner || null, endReason: g.endReason || null, coinEvt: g.coinEvt || null, atkEvt: g.atkEvt || null,
       sta: g.sta || null, q: { ...g.q }, tm: g.tm, dmg: g.dmg, log: g.log.slice(0, 30),
+      mull: g.mull ? { host: isHost ? (g.mull.p || 0) : (g.mull.a || 0), guest: isHost ? (g.mull.a || 0) : (g.mull.p || 0) } : null,
       host: isHost ? g.p : g.a, guest: isHost ? g.a : g.p
     };
   },
@@ -513,6 +520,7 @@ export const E = {
       firstTurn, turn: firstTurn, t: 0, ph: 'setup',
       pendingPromote: null, pendingNextTurn: null, winner: null, endReason: null,
       sta: null, q: { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 }, tm: 60, dmg: 0, log,
+      /* v132-pvp-mull-meta */ mull: { host: hDeal.mull, guest: gDeal.mull },
       host: hDeal.side, guest: gDeal.side
     };
   },
@@ -635,6 +643,8 @@ export const E = {
       sta: st.sta || null, q: st.q || { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 },
       tm: typeof st.tm === 'number' ? st.tm : 60, dmg: st.dmg || 0,
       log: Array.isArray(st.log) ? st.log : [],
+      mull: st.mull ? { p: st.mull[this._pvpRole] || 0, a: st.mull[oppRole] || 0 } : null,
+      mullNote: st.mull ? this.mullNote(st.mull[this._pvpRole] || 0, st.mull[oppRole] || 0) : '',
       p: st[this._pvpRole], a: st[oppRole]
     };
     this._sanitizeBoard(this.G);
@@ -941,6 +951,7 @@ export const E = {
         });
       }
     };
+    gRef.mull = { p: pm, a: am }; gRef.mullNote = this.mullNote(pm, am);
     if (!pTrace.length && !aTrace.length) {
       this.setBusy(false);
       placeAiBasics();
@@ -967,7 +978,7 @@ export const E = {
         fh.forEach(o => V._flying.add(o.u));
         V.render();
         V.flyNewHand(fh.length, V.pileEl('p'), 0);
-        V.toast?.('無基礎寶可夢！洗回牌庫重抽（' + (i + 1) + '/' + pm + '）');
+        V.toast?.('你無基礎怪 · 重抽 ' + (i + 1) + '/' + pm);
         await this.wait(has3d() ? 1550 : 880);
         if (this.G !== gRef || gRef.ph !== 'setup') return;
         fh.forEach(o => V._flying.delete(o.u));
@@ -984,7 +995,7 @@ export const E = {
         window.__A3D__?.reserveOppFlight?.(afh.length);
         V.render();
         window.__A3D__?.fxDraw?.(afh.length, 'a');
-        V.toast?.('電腦無基礎寶可夢！洗回牌庫重抽（' + (i + 1) + '/' + am + '）');
+        V.toast?.('對面無基礎怪 · 重抽 ' + (i + 1) + '/' + am);
         await this.wait(has3d() ? 1200 : 700);
         if (this.G !== gRef || gRef.ph !== 'setup') return;
         const _add = this.fxDiscardHand('a', afh.length, 'deck');
@@ -1008,12 +1019,12 @@ export const E = {
       if (pBonus > 0) {
         this.draw('p', pBonus, 1);
         this.log('對手重抽淨差，你額外抽 ' + pBonus + ' 張', 'p');
-        V.toast?.('對手重抽淨差！你額外補抽 ' + pBonus + ' 張');
+        V.toast?.(gRef.mullNote || ('對面無基礎怪 · 你+' + pBonus + '張'));
       }
       if (aBonus > 0) {
         this.draw('a', aBonus, 1);
         this.log('你重抽淨差，電腦額外抽 ' + aBonus + ' 張', 'a');
-        V.toast?.('你重抽淨差，電腦額外補抽 ' + aBonus + ' 張');
+        V.toast?.(gRef.mullNote || ('你無基礎怪 · 對面+' + aBonus + '張'));
       }
       if (pBonus > 0 || aBonus > 0) {
         V.render();

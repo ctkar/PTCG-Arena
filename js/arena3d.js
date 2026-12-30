@@ -1,7 +1,7 @@
-import { Bus } from './bus.js?v=131';
-import { isOppPhase } from './fsm.js?v=131';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=131';
-import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=131';
+import { Bus } from './bus.js?v=132';
+import { isOppPhase } from './fsm.js?v=132';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=132';
+import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=132';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -1001,7 +1001,7 @@ export const Arena3D = {
     if (pb) {
       if (g.ph === 'setup') {
         const mr = g.mode === 'pvp' && g.p.prz.length > 0;
-        pb.textContent = mr ? '已準備・等對手' : '準備完成'; pb.className = 'a3d-end-btn ok'; pb.disabled = !g.p.act || mr;
+        pb.textContent = mr ? '已準備' : '準備完成'; pb.className = 'a3d-end-btn ok'; pb.disabled = !g.p.act || mr;
       } else {
         pb.textContent = isOppPromo ? '等待對手補位' : '結束回合';
         pb.className = 'a3d-end-btn';
@@ -1039,8 +1039,8 @@ export const Arena3D = {
       msg = '🍬 神奇糖果就緒：請拖拉對應【2 階進化卡】到基礎寶可夢身上'; tone = 'gold';
     } else if (inSetupEdit && !preCoin) {
       msg = g.p?.act
-        ? '✨ 可繼續拖基礎寶可夢到【備戰區】，完成後按右下角【準備完成】'
-        : '👇 擺陣階段：請先從下方手牌拖拉 1 隻基礎寶可夢到【戰鬥場】';
+        ? (((typeof g !== 'undefined' && (g?.mode !== 'pvp' || g?.firstChosen) && g?.mullNote) ? g.mullNote + ' ｜ ' : '') + '可擺備戰 · 按準備')
+        : (((typeof g !== 'undefined' && (g?.mode !== 'pvp' || g?.firstChosen) && g?.mullNote) ? g.mullNote + ' ｜ ' : '') + '拖基礎怪到戰鬥場');
       tone = g.p?.act ? 'ok' : 'gold';
     }
     if (msg) { el.textContent = msg; el.dataset.tone = tone; el.classList.add('on'); }

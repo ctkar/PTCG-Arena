@@ -1,6 +1,6 @@
 /* ================= MOBILE SHELL (IDB Cache + Dynamic DPR + Champions Team HUD + Gestures) ================= */
-import { $, esc, orb, S } from './data.js?v=131';
-import { isRot as isViewportRot } from './fx.js?v=131';
+import { $, esc, orb, S } from './data.js?v=132';
+import { isRot as isViewportRot } from './fx.js?v=132';
 
 export function initMobileShell({ V, E }) {
 /* ptcg-mobile-runtime-v5 (IDB 250 LRU + RAM blob + Champions side team HUD + Dynamic DPR + auto-landscape + hand peek) */
@@ -119,7 +119,7 @@ export function initMobileShell({ V, E }) {
       const pzEl = document.getElementById(el.id + '-pz');
       if (pzEl) pzEl.textContent = '獎賞 ' + przN;
       const lsEl = document.getElementById(el.id + '-ls');
-      if (lsEl) lsEl.innerHTML = '<div class="ptcg-tempty">' + (units.length ? '對手已覆蓋 ' + units.length + ' 隻（開戰揭曉）' : '對手擺陣中') + '</div>';
+      if (lsEl) lsEl.innerHTML = '<div class="ptcg-tempty">' + (units.length ? '已覆蓋 ' + units.length + ' 隻' : '擺陣中') + '</div>';
       return sig;
     }
     const rows = units.map(({ k, m, isAct }) => {
@@ -146,7 +146,7 @@ export function initMobileShell({ V, E }) {
     if (!lsEl) return sig;
 
     if (!rows.length) {
-      lsEl.innerHTML = '<div class="ptcg-tempty">' + (side === 'p' ? '拖基礎怪上場' : '對手擺陣中') + '</div>';
+      lsEl.innerHTML = side === 'p' ? '' : '<div class="ptcg-tempty">擺陣中</div>';
       return sig;
     }
 
