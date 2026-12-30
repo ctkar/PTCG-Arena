@@ -585,6 +585,9 @@ body.ar3d-on .ptcg-team-rail{display:flex}
 .modal.open.mid-sheet:not(.peek) .m-foot{flex:0 0 auto!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;flex-wrap:wrap!important;gap:6px!important;padding-top:8px!important;margin-top:2px!important;border-top:1px solid rgba(148,163,184,.28)!important;background:var(--s1)!important;position:relative;z-index:2}
 .modal.open.mid-sheet:not(.peek) .m-body-hide > .g2{flex:0 0 auto!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important;padding-top:8px!important;border-top:1px solid rgba(148,163,184,.28)!important;background:var(--s1)!important}
 .modal.open.mid-sheet:not(.peek) .m-foot .btn{flex-shrink:0}
+/* v133-picker-mouse-drag-cursor */
+#pm-grid,.pm-cards,.m-cards,.dk-row-grid{cursor:grab}
+.is-dragging,.is-dragging *{cursor:grabbing!important;user-select:none!important}
 /* v128-zero-twitch-scroll-picker */
 .pm-cards .m-card-btn:hover,.m-cards .m-card-btn:hover,.dk-row-grid .m-card-btn:hover{transform:none!important;border-color:var(--gold)!important;box-shadow:0 0 0 2px rgba(250,204,21,.65)!important}
 @media (hover:none),(pointer:coarse){.m-card-btn:hover,.dk-zoom-btn:hover{transform:none!important}}

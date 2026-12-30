@@ -223,6 +223,17 @@ if (ver) {
   if (_vw.includes('可先拖基礎怪上戰鬥場或備戰區')) errs.push('v132: duplicate setup hint remains in view.js');
 }
 
+// v133-regression-gate: mouse drag+wheel pickers (incl. disView), live mulligan + 1-by-1 bonus draw, lr-tb 8-bench order
+{
+  const _vw = fs.readFileSync(new URL('../js/view.js', import.meta.url), 'utf8');
+  const _eg = fs.readFileSync(new URL('../js/engine.js', import.meta.url), 'utf8');
+  const _css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
+  if (!_vw.includes('v133-mouse-drag-wheel') || !_vw.includes('this._bindScrollGuard(_dmc)')) errs.push('v133: missing mouse drag+wheel guard or disView bind');
+  if (!_css.includes('v133-picker-mouse-drag-cursor')) errs.push('v133: missing grab/grabbing cursor CSS');
+  if (!_eg.includes('v133-live-mulligan-round-by-round') || !_eg.includes('this.draw(\'p\', 1, 1)')) errs.push('v133: missing live mulligan or 1-by-1 bonus draw');
+  if (!_eg.includes('v133-bench-order-lr-tb') || !_eg.includes('[0, 1, 3, 4, 5, 2, 6, 7]')) errs.push('v133: missing left-to-right top-to-bottom 8-bench order');
+}
+
 if (errs.length) {
   console.error('[VALIDATE FAIL]\n - ' + errs.join('\n - '));
   process.exit(1);

@@ -1,12 +1,12 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=132';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=132';
-import { Arena3D } from './arena3d.js?v=132';
-import { FX } from './fx.js?v=132';
-import { Net } from './net.js?v=132';
-import { Bus } from './bus.js?v=132';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=132';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=132';
-import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=132';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=133';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=133';
+import { Arena3D } from './arena3d.js?v=133';
+import { FX } from './fx.js?v=133';
+import { Net } from './net.js?v=133';
+import { Bus } from './bus.js?v=133';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=133';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=133';
+import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=133';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -96,7 +96,14 @@ export const E = {
     return o;
   },
   benOcc(s) { return this.G[s].ben.map((m, i) => (m ? { m, i } : null)).filter(Boolean); },
-  benFree(s) { const b = this.G?.[s]?.ben || [], mx = this.getBenchMax(s); const r = []; for (let i = 0; i < Math.min(mx, b.length); i++) if (!b[i]) r.push(`${s}-ben-${i}`); return r; },
+  /* v133-bench-order-lr-tb */
+  benFree(s) {
+    const b = this.G?.[s]?.ben || [], mx = this.getBenchMax(s);
+    const ord = mx > 5 ? [0, 1, 3, 4, 5, 2, 6, 7] : [0, 1, 2, 3, 4, 5, 6, 7];
+    const r = [];
+    for (const i of ord) if (i < Math.min(mx, b.length) && !b[i]) r.push(s + '-ben-' + i);
+    return r;
+  },
   byKey(k) { const [s, p, i] = k.split('-'); return p === 'act' ? this.G[s].act : this.G[s].ben[+i]; },
   canEvo(m) { return this.G.t > 2 && m.t < this.G.t; },
   canCandyStage2(idx) {
@@ -934,14 +941,18 @@ export const E = {
     const w = opts.firstTurn || await V.pveCoin();
     this.setup(w);
   },
+  /* v133-live-mulligan-round-by-round */
   async setup(f) {
     const gRef = this.G;
     gRef.f = f; gRef.ph = 'setup';
-    const pTrace = [], aTrace = [];
-    const pm = this.mull('p', pTrace), am = this.mull('a', aTrace);
-    const pBonus = Math.max(0, am - pm), aBonus = Math.max(0, pm - am);
+    gRef.mull = { p: 0, a: 0 };
+    gRef.mullNote = '';
+    this.setBusy(true);
+    const isBasic = x => DB[x?.id]?.cat === 'pokemon' && DB[x?.id]?.st === 0;
+    const has3d = () => Boolean(window.__A3D__?.active && window.__A3D__?.ready);
+    const alive = () => this.G === gRef && gRef.ph === 'setup';
     const placeAiBasics = () => {
-      const ab = gRef.a.hand.filter(x => DB[x.id]?.cat === 'pokemon' && DB[x.id]?.st === 0).sort((x, y) => (DB[y.id]?.hp || 0) - (DB[x.id]?.hp || 0));
+      const ab = gRef.a.hand.filter(isBasic).sort((x, y) => (DB[y.id]?.hp || 0) - (DB[x.id]?.hp || 0));
       if (ab.length) {
         gRef.a.hand = gRef.a.hand.filter(x => x.u !== ab[0].u);
         gRef.a.act = this.mon(ab[0], 0);
@@ -951,85 +962,87 @@ export const E = {
         });
       }
     };
-    gRef.mull = { p: pm, a: am }; gRef.mullNote = this.mullNote(pm, am);
-    if (!pTrace.length && !aTrace.length) {
-      this.setBusy(false);
-      placeAiBasics();
-      this.log('擺陣階段（' + (f === 'p' ? '我方先攻' : '我方後攻') + '）');
-      gRef.p.hand.forEach(o => V._flying.add(o.u));
-      window.__A3D__?.reserveOppFlight?.(gRef.a.hand.length);
-      V.render();
-      V.flyNewHand(gRef.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(gRef.a.hand.length, 'a');
-      return;
-    }
-    this.setBusy(true);
-    const finalPHand = [...gRef.p.hand], finalPDk = [...gRef.p.dk], fullPDk = [...finalPDk, ...finalPHand];
-    const finalAHand = [...gRef.a.hand], finalADk = [...gRef.a.dk], fullADk = [...finalADk, ...finalAHand];
-    const has3d = () => Boolean(window.__A3D__?.active && window.__A3D__?.ready);
+    let pm = 0, am = 0;
     try {
-      gRef.p.hand = []; gRef.p.dk = [...fullPDk];
-      gRef.a.hand = []; gRef.a.dk = [...fullADk];
-      V.render();
-      for (let i = 0; i < Math.min(pTrace.length, 3); i++) {
-        if (this.G !== gRef || gRef.ph !== 'setup') return;
-        const fh = pTrace[i];
-        gRef.p.hand = fh;
-        gRef.p.dk = fullPDk.slice(0, Math.max(0, fullPDk.length - fh.length));
-        fh.forEach(o => V._flying.add(o.u));
-        V.render();
-        V.flyNewHand(fh.length, V.pileEl('p'), 0);
-        V.toast?.('你無基礎怪 · 重抽 ' + (i + 1) + '/' + pm);
-        await this.wait(has3d() ? 1550 : 880);
-        if (this.G !== gRef || gRef.ph !== 'setup') return;
-        fh.forEach(o => V._flying.delete(o.u));
-        const _dd = this.fxDiscardHand('p', fh.length, 'deck');
-        gRef.p.hand = []; gRef.p.dk = [...fullPDk];
-        V.render();
-        await this.wait(has3d() ? Math.max(680, _dd) : 260);
-      }
-      for (let i = 0; i < Math.min(aTrace.length, 3); i++) {
-        if (this.G !== gRef || gRef.ph !== 'setup') return;
-        const afh = aTrace[i];
-        gRef.a.hand = afh;
-        gRef.a.dk = fullADk.slice(0, Math.max(0, fullADk.length - afh.length));
-        window.__A3D__?.reserveOppFlight?.(afh.length);
-        V.render();
-        window.__A3D__?.fxDraw?.(afh.length, 'a');
-        V.toast?.('對面無基礎怪 · 重抽 ' + (i + 1) + '/' + am);
-        await this.wait(has3d() ? 1200 : 700);
-        if (this.G !== gRef || gRef.ph !== 'setup') return;
-        const _add = this.fxDiscardHand('a', afh.length, 'deck');
-        gRef.a.hand = []; gRef.a.dk = [...fullADk];
-        V.render();
-        await this.wait(has3d() ? Math.max(680, _add) : 260);
-      }
-      if (this.G !== gRef || gRef.ph !== 'setup') return;
-      if (pm) this.log('你無基礎寶可夢，重抽 ×' + pm, 'p');
-      if (am) this.log('電腦無基礎寶可夢，重抽 ×' + am, 'a');
-      gRef.p.dk = finalPDk; gRef.p.hand = finalPHand;
-      gRef.a.dk = finalADk; gRef.a.hand = finalAHand;
-      this.log('擺陣階段（' + (f === 'p' ? '我方先攻' : '我方後攻') + '）');
+      // 1) Both sides simultaneously draw their genuine opening 7 cards
+      this.draw('p', 7, 0);
+      this.draw('a', 7, 0);
+      this.log('擺陣 · ' + (f === 'p' ? '先攻' : '後攻'));
       gRef.p.hand.forEach(o => V._flying.add(o.u));
       window.__A3D__?.reserveOppFlight?.(gRef.a.hand.length);
       V.render();
       V.flyNewHand(gRef.p.hand.length, V.pileEl('p'), 0);
       window.__A3D__?.fxDraw?.(gRef.a.hand.length, 'a');
-      await this.wait(has3d() ? 1450 : 320);
-      if (this.G !== gRef || gRef.ph !== 'setup') return;
-      if (pBonus > 0) {
-        this.draw('p', pBonus, 1);
-        this.log('對手重抽淨差，你額外抽 ' + pBonus + ' 張', 'p');
-        V.toast?.(gRef.mullNote || ('對面無基礎怪 · 你+' + pBonus + '張'));
+      await this.wait(has3d() ? 1900 : 380);
+      if (!alive()) return;
+      // 2) Live round-by-round redraw: keep the valid side's 7 cards in hand untouched!
+      let rounds = 0;
+      while (rounds < 8) {
+        const pNeed = !gRef.p.hand.some(isBasic);
+        const aNeed = !gRef.a.hand.some(isBasic);
+        if (!pNeed && !aNeed) break;
+        rounds++;
+        if (pNeed) pm++;
+        if (aNeed) am++;
+        if (pNeed && aNeed) V.toast?.('雙方無基礎怪 · 重抽');
+        else if (pNeed) V.toast?.('你無基礎怪 · 重抽 ×' + pm);
+        else V.toast?.('對面無基礎怪 · 重抽 ×' + am);
+        let retWait = 0;
+        if (pNeed) {
+          gRef.p.hand.forEach(o => V._flying.delete(o.u));
+          retWait = Math.max(retWait, this.fxDiscardHand('p', gRef.p.hand.length, 'deck'));
+          gRef.p.dk = this.shuf([...gRef.p.dk, ...gRef.p.hand]);
+          gRef.p.hand = [];
+        }
+        if (aNeed) {
+          retWait = Math.max(retWait, this.fxDiscardHand('a', gRef.a.hand.length, 'deck'));
+          gRef.a.dk = this.shuf([...gRef.a.dk, ...gRef.a.hand]);
+          gRef.a.hand = [];
+        }
+        V.render();
+        await this.wait(has3d() ? Math.max(680, retWait) : 260);
+        if (!alive()) return;
+        if (pNeed) {
+          this.draw('p', 7, 0);
+          gRef.p.hand.forEach(o => V._flying.add(o.u));
+        }
+        if (aNeed) {
+          this.draw('a', 7, 0);
+          window.__A3D__?.reserveOppFlight?.(gRef.a.hand.length);
+        }
+        V.render();
+        if (pNeed) V.flyNewHand(gRef.p.hand.length, V.pileEl('p'), 0);
+        if (aNeed) window.__A3D__?.fxDraw?.(gRef.a.hand.length, 'a');
+        await this.wait(has3d() ? 1900 : 380);
+        if (!alive()) return;
       }
-      if (aBonus > 0) {
-        this.draw('a', aBonus, 1);
-        this.log('你重抽淨差，電腦額外抽 ' + aBonus + ' 張', 'a');
-        V.toast?.(gRef.mullNote || ('你無基礎怪 · 對面+' + aBonus + '張'));
-      }
+      // 3) Only AFTER both 7-card hands land: reveal persistent mullNote & draw net bonus cards ONE BY ONE
+      gRef.mull = { p: pm, a: am };
+      gRef.mullNote = this.mullNote(pm, am);
+      if (pm) this.log('你無基礎怪，重抽 ×' + pm, 'p');
+      if (am) this.log('對面無基礎怪，重抽 ×' + am, 'a');
+      const pBonus = Math.max(0, am - pm), aBonus = Math.max(0, pm - am);
       if (pBonus > 0 || aBonus > 0) {
         V.render();
-        await this.wait(has3d() ? 950 : 280);
-        if (this.G !== gRef || gRef.ph !== 'setup') return;
+        if (pBonus > 0) {
+          this.log('對面重抽淨差，你補抽 ' + pBonus + ' 張', 'p');
+          V.toast?.(gRef.mullNote);
+          for (let k = 0; k < pBonus; k++) {
+            if (!alive()) return;
+            if (!this.draw('p', 1, 1)) break;
+            await this.wait(has3d() ? 1320 : 280);
+          }
+        }
+        if (aBonus > 0) {
+          this.log('你重抽淨差，對面補抽 ' + aBonus + ' 張', 'a');
+          if (!pBonus) V.toast?.(gRef.mullNote);
+          for (let k = 0; k < aBonus; k++) {
+            if (!alive()) return;
+            if (!this.draw('a', 1, 1)) break;
+            await this.wait(has3d() ? 560 : 240);
+          }
+        }
+        if (!alive()) return;
       }
       placeAiBasics();
       V.render();

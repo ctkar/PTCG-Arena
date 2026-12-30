@@ -1,13 +1,13 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=132';
-import { Arena3D } from './arena3d.js?v=132';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=132';
-import { Clock, E, bindView } from './engine.js?v=132';
-import { Net } from './net.js?v=132';
-import { Bus } from './bus.js?v=132';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=132';
-import { initMobileShell } from './mobile-shell.js?v=132';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=133';
+import { Arena3D } from './arena3d.js?v=133';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=133';
+import { Clock, E, bindView } from './engine.js?v=133';
+import { Net } from './net.js?v=133';
+import { Bus } from './bus.js?v=133';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=133';
+import { initMobileShell } from './mobile-shell.js?v=133';
 
-import { markHandFlying, landHandCard } from './hand-bridge.js?v=132';
+import { markHandFlying, landHandCard } from './hand-bridge.js?v=133';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -286,7 +286,7 @@ export const V = {
     this.bindModalDrag();
     $('mbox').addEventListener('wheel', e => {
       const g = e.target.closest('.dk-row-grid');
-      if (g && (e.deltaY || e.deltaX)) { e.preventDefault(); g.scrollLeft += (e.deltaY || e.deltaX) * 1.4; }
+      if (!e.defaultPrevented && g && (e.deltaY || e.deltaX)) { e.preventDefault(); g.scrollLeft += (e.deltaY || e.deltaX) * 1.4; }
     }, { passive: false });
     E.onProfileDirty = () => Net.syncProfile();
     E.onAction = null;
@@ -499,18 +499,66 @@ export const V = {
   },
   /* v128-scroll-click-guard */
   _bindScrollGuard(el) {
+    /* v133-mouse-drag-wheel */
     if (!el || el.dataset.sgBound) return;
     el.dataset.sgBound = '1';
-    let sx = 0, sy = 0, moved = false, tm = null;
+    let sx = 0, sy = 0, sl = 0, active = false, isMouse = false, moved = false, blockClickUntil = 0, tm = null;
     const freeze = () => {
       el.classList.add('is-scrolling');
       clearTimeout(tm);
       tm = setTimeout(() => el.classList.remove('is-scrolling'), 130);
     };
-    el.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; moved = false; }, { passive: true });
-    el.addEventListener('pointermove', e => { if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) { moved = true; freeze(); } }, { passive: true });
+    const onMove = e => {
+      if (!active) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) > (isMouse ? 6 : 10)) {
+        moved = true; freeze();
+        if (isMouse) el.classList.add('is-dragging');
+      }
+      if (moved && isMouse) {
+        el.scrollLeft = sl - dx;
+        freeze();
+      }
+    };
+    const onUp = () => {
+      if (!active) return;
+      active = false;
+      removeEventListener('pointermove', onMove);
+      removeEventListener('pointerup', onUp);
+      removeEventListener('pointercancel', onUp);
+      if (moved) { blockClickUntil = performance.now() + 120; moved = false; }
+      el.classList.remove('is-dragging');
+    };
+    el.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') {
+        if (e.button !== 0 || el.scrollWidth <= el.clientWidth + 1 || e._sgClaimed) return;
+        e._sgClaimed = true;
+        isMouse = true;
+      } else {
+        isMouse = false;
+      }
+      active = true; moved = false;
+      sx = e.clientX; sy = e.clientY; sl = el.scrollLeft;
+      addEventListener('pointermove', onMove, { passive: true });
+      addEventListener('pointerup', onUp, { passive: true });
+      addEventListener('pointercancel', onUp, { passive: true });
+    }, { passive: true });
+    el.addEventListener('wheel', e => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey) return;
+      if (el.scrollWidth <= el.clientWidth + 1) return;
+      const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (!d) return;
+      e.preventDefault(); e.stopPropagation();
+      el.scrollLeft += d * 1.25;
+      freeze();
+    }, { passive: false });
     el.addEventListener('scroll', freeze, { passive: true });
-    el.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+    el.addEventListener('click', e => {
+      if (moved || performance.now() < blockClickUntil) {
+        e.preventDefault(); e.stopPropagation();
+        moved = false; blockClickUntil = 0;
+      }
+    }, true);
   },
   abortOpenInput() {
     this.closeZoom?.();
@@ -593,7 +641,7 @@ export const V = {
         }
       };
       const grid = $('pm-grid');
-      /* v125-pm-wheel-x */ /* v129-pm-grid-horizontal */ if (grid) { this._bindScrollGuard(grid); grid.querySelectorAll('.pm-cards').forEach(sc => this._bindScrollGuard(sc)); grid.addEventListener('wheel', e => { const sc = e.target.closest('.pm-cards'); if (sc && sc.scrollWidth > sc.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) { e.preventDefault(); sc.scrollLeft += e.deltaY * 1.15; } }, { passive: false }); }
+      /* v125-pm-wheel-x */ /* v129-pm-grid-horizontal */ if (grid) { this._bindScrollGuard(grid); grid.querySelectorAll('.pm-cards').forEach(sc => this._bindScrollGuard(sc)); }
       if (hasSlots && grid) {
         grid.addEventListener('pointerover', e => {
           const sk = e.target.closest('[data-pmslot]')?.dataset?.pmslot;
@@ -1139,6 +1187,7 @@ export const V = {
           if (m?.classList.contains('open') && m.classList.contains('peek') && m.dataset.tag === 'dis-' + v) return this.restorePeek();
           const ls = E.G[v]?.dis || [], inBat = $('v-battle').classList.contains('on');
           this.modal(`<div class="btw m-drag"><strong>${v === 'p' ? '我方' : '對手'}棄牌堆 · ${ls.length} 張</strong><div class="row">${inBat ? `<button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">收起看全場</button>` : ''}<button class="btn" style="min-height:28px;padding:2px 9px;font-size:11px" data-a="closeM">關閉</button></div></div><div class="m-body-hide">${ls.length ? `<div class="m-cards">${ls.map(o => `<div class="pk-wrap" data-zcard="${esc(o.id)}"><button type="button" class="m-card-btn" data-zoom="${esc(o.id)}">${this.card(DB[o.id])}</button>${this._enZhBadge(o.id)}<button type="button" class="dk-zoom-btn" data-zoom="${esc(o.id)}" title="查看繁中大圖詳情" aria-label="查看詳情">🔍</button></div>`).join('')}</div>` : `<div style="color:var(--tx2);font-size:11px;padding:12px 0;text-align:center">棄牌堆目前為空</div>`}</div>`, 0, { midSheet: inBat, tag: 'dis-' + v });
+          const _dmc = $('mbox')?.querySelector('.m-cards'); if (_dmc) this._bindScrollGuard(_dmc);
         },
         disInsp: () => {
           const [sd, cid] = String(v || '').split('|');
@@ -1843,7 +1892,7 @@ export const V = {
       const foot = `${cancel ? '<button class="btn" id="pk-can">取消</button>' : ''}${need > 1 ? `<button class="btn btn-p" id="pk-ok" disabled>確認 0/${need}</button>` : ''}`;
       this.sheet(title, left ? `${left}秒` : `0/${need}`, `<div class="m-cards">${cards}</div>`, foot, tag);
       const box = $('mbox'), bg = box.querySelector('.m-drag .badge'), ok = $('pk-ok');
-      /* v127-mcards-wheel-x */ const _mc = box.querySelector('.m-cards'); if (_mc) { this._bindScrollGuard(_mc); _mc.addEventListener('wheel', e => { if (_mc.scrollWidth > _mc.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) { e.preventDefault(); _mc.scrollLeft += e.deltaY * 1.15; } }, { passive: false }); }
+      /* v127-mcards-wheel-x */ const _mc = box.querySelector('.m-cards'); if (_mc) this._bindScrollGuard(_mc);
       box.querySelector('.m-cards').onclick = e => {
         const b = e.target.closest('[data-pi]'); if (!b) return;
         const i = +b.dataset.pi;
