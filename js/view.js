@@ -1,14 +1,14 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=135';
-import { attachTouchTrack, destroyTouchTracks } from './touch-track.js?v=135';
-import { Arena3D } from './arena3d.js?v=135';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=135';
-import { Clock, E, bindView } from './engine.js?v=135';
-import { Net } from './net.js?v=135';
-import { Bus } from './bus.js?v=135';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=135';
-import { initMobileShell } from './mobile-shell.js?v=135';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=136';
+import { attachTouchTrack, destroyTouchTracks } from './touch-track.js?v=136';
+import { Arena3D } from './arena3d.js?v=136';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=136';
+import { Clock, E, bindView } from './engine.js?v=136';
+import { Net } from './net.js?v=136';
+import { Bus } from './bus.js?v=136';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=136';
+import { initMobileShell } from './mobile-shell.js?v=136';
 
-import { markHandFlying, landHandCard } from './hand-bridge.js?v=135';
+import { markHandFlying, landHandCard } from './hand-bridge.js?v=136';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -306,13 +306,24 @@ export const V = {
     if (btnTxt) btnTxt.textContent = Net.online ? '使用 Google 帳號登入' : '使用 Google 帳號登入 (離線)';
     if (adm) adm.style.display = Net.isAdmin() ? 'inline-flex' : 'none';
   },
-  cleanDrag() {
-    qAll('.d-ghost').forEach(g => g.remove());
-    qAll('.hcard').forEach(c => { if (c.style.visibility === 'hidden' && !this._flying.has(c.dataset.u) && !c.classList.contains('is-flying')) c.style.visibility = ''; });
-    qAll('.fslot.dragging-src').forEach(s => s.classList.remove('dragging-src'));
+  cleanDrag(opts = {}) {
+    /* v136-unified-drag-cleanup */
+    const keepGhost = Boolean(opts && opts.keepGhost);
+    if (!keepGhost) {
+      if (this._dragSnapAnim) {
+        try { this._dragSnapAnim.onfinish = null; this._dragSnapAnim.cancel(); } catch (_) {}
+        this._dragSnapAnim = null;
+      }
+      qAll('.d-ghost').forEach(g => g.remove());
+      qAll('.hcard').forEach(c => { if (c.style.visibility === 'hidden' && !this._flying.has(c.dataset.u) && !c.classList.contains('is-flying')) c.style.visibility = ''; });
+      qAll('.fslot.dragging-src').forEach(s => s.classList.remove('dragging-src'));
+    }
     qAll('[data-drop]').forEach(e => { e.classList.remove('drop-ok', 'drop-hv'); e.dataset.ok = '0'; });
     $('cast-zone')?.classList.remove('show', 'drop-hv');
-    document.body.classList.remove('ptcg-dragging'); document.getElementById('hand-dock')?.classList.remove('hand-open', 'drop-ok', 'drop-hv'); window.__A3D__?.clearDragArc?.(); window.__A3D__?.cancelDrag?.(); window.__A3D__?.setDropTargets?.([]);
+    document.body.classList.remove('ptcg-dragging');
+    document.getElementById('hand-dock')?.classList.remove('hand-open', 'drop-ok', 'drop-hv');
+    if (window.__A3D__?.cancelDrag) window.__A3D__?.cancelDrag?.();
+    else { window.__A3D__?.clearDragArc?.(); window.__A3D__?.setDropTargets?.([]); }
   },
   cancelBoardSel() {
     if (!this.boardSel) return;
@@ -1671,7 +1682,6 @@ export const V = {
         const pt = toRotPt(e.clientX, e.clientY);
         if (!drag) { if (Math.hypot(pt.x - sx, pt.y - sy) < 7) this.openPop(cid); return; }
         const tkDrop = (window.__A3D__?.active && window.__A3D__?.ready) ? hv3d : hv?.dataset?.drop;
-        document.body.classList.remove('ptcg-dragging'); document.getElementById('hand-dock')?.classList.remove('hand-open'); window.__A3D__?.clearDragArc?.(); window.__A3D__?.setDropTargets?.([]);
         if (tkDrop && e.type !== 'pointercancel') {
           this.cleanDrag();
           E.execDrop(idx, tkDrop, { x: pt.x, y: pt.y });
@@ -1679,13 +1689,15 @@ export const V = {
           const r = cardEl.getBoundingClientRect();
           const rl = isViewportRot() ? r.top : r.left, rt = isViewportRot() ? innerWidth - r.right : r.top;
           const rw = isViewportRot() ? r.height : r.width;
-          qAll('[data-drop]').forEach(x => { x.classList.remove('drop-ok', 'drop-hv'); x.dataset.ok = '0'; });
-          cz.classList.remove('show', 'drop-hv');
+          this.cleanDrag({ keepGhost: true });
           if (gh && rw) {
-            gh.animate([
+            if (this._dragSnapAnim) { try { this._dragSnapAnim.onfinish = null; this._dragSnapAnim.cancel(); } catch (_) {} }
+            const _an = gh.animate([
               { transform: `translate(${pt.x - 47}px,${pt.y - 66}px) scale(1.04)` },
               { transform: `translate(${rl}px,${rt}px) scale(${rw / 94})` }
-            ], { duration: 170, easing: 'cubic-bezier(.22,1,.36,1)' }).onfinish = () => this.cleanDrag();
+            ], { duration: 170, easing: 'cubic-bezier(.22,1,.36,1)' });
+            this._dragSnapAnim = _an;
+            _an.onfinish = () => { if (this._dragSnapAnim === _an) { this._dragSnapAnim = null; this.cleanDrag(); } };
           } else this.cleanDrag();
         }
       };
@@ -1756,12 +1768,15 @@ export const V = {
         const tk = (hv && e.type !== 'pointercancel') ? hv.dataset.drop : null;
         if (!tk) {
           const sb = FX.localBox(slotEl.getBoundingClientRect());
-          qAll('[data-drop]').forEach(x => { x.classList.remove('drop-ok', 'drop-hv'); x.dataset.ok = '0'; });
+          this.cleanDrag({ keepGhost: true });
           if (gh && sb.width) {
-            gh.animate([
+            if (this._dragSnapAnim) { try { this._dragSnapAnim.onfinish = null; this._dragSnapAnim.cancel(); } catch (_) {} }
+            const _an = gh.animate([
               { transform: `translate(${pt.x - gw / 2}px,${pt.y - ghH / 2}px) scale(1.04)` },
               { transform: `translate(${sb.left}px,${sb.top}px) scale(1)` }
-            ], { duration: 165, easing: 'cubic-bezier(.22,1,.36,1)' }).onfinish = () => { this.cleanDrag(); this.render(); };
+            ], { duration: 165, easing: 'cubic-bezier(.22,1,.36,1)' });
+            this._dragSnapAnim = _an;
+            _an.onfinish = () => { if (this._dragSnapAnim === _an) { this._dragSnapAnim = null; this.cleanDrag(); this.render(); } };
           } else { this.cleanDrag(); this.render(); }
           return;
         }

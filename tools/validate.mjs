@@ -246,6 +246,15 @@ if (ver) {
   if (_csS < 0 || _csE <= _csS || !_eg.slice(_csS, _csE).includes('V.cleanDrag?.()')) errs.push('v134: confirmSetup must call V.cleanDrag');
 }
 
+// v136-regression-gate: unified cleanDrag({ keepGhost }), snap-anim cancel lock, zero stale clearDragArc drift
+{
+  const _vw = fs.readFileSync(new URL('../js/view.js', import.meta.url), 'utf8');
+  if (!_vw.includes('v136-unified-drag-cleanup') || !_vw.includes('_dragSnapAnim')) errs.push('v136: missing unified cleanDrag or _dragSnapAnim guard');
+  const _kgCnt = (_vw.match(/this\.cleanDrag\(\{\s*keepGhost:\s*true\s*\}\)/g) || []).length;
+  if (_kgCnt < 2) errs.push('v136: both bindDrag and bindBenchDrag must use cleanDrag({ keepGhost: true })');
+  if (_vw.includes("hand-dock')?.classList.remove('hand-open'); window.__A3D__?.clearDragArc?.")) errs.push('v136: stale bindDrag clearDragArc line remains');
+}
+
 if (errs.length) {
   console.error('[VALIDATE FAIL]\n - ' + errs.join('\n - '));
   process.exit(1);
