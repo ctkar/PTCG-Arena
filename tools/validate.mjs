@@ -178,7 +178,7 @@ if (ver) {
 // v125-regression-gate: compact horizontal-scroll pickMulti + team-p clearance + room Enter join
 {
   const _css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
-  if (!_css.includes('v125-team-rail-clearance') || !_css.includes('v125-compact-pm-horizontal-scroll')) errs.push('v125: missing team-p clearance or compact horizontal pickMulti CSS');
+  if (!_css.includes('v125-team-rail-clearance') || !_css.includes('v126-pinkbox-pm-v124-cards')) errs.push('v126: missing team-p clearance or v126 pink-box horizontal pickMulti CSS');
   const _vw = fs.readFileSync(new URL('../js/view.js', import.meta.url), 'utf8');
   if (!_vw.includes('v125-pm-wheel-x') || !_vw.includes('v125-rm-enter-join')) errs.push('v125: missing pm-cards wheel-x or room Enter key join');
 }
