@@ -338,3 +338,8 @@ export async function execTagCard({ E, V, DB, FX, getTag, fairCoin = () => Math.
   }
   return false;
 }
+
+// Phase 3 (v113): Lightweight Hook dispatcher (onPlay / onEvo / onKO / onAttach)
+const _HOOKS = { onPlay: [], onEvo: [], onKO: [], onAttach: [] };
+export function registerHook(name, fn) { if (_HOOKS[name] && typeof fn === 'function') _HOOKS[name].push(fn); }
+export function emitHook(name, ctx) { for (const fn of (_HOOKS[name] || [])) { try { fn(ctx); } catch (e) { console.warn('[hook]', name, e); } } }

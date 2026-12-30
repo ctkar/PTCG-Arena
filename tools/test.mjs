@@ -58,3 +58,22 @@ test('6. solveDamage pipeline (bonus + weak x2)', () => {
   const d = solveDamage({ base: 30, perE: 20, enCount: 2, toolBonus: 10, auraBonus: 0, prizeTaken: 1, perPrize: 10, weak: true });
   if (d !== 180) throw new Error('Expected 180, got ' + d);
 });
+
+// Phase 3 (v113): Headless Aura & Official Rules Regression Suite
+{
+  const { calcAura } = await import('../js/tags.js');
+  const mockDB = {
+    ogerpon_teal_ex: { cat: 'pokemon', st: 0, hp: 210, traits: ['tera'], ab: { desc: '太晶' } },
+    charm: { cat: 'trainer', sub: 'tool' },
+    basic_mon: { cat: 'pokemon', st: 0, hp: 70 }
+  };
+  const gZero = { sta: '零之大空洞', p: { act: { id: 'ogerpon_teal_ex' }, ben: [] }, a: { act: { id: 'basic_mon' }, ben: [] } };
+  const aZero = calcAura(gZero, mockDB);
+  if (aZero.benchMax('p') !== 8) throw new Error('Expected p benchMax 8 with Tera + Area Zero');
+  if (aZero.benchMax('a') !== 5) throw new Error('Expected a benchMax 5 without Tera');
+  const aBeach = calcAura({ sta: '海灘場地', p: { act: { id: 'basic_mon' }, ben: [] }, a: { act: null, ben: [] } }, mockDB);
+  if (aBeach.retreatMod('p', { id: 'basic_mon' }) !== -1) throw new Error('Expected Beach Court retreatMod -1');
+  const aLock = calcAura({ sta: '干擾塔', p: { act: { id: 'basic_mon', tool: { id: 'charm' } }, ben: [] }, a: { act: null, ben: [] } }, mockDB);
+  if (!aLock.lockTool || aLock.hpMod('p', { id: 'basic_mon', tool: { id: 'charm' } }) !== 0) throw new Error('Expected Jamming Tower to block Bravery Charm HP mod');
+  console.log('[PASS] 7. Aura Stack (8-bench Tera, Beach Court -1, Lock priority)');
+}
