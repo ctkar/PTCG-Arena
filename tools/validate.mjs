@@ -265,6 +265,18 @@ if (ver) {
   if (!_eg.includes('_clearMullBar()')) errs.push('v137: missing _clearMullBar cleanup');
 }
 
+// v138-regression-gate: visible index.html badge, <title> & ?v= must match sw.js APP_VER
+{
+  const _html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const _vis = [..._html.matchAll(/>v(\d+)</g)].map(m => m[1]);
+  if (!_vis.length) errs.push('v138: index.html missing visible >vXXX< badge');
+  for (const _v of _vis) { if (_v !== ver) errs.push('v138: index.html badge v' + _v + ' != APP_VER v' + ver); }
+  const _tm = _html.match(/<title>[^<]*\bv(\d+)\b[^<]*<\/title>/i);
+  if (_tm && _tm[1] !== ver) errs.push('v138: index.html <title> v' + _tm[1] + ' != APP_VER v' + ver);
+  const _qm = [...new Set([..._html.matchAll(/\?v=(\d+)\b/g)].map(m => m[1]))];
+  for (const _q of _qm) { if (_q !== ver) errs.push('v138: index.html ?v=' + _q + ' != APP_VER v' + ver); }
+}
+
 if (errs.length) {
   console.error('[VALIDATE FAIL]\n - ' + errs.join('\n - '));
   process.exit(1);

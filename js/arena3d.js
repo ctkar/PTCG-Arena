@@ -1,7 +1,7 @@
-import { Bus } from './bus.js?v=137';
-import { isOppPhase } from './fsm.js?v=137';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=137';
-import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=137';
+import { Bus } from './bus.js?v=138';
+import { isOppPhase } from './fsm.js?v=138';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=138';
+import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=138';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
