@@ -74,6 +74,8 @@ uniform float uRingW;
 uniform float uWaveAlpha;
 uniform vec3 uRingColor;
 uniform vec3 uCoreColor;
+uniform float uDim;
+uniform float uFocusSide;
 varying vec2 vUv;
 varying vec3 vWorldPos;
 
@@ -100,7 +102,9 @@ void main() {
 
   // Soft daylight overhead sheen for bright Pokemon stadium feel
   float sheen = 1.04 - 0.10 * length(vUv - vec2(0.5, 0.46));
-  gl_FragColor = vec4(toSrgb(col * sheen), 1.0);
+  float sideMask = uFocusSide > 0.5 ? smoothstep(-0.25, -1.65, vWorldPos.z) * 0.44 + 0.24 : (uFocusSide < -0.5 ? smoothstep(0.25, 1.65, vWorldPos.z) * 0.44 + 0.24 : 0.36);
+  float dimMul = 1.0 - clamp(uDim, 0.0, 1.0) * sideMask;
+  gl_FragColor = vec4(toSrgb(col * sheen * dimMul), 1.0);
 }
 `;
 
@@ -117,6 +121,8 @@ uniform float uRingW;
 uniform float uWaveAlpha;
 uniform vec3 uRingColor;
 uniform vec3 uCoreColor;
+uniform float uDim;
+uniform float uFocusSide;
 varying vec2 vUv;
 varying vec3 vWorldPos;
 
@@ -149,6 +155,7 @@ void main() {
     float crispCore = exp(-pow(band / max(0.16, uRingW * 0.30), 2.0));
     /* v81-ring-clipped-to-table: keep floor color transition only, hide ring outside playmat */
   }
+  col *= (1.0 - clamp(uDim, 0.0, 1.0) * 0.44);
   gl_FragColor = vec4(toSrgb(col), 1.0);
 }
 `;
@@ -319,8 +326,29 @@ export function createBoardThemeController({
     return state;
   };
 
+  const uDim = { value: 0.0 };
+  const uFocusSide = { value: 0.0 };
+  state.targetDim = 0.0;
+  state.targetSide = 0.0;
+  matMaterial.uniforms.uDim = floorMaterial.uniforms.uDim = uDim;
+  matMaterial.uniforms.uFocusSide = floorMaterial.uniforms.uFocusSide = uFocusSide;
+  const setFocusDim = (dim = 0.0, focusSide = 0.0, instant = false) => {
+    state.targetDim = Math.max(0, Math.min(1, Number(dim) || 0));
+    state.targetSide = Math.max(-1, Math.min(1, Number(focusSide) || 0));
+    if (instant) { uDim.value = state.targetDim; uFocusSide.value = state.targetSide; }
+  };
+  const _dimAnimating = () => Math.abs(uDim.value - state.targetDim) > 0.002 || Math.abs(uFocusSide.value - state.targetSide) > 0.002;
   const update = dt => {
-    if (!state.animating) return false;
+    let moved = false;
+    if (_dimAnimating()) {
+      const lr = Math.min(1, Math.max(0.001, dt) * 7.5);
+      uDim.value += (state.targetDim - uDim.value) * lr;
+      uFocusSide.value += (state.targetSide - uFocusSide.value) * lr;
+      if (Math.abs(uDim.value - state.targetDim) <= 0.002) uDim.value = state.targetDim;
+      if (Math.abs(uFocusSide.value - state.targetSide) <= 0.002) uFocusSide.value = state.targetSide;
+      moved = true;
+    }
+    if (!state.animating) return moved;
     state.progress = Math.min(1, state.progress + Math.max(0.001, dt) / state.dur);
     const t = state.progress;
     // Fast initial launch across the playmat, smooth glide out across surrounding arena floor
@@ -362,7 +390,8 @@ export function createBoardThemeController({
     launchOrb,
     state,
     setTheme,
+    setFocusDim,
     update,
-    isAnimating: () => state.animating
+    isAnimating: () => state.animating || _dimAnimating()
   };
 }

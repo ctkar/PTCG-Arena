@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=116';
-import { Arena3D } from './arena3d.js?v=116';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=116';
-import { Clock, E, bindView } from './engine.js?v=116';
-import { Net } from './net.js?v=116';
-import { Bus } from './bus.js?v=116';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=116';
-import { initMobileShell } from './mobile-shell.js?v=116';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=117';
+import { Arena3D } from './arena3d.js?v=117';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=117';
+import { Clock, E, bindView } from './engine.js?v=117';
+import { Net } from './net.js?v=117';
+import { Bus } from './bus.js?v=117';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=117';
+import { initMobileShell } from './mobile-shell.js?v=117';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -503,8 +503,24 @@ export const V = {
     const ov = $('ptcg-zoom');
     if (ov) { ov.classList.remove('open'); ov.innerHTML = ''; }
   },
+  abortOpenInput() {
+    this.closeZoom?.();
+    if (typeof this._abortModal === 'function') {
+      const fn = this._abortModal;
+      this._abortModal = null;
+      try { fn(); } catch (_) {}
+    }
+    if (this.boardSel) {
+      const bs = this.boardSel;
+      this.boardSel = null;
+      try { bs.res?.(bs.kind === 'spread' ? bs.al : null); } catch (_) {}
+    }
+    this.swapMode = null;
+  },
   pickMulti({ title = '請選擇卡牌', items = [], min = 0, max = items.length, cancel = 1, perDmg = 0 } = {}) {
-    return new Promise(resolve => {
+    return new Promise(_resolve => {
+      const resolve = out => { this._abortModal = null; _resolve(out); };
+      this._abortModal = () => { this.closeM(); resolve(null); };
       const sel = new Set();
       const cardsHtml = items.map((it, idx) => {
         const c = DB[it.o?.id];
@@ -1728,7 +1744,8 @@ export const V = {
       });
       const groups = [...map.values()].sort((a, b) => b.ok - a.ok);
       const tot = () => [...picked.values()].reduce((s, a) => s + a.length, 0);
-      const done = out => { this.closeM(); res(out); };
+      const done = out => { this._abortModal = null; this.closeM(); res(out); };
+      this._abortModal = () => done(cancel ? null : (minPick === 0 ? [] : null));
       const cards = groups.map(g => {
         const n = g.uids.length, gh = Math.min(n - 1, 3);
         const ghosts = Array.from({ length: gh }, (_, k) => `<div class="dk-ghost" style="left:${(k + 1) * 8}px;z-index:${5 - k}"></div>`).join('');
@@ -1765,7 +1782,8 @@ export const V = {
   pick({ title, items, need = 1, cancel = 0, sec = 0, tag = 'pick' }) {
     return new Promise(res => {
       const sel = new Set(); let left = sec;
-      const done = out => { clearInterval(Clock.a); Clock.a = null; this.closeM(); res(out); };
+      const done = out => { this._abortModal = null; clearInterval(Clock.a); Clock.a = null; this.closeM(); res(out); };
+      this._abortModal = () => done(cancel ? null : items.slice(0, need).map(x => x.val));
       const cards = items.map((it, i) => `<div class="pk-wrap" data-zcard="${esc(it.o.id)}"><button type="button" class="m-card-btn" data-pi="${i}">${this.card(DB[it.o.id], it.sub || '', true)}</button>${this._enZhBadge(it.o.id)}<button type="button" class="dk-zoom-btn" data-zoom="${esc(it.o.id)}" title="查看繁中大圖詳情" aria-label="查看詳情">🔍</button></div>`).join('');
       const foot = `<span class="dk-hint">點 🔍 / 右鍵 / 長按看繁中大圖</span>${cancel ? '<button class="btn" id="pk-can">取消</button>' : ''}${need > 1 ? `<button class="btn btn-p" id="pk-ok" disabled>確認 0/${need}</button>` : ''}`;
       this.sheet(title, left ? `${left}秒` : `0/${need}`, `<div class="m-cards">${cards}</div>`, foot, tag);
@@ -1788,7 +1806,8 @@ export const V = {
     return new Promise(res => {
       const sel = new Set(), types = new Set(mon.en.map(e => DB[e.id]?.type || 'colorless'));
       if (types.size <= 1 || mon.en.length === need) for (let i = 0; i < Math.min(need, mon.en.length); i++) sel.add(i);
-      const done = out => { this.closeM(); res(out); };
+      const done = out => { this._abortModal = null; this.closeM(); res(out); };
+      this._abortModal = () => done(null);
       const btns = mon.en.map((e, i) => `<button type="button" class="btn ep-btn ${sel.has(i) ? 'sel' : ''}" data-ei="${i}">${orb(DB[e.id].type, 20)}<span>${esc(DB[e.id].n)}</span></button>`).join('');
       this.sheet(title, `${sel.size}/${need}`, `<div class="row" id="ep-g" style="flex-wrap:wrap;justify-content:center;gap:8px;padding:6px 0">${btns}</div><div class="g2"><button class="btn" id="ep-c">取消</button><button class="btn btn-p" id="ep-ok" ${sel.size === need ? '' : 'disabled'}>確認棄置</button></div>`, '', 'ep');
       const box = $('mbox'), bg = box.querySelector('.m-drag .badge'), ok = $('ep-ok');

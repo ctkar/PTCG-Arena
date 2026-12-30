@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=116';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=116';
-import { Arena3D } from './arena3d.js?v=116';
-import { FX } from './fx.js?v=116';
-import { Net } from './net.js?v=116';
-import { Bus } from './bus.js?v=116';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=116';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=116';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=117';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=117';
+import { Arena3D } from './arena3d.js?v=117';
+import { FX } from './fx.js?v=117';
+import { Net } from './net.js?v=117';
+import { Bus } from './bus.js?v=117';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=117';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=117';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -227,8 +227,9 @@ export const E = {
       } else if (c.abAct === 'squawk_and_seize') {
         g.q.squawkUsed = 1; m.abUsed = true; this.bonus();
         const dropped = g.p.hand.length;
+        const _dd = this.fxDiscardHand('p', dropped, 'discard');
         g.p.dis.push(...g.p.hand); g.p.hand = [];
-        this.draw('p', 6, 1);
+        this.draw('p', 6, _dd);
         this.log(`裝酷重抽：丟棄全部 ${dropped} 張手牌並抽 6 張卡`, 'p');
         V.render(); this.syncPvpState();
       } else if (c.abAct === 'embrace') {
@@ -411,6 +412,15 @@ export const E = {
   },
   canPlay(i) { return this.targets(i).length > 0; },
 
+  _isPlayerInputOpen() {
+    const m = $('modal');
+    return Boolean((m?.classList.contains('open') && m.dataset.lk === '1') || V?.boardSel);
+  },
+  fxDiscardHand(s, count, dest = 'discard') {
+    if (!count || !window.__A3D__?.active || !window.__A3D__?.ready || typeof window.__A3D__.fxHandToPile !== 'function') return 1;
+    const ms = window.__A3D__.fxHandToPile(s, count, dest);
+    return ms > 0 ? ms : 1;
+  },
   draw(s, n, anim = 0) {
     const p = this.G[s], added = [];
     for (let i = 0; i < n; i++) {
@@ -419,7 +429,20 @@ export const E = {
       p.hand.push(o);
       added.push(o);
     }
-    if (anim && s === 'p' && added.length) { added.forEach(o => V._flying.add(o.u)); V.render(); V.flyNewHand(added.length, V.pileEl('p'), 0); }
+    if (anim && added.length) {
+      if (s === 'p') {
+        added.forEach(o => V._flying.add(o.u));
+        V.render();
+        const go = () => { if (this.G) V.flyNewHand(added.length, V.pileEl('p'), 0); };
+        if (anim > 1) (Arena3D._sched ? Arena3D._sched(go, anim) : setTimeout(go, anim));
+        else go();
+      } else if (s === 'a' && window.__A3D__?.active && window.__A3D__?.ready) {
+        window.__A3D__.reserveOppFlight?.(added.length);
+        const go = () => { if (this.G) window.__A3D__?.fxDraw?.(added.length, 'a'); };
+        if (anim > 1) (Arena3D._sched ? Arena3D._sched(go, anim) : setTimeout(go, anim));
+        else go();
+      }
+    }
     return added.length;
   },
   mull(s) {
@@ -604,7 +627,7 @@ export const E = {
     };
     this._sanitizeBoard(this.G);
     this.setBusy(ph === 'opp' && st.pendingPromote !== this._pvpRole);
-    /* v51-snap-clock */ if (ph === 'main' && !Clock.t) { Clock.turn(() => { if (!this.G || this.G.ph !== 'main') return; this.G.tm = Math.max(0, Math.min(60, (this.G.tm ?? 60) - 1)); V?.syncTimer?.(); if (this.G.tm <= 0) this.endCheck('p'); }); } else if (ph !== 'main') { Clock.clear(); }
+    /* v51-snap-clock */ if (ph === 'main' && !Clock.t) { Clock.turn(() => { if (!this.G || this.G.ph !== 'main') return; this.G.tm = Math.max(0, Math.min(60, (this.G.tm ?? 60) - 1)); V?.syncTimer?.(); if (this.G.tm <= 0) { V.abortOpenInput?.(); this.endCheck('p'); } }); } else if (ph !== 'main') { Clock.clear(); }
     if (!V.slotEl('p-act')) V.mountArena();
     V.render();
     if (st.ph === 'setup' && firstChosen && this._dealtSeed !== st.seed && this.G.p.hand.length) {
@@ -940,7 +963,7 @@ export const E = {
       const oppRole = this._pvpRole === 'host' ? 'guest' : 'host';
       this.G.turnRole = s === 'p' ? this._pvpRole : oppRole;
       this.G.ph = s === 'p' ? 'main' : 'opp';
-      /* v51-pvp-clock */ if (s === 'p') { Clock.turn(() => { if (!this.G || this.G.ph !== 'main') return; this.G.tm = Math.max(0, Math.min(60, (this.G.tm ?? 60) - 1)); V?.syncTimer?.(); if (this.G.tm <= 0) this.endCheck('p'); }); }
+      /* v51-pvp-clock */ if (s === 'p') { Clock.turn(() => { if (!this.G || this.G.ph !== 'main') return; this.G.tm = Math.max(0, Math.min(60, (this.G.tm ?? 60) - 1)); V?.syncTimer?.(); if (this.G.tm <= 0) { V.abortOpenInput?.(); this.endCheck('p'); } }); }
       this.setBusy(s !== 'p');
       this.G.tm = 60;
       this.draw(s, 1, s === 'p' ? 1 : 0);
@@ -956,16 +979,17 @@ export const E = {
         const _dc = this.draw('p', 1, 0);
         if (_dc) { const _no = this.G.p.hand[this.G.p.hand.length - 1]; V._flying.add(_no.u); V.render(); (Arena3D._sched ? Arena3D._sched(() => { if (this.G) V.flyNewHand(1, V.pileEl('p'), 0); }, 280) : setTimeout(() => { if (this.G) V.flyNewHand(1, V.pileEl('p'), 0); }, 280)); }
       } else this.draw('p', 1, 1);
+      /* v117-live-modal-timer */
       Clock.turn(() => {
-        if (!this.G || this.G.ph !== 'main' || this.busy) return;
-        this.G.tm--;
+        if (!this.G || this.G.ph !== 'main' || (this.busy && !this._isPlayerInputOpen())) return;
+        this.G.tm = Math.max(0, (this.G.tm ?? 60) - 1);
         V.syncTimer();
-        if (this.G.tm <= 0) this.endCheck('p');
+        if (this.G.tm <= 0) { V.abortOpenInput?.(); this.endCheck('p'); }
       });
     } else {
       this.G.ph = 'ai'; this.setBusy(true);
       this.log(`第${this.G.t}回 電腦回合`, 'a');
-      this.draw('a', 1); V.render();
+      this.draw('a', 1, 1); V.render();
       this.runAI();
     }
   },
@@ -1320,10 +1344,16 @@ export const E = {
       }
       if (atk.disHandDraw) {
         const dropped = this.G[s].hand.length;
+        window.__A3D__?.returnToBattleCam?.();
+        const _dd = this.fxDiscardHand(s, dropped, 'discard');
         this.G[s].dis.push(...this.G[s].hand);
         this.G[s].hand = [];
-        this.draw(s, atk.disHandDraw, s === 'p' ? 1 : 0);
+        const _drawn = this.draw(s, atk.disHandDraw, _dd);
         this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】丟棄全部 ${dropped} 張手牌並抽出 ${atk.disHandDraw} 張卡`, s);
+        V.render();
+        if (s === 'a' && window.__A3D__?.active && window.__A3D__?.ready) {
+          await this.wait((_dd > 1 ? _dd : 0) + Math.min(_drawn, 8) * 115 + 520);
+        }
       }
       if (atk.accelDisBasicEBench && this.benOcc(s).length) {
         const disPool = this.G[s].dis.map((o, i) => ({ o, val: i, sub: '棄牌堆' }))

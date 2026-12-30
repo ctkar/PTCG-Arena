@@ -205,6 +205,7 @@ export async function execTagCard({ E, V, DB, FX, getTag, fairCoin = () => Math.
       const removed = p.hand.filter(h => h.u === o.u || costDiscarded.has(h.u));
       p.hand = p.hand.filter(h => h.u !== o.u && !costDiscarded.has(h.u));
       p.dis.push(...removed);
+      E.fxDiscardHand?.('p', costDiscarded.size, 'discard');
     } else {
       p.hand.splice(idx, 1);
       p.dis.push(o);
@@ -217,19 +218,22 @@ export async function execTagCard({ E, V, DB, FX, getTag, fairCoin = () => Math.
 
   if (c.id === 'research' || getTag(c, 'discard_hand')) {
     const n = drawTag || 7;
-    p.hand.splice(idx, 1); p.dis.push(o, ...p.hand); p.hand = [];
+    p.hand.splice(idx, 1);
+    const _dd = E.fxDiscardHand?.('p', p.hand.length, 'discard') || 1;
+    p.dis.push(o, ...p.hand); p.hand = [];
     if (c.sub === 'supporter') g.q.sup = 1;
     E.bonus(); FX.cast(c, pt);
     E.log(`${c.n}：棄牌抽 ${n} 張（不洗牌）`, 'p');
-    E.draw('p', n, 1);
+    E.draw('p', n, _dd);
     return true;
   }
   if (c.id === 'iono' || getTag(c, 'tuck_draw') === 'prize') {
     await spend();
     ['p', 'a'].forEach(k => {
       const pl = g[k];
+      const _dd = E.fxDiscardHand?.(k, pl.hand.length, 'deck') || 1;
       pl.dk.push(...E.shuf(pl.hand)); pl.hand = [];
-      E.draw(k, pl.prz.length, k === 'p');
+      E.draw(k, pl.prz.length, _dd);
     });
     E.log(`${c.n}：手牌洗勻放牌庫底再抽`, 'p');
     V.render();
@@ -241,9 +245,10 @@ export async function execTagCard({ E, V, DB, FX, getTag, fairCoin = () => Math.
     await spend();
     ['p', 'a'].forEach(k => {
       const pl = g[k];
+      const _dd = E.fxDiscardHand?.(k, pl.hand.length, 'deck') || 1;
       pl.dk.push(...pl.hand); pl.hand = [];
       pl.dk = E.shuf(pl.dk);
-      E.draw(k, n, k === 'p');
+      E.draw(k, n, _dd);
     });
     E.log(`${c.n}：雙方重洗牌庫抽 ${n} 張`, 'p');
     V.render();
@@ -252,9 +257,10 @@ export async function execTagCard({ E, V, DB, FX, getTag, fairCoin = () => Math.
   const selfSd = Number(getTag(c, 'self_shuf_draw') || 0);
   if (selfSd > 0) {
     await spend();
+    const _dd = E.fxDiscardHand?.('p', p.hand.length, 'deck') || 1;
     p.dk.push(...p.hand); p.hand = [];
     p.dk = E.shuf(p.dk);
-    E.draw('p', selfSd, 1);
+    E.draw('p', selfSd, _dd);
     E.log(`${c.n}：手牌重洗牌庫抽 ${selfSd} 張`, 'p');
     V.render();
     return true;

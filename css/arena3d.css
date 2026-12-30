@@ -492,3 +492,15 @@ body.ar3d-on #v-battle #act-dock{
     width:clamp(148px,20vw,172px)!important;
   }
 }
+
+
+/* v117: High-Contrast Floating Action Guidance Pill */
+#a3d-guide{display:none;position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 44px);transform:translateX(-50%);z-index:48;pointer-events:none;max-width:min(86vw,560px);padding:6px 16px;border-radius:999px;background:rgba(7,14,32,.92);border:1.5px solid #facc15;color:#fef9c3;font-size:13px;font-weight:800;letter-spacing:.3px;box-shadow:0 8px 26px rgba(0,0,0,.68),0 0 18px rgba(250,204,21,.28);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+#a3d-guide.on{display:block;animation:a3dGuideIn .22s ease}
+#a3d-guide[data-tone="cyan"]{border-color:#38bdf8;color:#e0f2fe;box-shadow:0 8px 26px rgba(0,0,0,.68),0 0 18px rgba(56,189,248,.30)}
+#a3d-guide[data-tone="warn"]{border-color:#fb7185;color:#ffe4e6;box-shadow:0 8px 26px rgba(0,0,0,.68),0 0 18px rgba(251,113,133,.34)}
+#a3d-guide[data-tone="ok"]{border-color:#4ade80;color:#dcfce7;box-shadow:0 8px 26px rgba(0,0,0,.68),0 0 18px rgba(74,222,128,.28)}
+@keyframes a3dGuideIn{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (max-width:760px),(max-height:520px){
+  #a3d-guide{top:calc(max(6px,env(safe-area-inset-top)) + 36px);font-size:11px;padding:4px 12px}
+}
