@@ -88,6 +88,24 @@ if (ver) {
   }
 }
 
+
+// v116-regression-gate: dynamic 5/8 bench, inside-mat geometry, picker zoom, pokemon-only board
+{
+  const _a3d = fs.readFileSync(new URL('../js/arena3d.js', import.meta.url), 'utf8');
+  if (!_a3d.includes("filter(([k]) => !/^[pa]-ben-[567]$/.test(k))")) errs.push('v116: static mat still draws ben-5..7');
+  const _md = Number(_a3d.match(/MAT_D\s*=\s*([\d.]+)/)?.[1] || 9.4);
+  const _ch = Number(_a3d.match(/CH\s*=\s*([\d.]+)/)?.[1] || 1.6);
+  for (const m of _a3d.matchAll(/'([pa]-(?:act|ben-\d+))':\{x:[-\d.]+,z:([-\d.]+),s:([\d.]+)\}/g)) {
+    const outerZ = Math.abs(Number(m[2])) + (_ch * Number(m[3])) / 2;
+    if (outerZ > _md / 2 - 0.20) errs.push(`v116: slot ${m[1]} clips mat border (outerZ=${outerZ.toFixed(3)} > ${(_md/2-0.20).toFixed(3)})`);
+  }
+  const _vw = fs.readFileSync(new URL('../js/view.js', import.meta.url), 'utf8');
+  if (!_vw.includes('openZoom(') || !_vw.includes('dk-zoom-btn')) errs.push('v116: missing picker card zoom detail');
+  const _ef = fs.readFileSync(new URL('../js/effects.js', import.meta.url), 'utf8');
+  const _eg = fs.readFileSync(new URL('../js/engine.js', import.meta.url), 'utf8');
+  if (!_ef.includes('v116-bench-pokemon-guard') || !_eg.includes('v116-setup-pokemon-guard')) errs.push('v116: missing pokemon-only board guard');
+}
+
 if (errs.length) {
   console.error('[VALIDATE FAIL]\n - ' + errs.join('\n - '));
   process.exit(1);

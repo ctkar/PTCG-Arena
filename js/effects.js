@@ -106,19 +106,22 @@ export async function searchZone({ E, V, DB, FX }, opts = {}) {
       if (emptyLog) E.log(emptyLog, side);
       return { cancelled: false, picked: [] };
     }
+    /* v116-bench-pokemon-guard */
+    const _effOk = dest === 'bench' ? o => Boolean(o && DB[o.id]?.cat === 'pokemon' && DB[o.id]?.st === 0 && okFn(o)) : okFn;
     const topCards = sd.dk.slice(0, n);
     if (side === 'p') {
       const uids = await V.deckPick({
         title: title || `${label}：檢視牌庫頂 ${n} 張，選擇最多 ${max} 張`,
-        deck: topCards, filterFn: okFn, maxPick: max, minPick: min, cancel, tag
+        deck: topCards, filterFn: _effOk, maxPick: max, minPick: min, cancel, tag
       });
       if (uids === null) return { cancelled: true, picked: [] };
-      picked = E.takeDeck(sd.dk, uids, okFn);
+      picked = E.takeDeck(sd.dk, uids, _effOk);
     } else {
-      const uids = topCards.filter(okFn).slice(0, max).map(x => x.u);
-      picked = E.takeDeck(sd.dk, uids, okFn);
+      const uids = topCards.filter(_effOk).slice(0, max).map(x => x.u);
+      picked = E.takeDeck(sd.dk, uids, _effOk);
     }
   } else {
+    const _effOk = dest === 'bench' ? o => Boolean(o && DB[o.id]?.cat === 'pokemon' && DB[o.id]?.st === 0 && okFn(o)) : okFn;
     const pool = from === 'discard' ? sd.dis : sd.dk;
     const freeBen = dest === 'bench' ? E.benFree(side) : [];
     const cap = dest === 'bench' ? Math.min(max, freeBen.length) : max;
@@ -130,12 +133,12 @@ export async function searchZone({ E, V, DB, FX }, opts = {}) {
     if (side === 'p') {
       const uids = await V.deckPick({
         title: title || `${label}：選擇最多 ${cap} 張卡牌`,
-        deck: pool, filterFn: okFn, maxPick: cap, minPick: min, cancel, tag
+        deck: pool, filterFn: _effOk, maxPick: cap, minPick: min, cancel, tag
       });
       if (uids === null) return { cancelled: true, picked: [] };
-      picked = E.takeDeck(pool, uids, okFn);
+      picked = E.takeDeck(pool, uids, _effOk);
     } else {
-      picked = pullFromPool(pool, okFn, cap);
+      picked = pullFromPool(pool, _effOk, cap);
     }
   }
 
@@ -149,11 +152,13 @@ export async function searchZone({ E, V, DB, FX }, opts = {}) {
       }
     } else if (dest === 'bench') {
       const free = E.benFree(side);
-      picked.forEach((o, idx) => {
-        if (!free[idx]) return;
-        const bi = +free[idx].split('-')[2];
+      let fi = 0;
+      picked.forEach(o => {
+        const pc = o && DB[o.id];
+        if (!pc || pc.cat !== 'pokemon' || pc.st !== 0 || !free[fi]) return;
+        const bi = +free[fi++].split('-')[2];
         sd.ben[bi] = E.mon(o, g.t);
-        FX.slap(V.slotEl(free[idx]));
+        FX.slap(V.slotEl(`${side}-ben-${bi}`));
       });
     } else if (dest === 'deck') {
       sd.dk.push(...picked);

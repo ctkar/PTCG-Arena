@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=115';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=115';
-import { Arena3D } from './arena3d.js?v=115';
-import { FX } from './fx.js?v=115';
-import { Net } from './net.js?v=115';
-import { Bus } from './bus.js?v=115';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=115';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=115';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=116';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=116';
+import { Arena3D } from './arena3d.js?v=116';
+import { FX } from './fx.js?v=116';
+import { Net } from './net.js?v=116';
+import { Bus } from './bus.js?v=116';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=116';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=116';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -544,6 +544,18 @@ export const E = {
       if (wt) wt.textContent = '';
     }
   },
+  _sanitizeBoard(gObj) {
+    if (!gObj) return;
+    for (const s of ['p', 'a']) {
+      const sd = gObj[s]; if (!sd) continue;
+      if (sd.act && DB[sd.act.id]?.cat !== 'pokemon') sd.act = null;
+      if (Array.isArray(sd.ben)) {
+        for (let i = 0; i < sd.ben.length; i++) {
+          if (sd.ben[i] && DB[sd.ben[i].id]?.cat !== 'pokemon') sd.ben[i] = null;
+        }
+      }
+    }
+  },
   applyRoomSnapshot(data) {
     /* v80-stale-snap-guard */ if (data?.state?.seed && this.G?.seed === data.state.seed && typeof data.state.rev === 'number' && typeof this.G?.rev === 'number' && data.state.rev < this.G.rev && !data?.leftBy) return;
     if (!this._pvpRole) return;
@@ -590,6 +602,7 @@ export const E = {
       log: Array.isArray(st.log) ? st.log : [],
       p: st[this._pvpRole], a: st[oppRole]
     };
+    this._sanitizeBoard(this.G);
     this.setBusy(ph === 'opp' && st.pendingPromote !== this._pvpRole);
     /* v51-snap-clock */ if (ph === 'main' && !Clock.t) { Clock.turn(() => { if (!this.G || this.G.ph !== 'main') return; this.G.tm = Math.max(0, Math.min(60, (this.G.tm ?? 60) - 1)); V?.syncTimer?.(); if (this.G.tm <= 0) this.endCheck('p'); }); } else if (ph !== 'main') { Clock.clear(); }
     if (!V.slotEl('p-act')) V.mountArena();
@@ -984,9 +997,13 @@ export const E = {
     if (!c) return;
     if (!remote) this.emit('execDrop', { idx, tk });
     if (g.ph === 'setup') {
+      /* v116-setup-pokemon-guard */
+      if (c.cat !== 'pokemon' || c.st !== 0) { V.toast('只有基礎寶可夢可放入戰鬥區或備戰區'); return; }
+      const _sbi = tk === 'p-act' ? -1 : Number(String(tk || '').split('-')[2]);
+      if (tk === 'p-act' ? Boolean(p.act) : !(Number.isInteger(_sbi) && _sbi >= 0 && _sbi < this.getBenchMax('p') && !p.ben[_sbi])) return;
       p.hand.splice(idx, 1);
       if (tk === 'p-act') p.act = this.mon(o, 0);
-      else p.ben[+tk.split('-')[2]] = this.mon(o, 0);
+      else p.ben[_sbi] = this.mon(o, 0);
       if (Arena3D?.active && Arena3D?.ready && typeof Arena3D.fxPlaceCard === 'function') {
         Arena3D.fxPlaceCard(tk, c, pt, { faceDown: false, side: 'p' });
         V.render();
@@ -1003,7 +1020,8 @@ export const E = {
       const shufDrawTag = Number(getTag(c, 'shuffle_draw') || 0);
 
       if (c.cat === 'pokemon' && c.st === 0) {
-        const bi = +tk.split('-')[2];
+        const bi = Number(String(tk || '').split('-')[2]);
+        if (!(Number.isInteger(bi) && bi >= 0 && bi < this.getBenchMax('p') && !p.ben[bi])) return;
         p.hand.splice(idx, 1);
         p.ben[bi] = this.mon(o, g.t);
         this.bonus();

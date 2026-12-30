@@ -540,3 +540,26 @@ body.ar3d-on .ptcg-team-rail{display:flex}
 .b-flt-hdr{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:rgba(15,23,42,.98);border-bottom:1px solid rgba(250,204,21,.45);cursor:move;touch-action:none;user-select:none;font-size:11.5px;color:var(--gold)}
 .b-flt-pop>.b-flt-grp{padding:6px 10px}
 .b-flt-pop>.b-flt-grp:last-child{padding-bottom:10px}
+
+/* v116: Universal Card Detail Zoom Overlay, Picker Triggers & zh-tw Badge */
+.pk-wrap{position:relative;width:100%}
+.dk-zoom-btn{position:absolute;top:4px;right:4px;z-index:12;width:26px;height:26px;border-radius:999px;border:1.5px solid #facc15;background:rgba(9,19,38,.9);color:#fef08a;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.65);pointer-events:auto!important;filter:none!important;opacity:1!important;transition:transform .12s ease,background .12s ease}
+.dk-zoom-btn:hover{transform:scale(1.12);background:#1e3a8a}
+.dk-dis .dk-zoom-btn{pointer-events:auto!important;filter:none!important;opacity:.95!important}
+.en-zh-lbl{position:absolute;top:4px;left:4px;right:32px;z-index:11;background:rgba(15,23,42,.92);color:#fef08a;border:1px solid rgba(250,204,21,.7);border-radius:5px;padding:1px 5px;font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.65)}
+.dk-hint{margin-right:auto;font-size:11px;color:#cbd5e1;align-self:center;white-space:nowrap}
+#ptcg-zoom{display:none;position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.84);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:14px}
+#ptcg-zoom.open{display:flex}
+.pz-dialog{display:flex;gap:16px;align-items:flex-start;max-width:780px;width:min(94vw,780px);max-height:90vh;background:#0f172a;border:2px solid #facc15;border-radius:16px;padding:16px;box-shadow:0 24px 64px rgba(0,0,0,.85);overflow:hidden}
+.pz-art{flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+.pz-img{height:min(66vh,460px);width:auto;max-width:min(44vw,330px);border-radius:12px;object-fit:contain;box-shadow:0 12px 30px rgba(0,0,0,.7);display:block}
+.pz-fb{width:220px;aspect-ratio:5/7;border-radius:12px;background:#1e293b;border:1.5px solid #475569;color:#f8fafc;font-weight:900;font-size:18px;align-items:center;justify-content:center;text-align:center;padding:12px}
+.pz-info{flex:1 1 260px;min-width:0;max-height:min(78vh,500px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:1.55;color:#f1f5f9;padding-right:4px}
+.pz-info .art,.pz-info .card-full,.pz-info .det-scan{display:none!important}
+.pz-info strong{font-size:14.5px}
+.pz-evo{background:rgba(56,189,248,.16);border:1px solid #38bdf8;color:#bae6fd;border-radius:8px;padding:4px 9px;font-size:12.5px}
+@media (max-width:680px){
+  .pz-dialog{flex-direction:column;align-items:center;max-height:92vh;overflow-y:auto;padding:12px;gap:10px}
+  .pz-img{height:min(44vh,300px);max-width:74vw}
+  .pz-info{width:100%;max-height:none;overflow:visible}
+}

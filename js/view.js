@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=115';
-import { Arena3D } from './arena3d.js?v=115';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=115';
-import { Clock, E, bindView } from './engine.js?v=115';
-import { Net } from './net.js?v=115';
-import { Bus } from './bus.js?v=115';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=115';
-import { initMobileShell } from './mobile-shell.js?v=115';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=116';
+import { Arena3D } from './arena3d.js?v=116';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=116';
+import { Clock, E, bindView } from './engine.js?v=116';
+import { Net } from './net.js?v=116';
+import { Bus } from './bus.js?v=116';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=116';
+import { initMobileShell } from './mobile-shell.js?v=116';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -288,6 +288,7 @@ export const V = {
     });
 
     this.bindDelegate();
+    this._bindZoomGlobal();
     this.bindModalDrag();
     $('mbox').addEventListener('wheel', e => {
       const g = e.target.closest('.dk-row-grid');
@@ -418,12 +419,89 @@ export const V = {
       else if (this.swapMode?.kind === 'switch') actBtn += `<button class="btn btn-p" style="width:100%" data-a="popSwap" data-v="${bi}">與戰鬥寶可夢交替</button>`;
       else if (this.swapMode?.kind === 'retreat' || E.canRetreatNow()) actBtn += `<button class="btn" style="width:100%" data-a="popSwap" data-v="${bi}">撤退換上此寶可夢</button>`;
     }
-    p.innerHTML = `<div class="stripe ${stCls(c)}" style="border-radius:6px 6px 0 0;margin:-4px 0 2px"></div><div class="row" style="justify-content:flex-end;margin:-2px 0 -4px"><button class="btn" style="min-height:20px;padding:0 6px;font-size:10px" data-a="closePop">✕</button></div>${this.cardDetail(id, 0, slotKey)}${actBtn}`;
+    p.innerHTML = `<div class="stripe ${stCls(c)}" style="border-radius:6px 6px 0 0;margin:-4px 0 2px"></div><div class="row" style="justify-content:flex-end;margin:-2px 0 -4px"><button type="button" class="btn" style="min-height:22px;padding:1px 7px;font-size:10px;margin-right:auto" data-zoom="${esc(id)}" data-zslot="${esc(slotKey)}">🔍 放大看字</button><button class="btn" style="min-height:20px;padding:0 6px;font-size:10px" data-a="closePop">✕</button></div>${this.cardDetail(id, 0, slotKey)}${actBtn}`;
     p.classList.add('open');
   },
   closePop() {
     const p = $('pop');
     if (p) { p.classList.remove('open'); p.innerHTML = ''; }
+  },
+  _enZhBadge(id) {
+    const c = DB[id];
+    const u = String(S?.d?.art?.[id]?.url || c?.artUrl || '');
+    return c && /\/en\//i.test(u) ? `<span class="en-zh-lbl">${esc(c.n)}</span>` : '';
+  },
+  _bindZoomGlobal() {
+    if (this._zoomBound) return;
+    this._zoomBound = true;
+    this._zoomBlockUntil = 0;
+    document.addEventListener('click', e => {
+      if (Date.now() < this._zoomBlockUntil) { e.preventDefault(); e.stopPropagation(); return; }
+      const z = e.target.closest('[data-zoom]');
+      if (!z) return;
+      e.preventDefault(); e.stopPropagation();
+      this.openZoom(z.dataset.zoom, z.dataset.zslot || '');
+    }, true);
+    document.addEventListener('contextmenu', e => {
+      const z = e.target.closest('[data-zcard]');
+      if (!z) return;
+      e.preventDefault(); e.stopPropagation();
+      this.openZoom(z.dataset.zcard, z.dataset.zslot || '');
+    }, true);
+    let lpTimer = null, lpX = 0, lpY = 0;
+    const clearLp = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
+    document.addEventListener('pointerdown', e => {
+      if (e.button > 0) return;
+      const z = e.target.closest('[data-zcard]');
+      if (!z || e.target.closest('[data-zoom]')) return;
+      lpX = e.clientX; lpY = e.clientY;
+      clearLp();
+      lpTimer = setTimeout(() => {
+        lpTimer = null;
+        this._zoomBlockUntil = Date.now() + 450;
+        this.openZoom(z.dataset.zcard, z.dataset.zslot || '');
+      }, 450);
+    }, true);
+    document.addEventListener('pointermove', e => {
+      if (lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 10) clearLp();
+    }, true);
+    document.addEventListener('pointerup', clearLp, true);
+    document.addEventListener('pointercancel', clearLp, true);
+    addEventListener('keydown', e => { if (e.key === 'Escape') this.closeZoom(); });
+  },
+  openZoom(id, slotKey = '') {
+    this._bindZoomGlobal();
+    const c = DB[id];
+    if (!c) return;
+    let ov = $('ptcg-zoom');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'ptcg-zoom';
+      ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-zclose]')) this.closeZoom(); });
+      document.body.appendChild(ov);
+    }
+    const rawU = String(S?.d?.art?.[id]?.url || c.artUrl || '').trim();
+    const okU = /^https?:\/\/|^assets\//i.test(rawU)
+      ? rawU
+      : (c.dex ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${c.dex}.png` : '');
+    const hiUrl = okU ? okU.replace(/\/low\.(webp|png|jpg)$/i, '/high.$1') : '';
+    const evoNote = c.from ? `<div class="pz-evo">進化自：<strong>${esc(c.from)}</strong></div>` : '';
+    const artBox = hiUrl
+      ? `<img class="pz-img" src="${esc(hiUrl)}" referrerpolicy="no-referrer" alt="${esc(c.n)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/><div class="pz-fb" style="display:none">${esc(c.n)}</div>`
+      : `<div class="pz-fb">${esc(c.n)}</div>`;
+    ov.innerHTML = `<div class="pz-dialog" role="dialog" aria-modal="true">
+      <div class="pz-art">${artBox}</div>
+      <div class="pz-info">
+        <div class="btw" style="margin-bottom:4px"><span class="badge b-ok">繁中大圖詳情</span><button type="button" class="btn" data-zclose="1" style="min-height:28px;padding:2px 12px">關閉</button></div>
+        ${evoNote}
+        ${this.cardDetail(id, 0, slotKey)}
+      </div>
+    </div>`;
+    ov.classList.add('open');
+  },
+  closeZoom() {
+    const ov = $('ptcg-zoom');
+    if (ov) { ov.classList.remove('open'); ov.innerHTML = ''; }
   },
   pickMulti({ title = '請選擇卡牌', items = [], min = 0, max = items.length, cancel = 1, perDmg = 0 } = {}) {
     return new Promise(resolve => {
@@ -990,7 +1068,7 @@ export const V = {
           if (m?.classList.contains('open') && m.dataset.lk === '1') return this.toast('請先完成目前選牌');
           if (m?.classList.contains('open') && m.classList.contains('peek') && m.dataset.tag === 'dis-' + v) return this.restorePeek();
           const ls = E.G[v]?.dis || [], inBat = $('v-battle').classList.contains('on');
-          this.modal(`<div class="btw m-drag"><strong>${v === 'p' ? '我方' : '對手'}棄牌堆 · ${ls.length} 張</strong><div class="row">${inBat ? `<button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">收起看全場</button>` : ''}<button class="btn" style="min-height:28px;padding:2px 9px;font-size:11px" data-a="closeM">關閉</button></div></div><div class="m-body-hide">${ls.length ? `<div class="m-cards">${ls.map(o => `<button type="button" class="m-card-btn" data-a="disInsp" data-v="${v}|${o.id}">${this.card(DB[o.id])}</button>`).join('')}</div>` : `<div style="color:var(--tx2);font-size:11px;padding:12px 0;text-align:center">棄牌堆目前為空</div>`}</div>`, 0, { midSheet: inBat, tag: 'dis-' + v });
+          this.modal(`<div class="btw m-drag"><strong>${v === 'p' ? '我方' : '對手'}棄牌堆 · ${ls.length} 張</strong><div class="row">${inBat ? `<button type="button" class="btn btn-peek" id="btn-peek" data-a="peekM">收起看全場</button>` : ''}<button class="btn" style="min-height:28px;padding:2px 9px;font-size:11px" data-a="closeM">關閉</button></div></div><div class="m-body-hide">${ls.length ? `<div class="m-cards">${ls.map(o => `<div class="pk-wrap" data-zcard="${esc(o.id)}"><button type="button" class="m-card-btn" data-zoom="${esc(o.id)}">${this.card(DB[o.id])}</button>${this._enZhBadge(o.id)}<button type="button" class="dk-zoom-btn" data-zoom="${esc(o.id)}" title="查看繁中大圖詳情" aria-label="查看詳情">🔍</button></div>`).join('')}</div>` : `<div style="color:var(--tx2);font-size:11px;padding:12px 0;text-align:center">棄牌堆目前為空</div>`}</div>`, 0, { midSheet: inBat, tag: 'dis-' + v });
         },
         disInsp: () => {
           const [sd, cid] = String(v || '').split('|');
@@ -1654,9 +1732,9 @@ export const V = {
       const cards = groups.map(g => {
         const n = g.uids.length, gh = Math.min(n - 1, 3);
         const ghosts = Array.from({ length: gh }, (_, k) => `<div class="dk-ghost" style="left:${(k + 1) * 8}px;z-index:${5 - k}"></div>`).join('');
-        return `<div class="dk-grp ${g.ok ? '' : 'dk-dis'}" style="--st:${gh}"><div class="dk-stk">${ghosts}<button type="button" class="m-card-btn dk-top" ${g.ok ? `data-dpid="${esc(g.id)}"` : 'disabled'}>${this.card(DB[g.id])}<span class="dk-qty mono">×${n}</span><span class="dk-sel-tag mono" hidden></span></button></div></div>`;
+        return `<div class="dk-grp ${g.ok ? '' : 'dk-dis'}" style="--st:${gh}"><div class="dk-stk" data-zcard="${esc(g.id)}">${ghosts}<button type="button" class="m-card-btn dk-top" ${g.ok ? `data-dpid="${esc(g.id)}"` : 'disabled'}>${this.card(DB[g.id])}<span class="dk-qty mono">×${n}</span><span class="dk-sel-tag mono" hidden></span></button>${this._enZhBadge(g.id)}<button type="button" class="dk-zoom-btn" data-zoom="${esc(g.id)}" title="查看繁中大圖詳情" aria-label="查看詳情">🔍</button></div></div>`;
       }).join('');
-      const foot = `${cancel ? '<button class="btn" id="dp-can">取消</button>' : ''}${minPick === 0 ? '<button class="btn" id="dp-skip">不選擇</button>' : ''}<button class="btn btn-p" id="dp-ok" ${minPick === 0 ? '' : 'disabled'}>確認 0/${maxPick}</button>`;
+      const foot = `<span class="dk-hint">點 🔍 / 右鍵 / 長按看繁中大圖</span>${cancel ? '<button class="btn" id="dp-can">取消</button>' : ''}${minPick === 0 ? '<button class="btn" id="dp-skip">不選擇</button>' : ''}<button class="btn btn-p" id="dp-ok" ${minPick === 0 ? '' : 'disabled'}>確認 0/${maxPick}</button>`;
       this.sheet(title, `0/${maxPick}`, `<div class="dk-row-grid">${cards}</div>`, foot, tag);
       const box = $('mbox'), btns = [...box.querySelectorAll('[data-dpid]')], bg = box.querySelector('.m-drag .badge'), ok = $('dp-ok');
       const sync = () => {
@@ -1688,8 +1766,8 @@ export const V = {
     return new Promise(res => {
       const sel = new Set(); let left = sec;
       const done = out => { clearInterval(Clock.a); Clock.a = null; this.closeM(); res(out); };
-      const cards = items.map((it, i) => `<button type="button" class="m-card-btn" data-pi="${i}">${this.card(DB[it.o.id], it.sub || '', true)}</button>`).join('');
-      const foot = `${cancel ? '<button class="btn" id="pk-can">取消</button>' : ''}${need > 1 ? `<button class="btn btn-p" id="pk-ok" disabled>確認 0/${need}</button>` : ''}`;
+      const cards = items.map((it, i) => `<div class="pk-wrap" data-zcard="${esc(it.o.id)}"><button type="button" class="m-card-btn" data-pi="${i}">${this.card(DB[it.o.id], it.sub || '', true)}</button>${this._enZhBadge(it.o.id)}<button type="button" class="dk-zoom-btn" data-zoom="${esc(it.o.id)}" title="查看繁中大圖詳情" aria-label="查看詳情">🔍</button></div>`).join('');
+      const foot = `<span class="dk-hint">點 🔍 / 右鍵 / 長按看繁中大圖</span>${cancel ? '<button class="btn" id="pk-can">取消</button>' : ''}${need > 1 ? `<button class="btn btn-p" id="pk-ok" disabled>確認 0/${need}</button>` : ''}`;
       this.sheet(title, left ? `${left}秒` : `0/${need}`, `<div class="m-cards">${cards}</div>`, foot, tag);
       const box = $('mbox'), bg = box.querySelector('.m-drag .badge'), ok = $('pk-ok');
       box.querySelector('.m-cards').onclick = e => {

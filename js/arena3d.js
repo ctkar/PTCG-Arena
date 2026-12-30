@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=115';
-import { isOppPhase } from './fsm.js?v=115';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=115';
+import { Bus } from './bus.js?v=116';
+import { isOppPhase } from './fsm.js?v=116';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=116';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -8,10 +8,10 @@ const TYPE_DEEP = { fire:'#7f1d1d', psychic:'#4c1d95', lightning:'#713f12', gras
 const CW = 1.14, CH = 1.60, CT = 0.026, LAYER_STEP = 0.028, MAT_W = 13.8, MAT_D = 9.4, MAT_Y = 0.06;
 
 const SLOT_POS = {
-  'a-act':{x:0,z:-1.38,s:1.06}, 'a-ben-0':{x:-2.98,z:-3.48,s:.94}, 'a-ben-1':{x:-1.49,z:-3.48,s:.94}, 'a-ben-2':{x:0,z:-3.48,s:.94}, 'a-ben-3':{x:1.49,z:-3.48,s:.94}, 'a-ben-4':{x:2.98,z:-3.48,s:.94},
-  'a-ben-5':{x:-1.49,z:-4.62,s:.84}, 'a-ben-6':{x:0,z:-4.62,s:.84}, 'a-ben-7':{x:1.49,z:-4.62,s:.84},
-  'p-act':{x:0,z:1.38,s:1.06},  'p-ben-0':{x:-2.98,z:3.48,s:.94},  'p-ben-1':{x:-1.49,z:3.48,s:.94},  'p-ben-2':{x:0,z:3.48,s:.94},  'p-ben-3':{x:1.49,z:3.48,s:.94},  'p-ben-4':{x:2.98,z:3.48,s:.94},
-  'p-ben-5':{x:-1.49,z:4.62,s:.84},  'p-ben-6':{x:0,z:4.62,s:.84},  'p-ben-7':{x:1.49,z:4.62,s:.84}
+  'a-act':{x:0,z:-0.90,s:0.90}, 'a-ben-0':{x:-2.84,z:-2.44,s:.74}, 'a-ben-1':{x:-1.42,z:-2.44,s:.74}, 'a-ben-2':{x:0,z:-2.44,s:.74}, 'a-ben-3':{x:1.42,z:-2.44,s:.74}, 'a-ben-4':{x:2.84,z:-2.44,s:.74},
+  'a-ben-5':{x:-1.42,z:-3.82,s:.70}, 'a-ben-6':{x:0,z:-3.82,s:.70}, 'a-ben-7':{x:1.42,z:-3.82,s:.70},
+  'p-act':{x:0,z:0.90,s:0.90},  'p-ben-0':{x:-2.84,z:2.44,s:.74},  'p-ben-1':{x:-1.42,z:2.44,s:.74},  'p-ben-2':{x:0,z:2.44,s:.74},  'p-ben-3':{x:1.42,z:2.44,s:.74},  'p-ben-4':{x:2.84,z:2.44,s:.74},
+  'p-ben-5':{x:-1.42,z:3.82,s:.70},  'p-ben-6':{x:0,z:3.82,s:.70},  'p-ben-7':{x:1.42,z:3.82,s:.70}
 };
 const DECK_POS = { a:{x:-4.65,z:-2.45}, p:{x:4.65,z:2.45} };
 const DIS_POS  = { a:{x:-5.78,z:-2.45}, p:{x:5.78,z:2.45} };
@@ -1063,7 +1063,18 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       const hp = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.22, h + 0.26), new THREE.MeshBasicMaterial({ transparent:true, opacity:0, depthWrite:false }));
       hp.rotation.x = -Math.PI / 2; hp.position.set(p.x, MAT_Y + 0.04, p.z); hp.userData = { slotKey:k, role:'slot' }; scene.add(hp);
       const ug = new THREE.Group(); ug.position.set(p.x, MAT_Y + 0.03, p.z); scene.add(ug);
-      this._slotObjs[k] = { key:k, pos:p, w, h, frameGrp:fg, glowMat:gm, fillMat:fillG.material, hitPlane:hp, unitGrp:ug, uid:null, cid:null, enSig:'', toolId:'', cond:null, abUsed:false, topGrp:null, enGrp:null, hudSprite:null, condGrp:null, spreadSprite:null, swapAnim:null };
+      let extraPad = null;
+      if (/^[pa]-ben-[567]$/.test(k)) {
+        extraPad = new THREE.Mesh(
+          new THREE.PlaneGeometry(w + 0.08, h + 0.08),
+          new THREE.MeshBasicMaterial({ map: this._getExtraBenchPadTex(), transparent: true, depthWrite: false })
+        );
+        extraPad.rotation.x = -Math.PI / 2;
+        extraPad.position.set(p.x, MAT_Y + 0.009, p.z);
+        extraPad.visible = false;
+        scene.add(extraPad);
+      }
+      this._slotObjs[k] = { key:k, pos:p, w, h, extraPad, frameGrp:fg, glowMat:gm, fillMat:fillG.material, hitPlane:hp, unitGrp:ug, uid:null, cid:null, enSig:'', toolId:'', cond:null, abUsed:false, topGrp:null, enGrp:null, hudSprite:null, condGrp:null, spreadSprite:null, swapAnim:null };
     });
 
     /* Decks, Discard Wells, 2x3 Physical Prize Cards (Zero Extra Prize Text Label!) */
@@ -1138,6 +1149,26 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     for (let i = 0; i < 4200; i++) { const v = 112 + Math.floor(Math.random() * 34); bctx.fillStyle = `rgb(${v},${v},${v})`; bctx.fillRect(Math.random() * 512, Math.random() * 256, 2, 2); }
     const bump = new this.THREE.CanvasTexture(bc); bump.wrapS = bump.wrapT = this.THREE.RepeatWrapping; bump.repeat.set(6, 4); return bump;
   },
+  _getExtraBenchPadTex() {
+    if (this._extraPadTex) return this._extraPadTex;
+    const c = document.createElement('canvas'); c.width = 256; c.height = 356;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = 'rgba(71,85,105,0.46)';
+    rrect(ctx, 8, 8, 240, 340, 22); ctx.fill();
+    ctx.strokeStyle = 'rgba(203,213,225,0.78)';
+    ctx.lineWidth = 7; ctx.setLineDash([16, 10]);
+    rrect(ctx, 8, 8, 240, 340, 22); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(226,232,240,0.74)';
+    ctx.font = 'bold 46px "Noto Sans TC",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('備戰', 128, 178);
+    const tex = new this.THREE.CanvasTexture(c);
+    tex.colorSpace = this.THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    this._extraPadTex = tex;
+    return tex;
+  },
   _makePlaymatTexture(theme = 'blue') {
     const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d');
     const g = ctx.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, W * 0.58);
@@ -1163,7 +1194,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       ctx.strokeStyle = col; ctx.lineWidth = 4; rrect(ctx, wx(x) - pw / 2, wz(z) - pd / 2, pw, pd, 14); ctx.stroke();
       if (lbl) { ctx.save(); ctx.translate(wx(x), wz(z)); if (rot180) ctx.rotate(Math.PI); ctx.fillStyle = 'rgba(226,232,240,0.45)'; ctx.font = 'bold 26px "Noto Sans TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lbl, 0, 0); ctx.restore(); }
     };
-    Object.entries(SLOT_POS).forEach(([k, p]) => drawPad(p.x, p.z, CW * p.s + 0.08, CH * p.s + 0.08, k.endsWith('-act') ? '戰鬥場' : '備戰', k.endsWith('-act') ? 'rgba(250,204,21,0.78)' : (theme === 'red' ? 'rgba(252,165,165,0.45)' : 'rgba(96,165,250,0.45)')));
+    Object.entries(SLOT_POS).filter(([k]) => !/^[pa]-ben-[567]$/.test(k)).forEach(([k, p]) => drawPad(p.x, p.z, CW * p.s + 0.08, CH * p.s + 0.08, k.endsWith('-act') ? '戰鬥場' : '備戰', k.endsWith('-act') ? 'rgba(250,204,21,0.78)' : (theme === 'red' ? 'rgba(252,165,165,0.45)' : 'rgba(96,165,250,0.45)')));
     drawPad(STA_POS.x, STA_POS.z, 1.05, 1.44, '競技場', 'rgba(52,211,153,0.65)');
     ['a', 'p'].forEach(sd => {
       drawPad(DECK_POS[sd].x, DECK_POS[sd].z, 0.94, 1.28, '牌庫', 'rgba(148,163,184,0.45)', sd === 'a');
@@ -1772,13 +1803,16 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     Object.keys(SLOT_POS).forEach(k => {
       const so = this._slotObjs[k], mon = E.byKey(k);
       const _bm = k.match(/^([pa])-ben-(\d+)$/);
-      const _isExtraBen = Boolean(_bm && Number(_bm[2]) >= (E.getBenchMax ? E.getBenchMax(_bm[1]) : 5) && !mon);
+      const _isExtraSlot = Boolean(_bm && Number(_bm[2]) >= 5);
+      const _unlocked = Boolean(_bm && Number(_bm[2]) < (E.getBenchMax ? E.getBenchMax(_bm[1]) : 5));
+      const _hideExtra = _isExtraSlot && !_unlocked && !mon;
       if (so) {
-        if (so.hitPlane) so.hitPlane.visible = !_isExtraBen;
-        if (so.unitGrp) so.unitGrp.visible = !_isExtraBen;
-        if (so.frameGrp) so.frameGrp.visible = !_isExtraBen;
-        if (_isExtraBen && so.glowMat) so.glowMat.opacity = 0;
-        if (_isExtraBen && so.fillMat) so.fillMat.opacity = 0;
+        if (so.extraPad) so.extraPad.visible = _isExtraSlot && (_unlocked || Boolean(mon));
+        if (so.hitPlane) so.hitPlane.visible = !_hideExtra;
+        if (so.unitGrp) so.unitGrp.visible = !_hideExtra;
+        if (so.frameGrp) so.frameGrp.visible = !_hideExtra;
+        if (_hideExtra && so.glowMat) so.glowMat.opacity = 0;
+        if (_hideExtra && so.fillMat) so.fillMat.opacity = 0;
       }
       this._syncSlot(so, mon, g, V, E, DB);
     });
