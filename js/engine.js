@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=113';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=113';
-import { Arena3D } from './arena3d.js?v=113';
-import { FX } from './fx.js?v=113';
-import { Net } from './net.js?v=113';
-import { Bus } from './bus.js?v=113';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=113';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=113';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=114';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=114';
+import { Arena3D } from './arena3d.js?v=114';
+import { FX } from './fx.js?v=114';
+import { Net } from './net.js?v=114';
+import { Bus } from './bus.js?v=114';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=114';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=114';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -125,6 +125,7 @@ export const E = {
     if (!g || !c?.abAct) return '此寶可夢沒有主動特性';
     if (g.ph !== 'main') return this._phMsg(g, '發動特性');
     if (this.busy) return '操作進行中，請稍候';
+    if (calcAura(g, DB).lockAbility) return '受競技場效果影響，特性目前被封鎖';
     if (c.abAct === 'tandem') {
       if (m.abUsed) return '此寶可夢本回合已發動過【聯合隊伍】';
       if (!this.benFree('p').length) return '備戰區已滿，無法發動【聯合隊伍】';
@@ -139,6 +140,24 @@ export const E = {
     if (c.abAct === 'teal_dance') {
       if (m.abUsed) return '此厄鬼椪本回合已發動過【碧綠之舞】';
       if (!g.p.hand.some(x => DB[x.id]?.cat === 'energy' && DB[x.id]?.type === 'grass')) return '手牌沒有基本草能量可填附';
+      return '';
+    }
+    if (c.abAct === 'concealed_cards') {
+      if (m.abUsed) return '本回合已發動過【隱藏牌】';
+      if (!g.p.hand.some(x => DB[x.id]?.cat === 'energy')) return '手牌沒有可丟棄的能量卡';
+      if (!g.p.dk.length) return '牌庫已空，無法發動【隱藏牌】';
+      return '';
+    }
+    if (c.abAct === 'flip_the_script') {
+      if (g.q.flipUsed) return '本回合已發動過【扭轉乾坤】';
+      if (!(g.pKoTurn && g.pKoTurn === g.t - 1)) return '上個對手回合沒有我方寶可夢昏厥';
+      if (!g.p.dk.length) return '牌庫已空，無法發動【扭轉乾坤】';
+      return '';
+    }
+    if (c.abAct === 'squawk_and_seize') {
+      if (g.t > 2) return '【裝酷重抽】僅限自己最初回合使用';
+      if (g.q.squawkUsed) return '本回合已發動過【裝酷重抽】';
+      if (!g.p.dk.length) return '牌庫已空，無法發動【裝酷重抽】';
       return '';
     }
     if (c.abAct === 'embrace') {
@@ -190,6 +209,28 @@ export const E = {
           if (drew) V.flyNewHand(1, V.pileEl('p'), 0);
           this.syncPvpState();
         }
+      } else if (c.abAct === 'concealed_cards') {
+        const ens = g.p.hand.map((o, i) => ({ o, val: i, sub: '手牌' })).filter(x => DB[x.o.id]?.cat === 'energy');
+        const pick = ens.length === 1 ? [ens[0].val] : await V.pickMulti({ title: '隱藏牌：選擇丟棄 1 張能量卡並抽 2 張', items: ens, min: 1, max: 1, cancel: 1 });
+        if (pick?.length) {
+          const eo = g.p.hand.splice(pick[0], 1)[0];
+          g.p.dis.push(eo); m.abUsed = true; this.bonus();
+          this.draw('p', 2, 1);
+          this.log(`隱藏牌：丟棄「${DB[eo.id]?.n || '能量'}」並抽 2 張卡`, 'p');
+          V.render(); this.syncPvpState();
+        }
+      } else if (c.abAct === 'flip_the_script') {
+        g.q.flipUsed = 1; m.abUsed = true; this.bonus();
+        this.draw('p', 3, 1);
+        this.log('扭轉乾坤：從牌庫抽出 3 張卡', 'p');
+        V.render(); this.syncPvpState();
+      } else if (c.abAct === 'squawk_and_seize') {
+        g.q.squawkUsed = 1; m.abUsed = true; this.bonus();
+        const dropped = g.p.hand.length;
+        g.p.dis.push(...g.p.hand); g.p.hand = [];
+        this.draw('p', 6, 1);
+        this.log(`裝酷重抽：丟棄全部 ${dropped} 張手牌並抽 6 張卡`, 'p');
+        V.render(); this.syncPvpState();
       } else if (c.abAct === 'embrace') {
         const tgs = this.mons('p').filter(x => DB[x.m.id]?.type === 'psychic' && (this.mHp(x.m) - x.m.dmg) > 20);
         const tk = tgs.length === 1 ? tgs[0].k : await V.boardPick({ title: '精神擁抱：直接點擊我方超屬性寶可夢填超能 (-20 HP)', keys: tgs.map(x => x.k) });
@@ -205,6 +246,7 @@ export const E = {
       }
     } finally { this.setBusy(false); V.render(); }
   },
+  getAura() { return calcAura(this.G, DB); },
   getBenchMax(side) { return calcAura(this.G, DB).benchMax(side); },
   async enforceLimits() {
     const g = this.G;
@@ -906,6 +948,7 @@ export const E = {
   },
   async useStadium(remote = false) {
     if (!this.G || !this.G.sta) return;
+    if (this.G.sta !== '桌台市') { if (!remote) V.toast(`「${this.G.sta}」為被動競技場效果，無需手動點擊發動`); return; }
     if (!remote) {
       if (this.G.ph !== 'main') { V.toast(this._phMsg(this.G, '發動競技場')); FX.shake($('sta-dock')); return; }
       if (this.busy) return;
@@ -1131,12 +1174,59 @@ export const E = {
           al = await V.spreadPick(atk.spread, 1);
           if (!al) return;
         } else {
-          al = Array(5).fill(0); let rem = atk.spread;
+          al = Array(8).fill(0); let rem = atk.spread;
           occ.map(x => ({ i: x.i, r: this.mHp(x.m) - x.m.dmg })).sort((x, y) => x.r - y.r).forEach(o => {
             const tk = Math.min(rem, Math.ceil(o.r / 10) * 10);
             al[o.i] = tk; rem -= tk;
           });
           if (rem > 0) al[occ[0].i] += rem;
+        }
+      }
+      let disFieldSel = [];
+      if (atk.disFieldBasicE) {
+        const pool = [];
+        this.mons(s).forEach(x => {
+          const mn = DB[x.m.id]?.n || x.m.id;
+          (x.m.en || []).forEach((eo, ei) => {
+            const ec = DB[eo.id];
+            if (ec?.cat === 'energy' && (ec.sub === 'basicE' || eo.id.startsWith('e_'))) {
+              pool.push({ o: eo, val: { k: x.k, ei }, sub: mn });
+            }
+          });
+        });
+        if (pool.length) {
+          if (s === 'p') {
+            const picked = await V.pickMulti({
+              title: `【${atk.n}】選擇從我方場上丟棄的基本能量（每張 ×${atk.disFieldBasicE} 傷害）`,
+              items: pool, min: 0, max: pool.length, cancel: 1, perDmg: atk.disFieldBasicE
+            });
+            if (picked === null) return;
+            disFieldSel = picked;
+          } else {
+            const need = Math.min(pool.length, Math.max(1, Math.ceil(Math.max(10, this.mHp(def) - def.dmg) / atk.disFieldBasicE)));
+            disFieldSel = pool.slice(0, need).map(x => x.val);
+          }
+        }
+      }
+      let snipePicked = [];
+      if (atk.snipeAny) {
+        const allTgs = [opp + '-act', ...this.benOcc(opp).map(x => `${opp}-ben-${x.i}`)];
+        const cnt = Math.min(atk.snipeAny.count || 1, allTgs.length);
+        if (s === 'p') {
+          for (let ti = 0; ti < cnt; ti++) {
+            const remTgs = allTgs.filter(k => !snipePicked.includes(k));
+            if (!remTgs.length) break;
+            const bk = await V.boardPick({
+              title: `【${atk.n}】點選第 ${ti + 1}/${cnt} 隻對手寶可夢造成 ${atk.snipeAny.dmg} 傷害`,
+              keys: remTgs, cancel: ti === 0 ? 1 : 0
+            });
+            if (!bk) { if (ti === 0) return; break; }
+            snipePicked.push(bk);
+          }
+        } else {
+          const ranked = allTgs.filter(k => k.endsWith('-act') || !isTeraMon(this.byKey(k)))
+            .sort((a, b) => (this.mHp(this.byKey(a)) - this.byKey(a).dmg) - (this.mHp(this.byKey(b)) - this.byKey(b).dmg));
+          snipePicked = (ranked.length ? ranked : allTgs).slice(0, cnt);
         }
       }
       committed = true;
@@ -1147,14 +1237,26 @@ export const E = {
       const resType = dc.res || dc.resist || dc.resistance;
       const resistVal = (resType && resType === ac.type) ? (Number(dc.resVal || dc.resistVal) || 30) : 0;
       /* v96-ogerpon-atk */
-      const dynBase = atk.d
+      let coinHeads = 0;
+      if (atk.coinMult) {
+        for (let ci = 0; ci < (atk.coinMult.flips || 1); ci++) if (fairCoin()) coinHeads++;
+        this.log(`【${atk.n}】擲幣 ${atk.coinMult.flips} 次：正面 ${coinHeads} 次`, s);
+      }
+      const traitHit = atk.vsTraitBonus && this.mons(opp).some(x => DB[x.m.id]?.traits?.includes(atk.vsTraitBonus.trait));
+      const snipeActDmg = (atk.snipeAny && snipePicked.includes(opp + '-act')) ? atk.snipeAny.dmg : 0;
+      const dynBase = (atk.d || 0)
         + (atk.perBothActE ? (att.en.length + def.en.length) * atk.perBothActE : 0)
         + (atk.perSelfDmg ? att.dmg * atk.perSelfDmg : 0)
         + (atk.vsEvoBonus && dc.st > 0 ? atk.vsEvoBonus : 0)
-        + (atk.perOppBen ? this.benOcc(opp).length * atk.perOppBen : 0);
+        + (atk.perOppBen ? this.benOcc(opp).length * atk.perOppBen : 0)
+        + (atk.disFieldBasicE ? disFieldSel.length * atk.disFieldBasicE : 0)
+        + (atk.coinMult ? coinHeads * (atk.coinMult.perHead || 10) : 0)
+        + (traitHit ? atk.vsTraitBonus.bonus : 0)
+        + snipeActDmg;
       const effWk = atk.shred ? false : wk;
       const effRes = atk.shred ? 0 : resistVal;
-      let dmg = solveDamage({ base: dynBase, perE: atk.perE || 0, enCount: att.en.length, toolBonus: this.dmgBonus(att), auraBonus: this.elecBonus(s, att), prizeTaken: 6 - this.G[opp].prz.length, perPrize: atk.ps || 0, weak: effWk, resist: effRes });
+      const hasRawDmg = dynBase > 0 || (atk.perE && att.en.length > 0) || (atk.ps && (6 - this.G[opp].prz.length) > 0);
+      let dmg = hasRawDmg ? solveDamage({ base: dynBase, perE: atk.perE || 0, enCount: att.en.length, toolBonus: this.dmgBonus(att), auraBonus: this.elecBonus(s, att), prizeTaken: 6 - this.G[opp].prz.length, perPrize: atk.ps || 0, weak: effWk, resist: effRes }) : 0;
       if (dc.ab?.blockAbMon && ac.ab && !atk.shred && !atk.ignoreEff) {
         dmg = 0;
         this.log(`🛡 「${dc.n}」特性【${dc.ab.n}】完全抵擋了擁有特性寶可夢的招式傷害！`, opp);
@@ -1163,6 +1265,67 @@ export const E = {
       const wasFull = def.dmg === 0; let endured = false; if (dc.ab?.endure && wasFull && !atk.ignoreEff && dmg >= defMaxHp) { dmg = Math.max(0, defMaxHp - 10); endured = true; }
       def.dmg += dmg; if (s === 'p') this.G.dmg += dmg;
       [...dis].sort((a, b) => b - a).forEach(k => this.G[s].dis.push(att.en.splice(k, 1)[0]));
+      if (disFieldSel.length) {
+        const bySlot = {};
+        disFieldSel.forEach(x => { (bySlot[x.k] ||= []).push(x.ei); });
+        Object.entries(bySlot).forEach(([sk, idxs]) => {
+          const tm = this.byKey(sk);
+          if (!tm) return;
+          [...idxs].sort((a, b) => b - a).forEach(ei => {
+            if (tm.en[ei]) this.G[s].dis.push(tm.en.splice(ei, 1)[0]);
+          });
+        });
+        this.log(`【${atk.n}】從場上丟棄 ${disFieldSel.length} 張基本能量（×${atk.disFieldBasicE}）`, s);
+      }
+      if (atk.snipeAny && snipePicked.length) {
+        snipePicked.forEach(bk => {
+          if (!bk.startsWith(opp + '-ben-')) return;
+          const bi = +bk.split('-')[2], bm = this.G[opp].ben[bi];
+          if (!bm) return;
+          if (isTeraMon(bm)) {
+            this.log(`🛡 「${DB[bm.id]?.n}」太晶守護：備戰區免受招式傷害`, opp);
+            return;
+          }
+          if (!al) al = Array(8).fill(0);
+          al[bi] += atk.snipeAny.dmg;
+        });
+      }
+      if (atk.disHandDraw) {
+        const dropped = this.G[s].hand.length;
+        this.G[s].dis.push(...this.G[s].hand);
+        this.G[s].hand = [];
+        this.draw(s, atk.disHandDraw, s === 'p' ? 1 : 0);
+        this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】丟棄全部 ${dropped} 張手牌並抽出 ${atk.disHandDraw} 張卡`, s);
+      }
+      if (atk.accelDisBasicEBench && this.benOcc(s).length) {
+        const disPool = this.G[s].dis.map((o, i) => ({ o, val: i, sub: '棄牌堆' }))
+          .filter(x => DB[x.o.id]?.cat === 'energy' && (DB[x.o.id]?.sub === 'basicE' || x.o.id.startsWith('e_')));
+        if (disPool.length) {
+          let chosenE = [];
+          if (s === 'p') {
+            const pk = await V.pickMulti({
+              title: `【${atk.n}】從棄牌堆選擇最多 ${atk.accelDisBasicEBench} 張基本能量附於 1 隻備戰寶可夢`,
+              items: disPool, min: 0, max: Math.min(atk.accelDisBasicEBench, disPool.length), cancel: 1
+            });
+            if (Array.isArray(pk)) chosenE = pk;
+          } else {
+            chosenE = disPool.slice(0, atk.accelDisBasicEBench).map(x => x.val);
+          }
+          if (chosenE.length) {
+            const benKeys = this.benOcc(s).map(x => `${s}-ben-${x.i}`);
+            const tk = benKeys.length === 1 ? benKeys[0] : (s === 'p'
+              ? await V.boardPick({ title: `【${atk.n}】點選 1 隻我方備戰寶可夢填附 ${chosenE.length} 張能量`, keys: benKeys, cancel: 0 })
+              : benKeys[0]);
+            const tm = tk ? this.byKey(tk) : null;
+            if (tm) {
+              [...chosenE].sort((a, b) => b - a).forEach(di => {
+                if (this.G[s].dis[di]) tm.en.push(this.G[s].dis.splice(di, 1)[0]);
+              });
+              this.log(`【${atk.n}】從棄牌堆填附 ${chosenE.length} 張基本能量至「${DB[tm.id]?.n}」`, s);
+            }
+          }
+        }
+      }
       if (atk.vsEvoDisAll && dc.st > 0 && att.en.length) {
         this.G[s].dis.push(...att.en.splice(0, att.en.length));
       }
@@ -1182,7 +1345,7 @@ export const E = {
           const retE = att.en.splice(0, 3);
           this.G[s].dk = this.shuf([...this.G[s].dk, ...retE]);
           const bi = +bk.split('-')[2];
-          if (!al) al = Array(5).fill(0);
+          if (!al) al = Array(8).fill(0);
           al[bi] += atk.shufEBenchHit;
           this.log(`【${atk.n}】將 3 能量洗回牌庫，狙擊備戰區 ${atk.shufEBenchHit} 點傷害！`, s);
         }
@@ -1190,6 +1353,7 @@ export const E = {
       if (atk.rec) att.dmg += atk.rec;
       const healed = atk.heal && att.dmg > 0 ? Math.min(atk.heal, att.dmg) : 0;
       if (healed) att.dmg -= healed;
+      if (atk.healCond && att.cond) { att.cond = null; this.log(`「${ac.n}」回復所有異常狀態`, s); }
       if (atk.cond) def.cond = atk.cond;
       if (al) al.forEach((v, i) => { if (v > 0 && this.G[opp].ben[i]) { this.G[opp].ben[i].dmg += v; if (s === 'p') this.G.dmg += v; } });
       this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】${dmg}${wk ? ' 弱點×2' : ''}${atk.ignoreEff ? '（無視效果）' : ''}`, s);
@@ -1200,7 +1364,7 @@ export const E = {
       if (s === 'p' && this.G.mode === 'pvp') { this.G.atkEvt = { id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, by: this._pvpRole, ai, dmg, wk, type: ac.type, atkName: atk.n, cid: ac.id, spread: Boolean(al), rec: atk.rec || 0, healed, al: al || null }; this.syncPvpState(); }
       if (window.__A3D__?.active && window.__A3D__?.ready) await this.wait(240);
 
-      await FX.lunge(V.slotEl(s + '-act'), V.slotEl(opp + '-act'), `-${dmg}${wk ? ' ×2' : ''}`, wk, { atkName: atk.n, card: ac, type: ac.type });
+      await FX.lunge(V.slotEl(s + '-act'), V.slotEl(opp + '-act'), dmg > 0 ? `-${dmg}${wk ? ' ×2' : ''}` : `【${atk.n}】`, wk && dmg > 0, { atkName: atk.n, card: ac, type: ac.type });
       Arena3D.sfxAttackHit?.(ac.type, wk, true);
       if (endured) FX.pop(V.slotEl(opp + '-act'), '堅毅 10HP!', 'heal');
       if (atk.rec) FX.pop(V.slotEl(s + '-act'), `-${atk.rec}`, 'weak');
@@ -1257,7 +1421,7 @@ export const E = {
         const el = V.slotEl(k);
         if (el) { const r = el.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, '#f43f5e', 12); }
         const c = DB[m.id], pr = this.prizeVal(c);
-        if (s === 'p') this.G.pKoTurn = this.G.t;
+        if (s === 'p' && (this.G.cur === 'a' || this.G.ph === 'ai' || this.G.ph === 'opp')) this.G.pKoTurn = this.G.t; if (s === 'a' && (this.G.cur === 'p' || this.G.ph === 'main')) this.G.aKoTurn = this.G.t;
         me.dis.push(...m.stack, ...m.en, ...(m.tool ? [m.tool] : []));
         this.log(`「${c.n}」氣絕！抽 ${pr} 獎賞`, 'k');
         for (let i = 0; i < pr; i++) if (op.prz.length) {

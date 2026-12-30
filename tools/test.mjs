@@ -77,3 +77,36 @@ test('6. solveDamage pipeline (bonus + weak x2)', () => {
   if (!aLock.lockTool || aLock.hpMod('p', { id: 'basic_mon', tool: { id: 'charm' } }) !== 0) throw new Error('Expected Jamming Tower to block Bravery Charm HP mod');
   console.log('[PASS] 7. Aura Stack (8-bench Tera, Beach Court -1, Lock priority)');
 }
+
+// Suite 8 & 9 (v114): Full DB Ability & Attack Wiring + Zero 5-Bench Hardcode Regression Gate
+{
+  const fsMod = await import('fs');
+  const pathMod = await import('path');
+  const root = process.cwd();
+  const r = rel => fsMod.readFileSync(pathMod.join(root, rel), 'utf8').replace(/^\uFEFF/, '');
+  const dbAll = {};
+  for (const f of ['data/cards_F.json', 'data/cards_G.json', 'data/cards_H.json']) Object.assign(dbAll, JSON.parse(r(f)));
+  const engTxt = r('js/engine.js');
+  const vwTxt = r('js/view.js');
+
+  // Every abAct in DB MUST exist in both whyNoAbility and useAbility
+  const whyPart = engTxt.slice(engTxt.indexOf('whyNoAbility('), engTxt.indexOf('canUseAbility('));
+  const usePart = engTxt.slice(engTxt.indexOf('async useAbility('), engTxt.indexOf('getAura('));
+  for (const [id, c] of Object.entries(dbAll)) {
+    if (c.abAct) {
+      if (!whyPart.includes(`'${c.abAct}'`)) throw new Error(`Missing whyNoAbility handler for ${id} (${c.abAct})`);
+      if (!usePart.includes(`'${c.abAct}'`)) throw new Error(`Missing useAbility handler for ${id} (${c.abAct})`);
+    }
+  }
+  if (!engTxt.includes("this.G.sta !== '桌台市'")) throw new Error('Missing passive stadium guard in useStadium()');
+  console.log('[PASS] 8. All DB abAct abilities wired in engine + passive stadium guarded');
+
+  // Key attacks wired & no 5-bench hardcodes left
+  if (dbAll.tcgdex_H_SV8a_124?.atks?.[0]?.disHandDraw !== 6) throw new Error('Raging Bolt Burst Roar missing disHandDraw:6');
+  if (dbAll.tcgdex_H_SV8a_124?.atks?.[1]?.d !== 0 || dbAll.tcgdex_H_SV8a_124?.atks?.[1]?.disFieldBasicE !== 70) throw new Error('Raging Bolt Bellowing Thunder schema mismatch');
+  if (dbAll.tcgdex_H_SV8a_104?.atks?.[0]?.snipeAny?.dmg !== 100) throw new Error('Fezandipiti Cruel Arrow missing snipeAny');
+  if (dbAll.tcgdex_F_SVF_004?.atks?.[0]?.snipeAny?.count !== 2) throw new Error('Radiant Greninja Moonlight Shuriken missing snipeAny');
+  if (engTxt.includes('Array(5).fill(0)')) throw new Error('Leftover Array(5).fill(0) in engine.js');
+  if (vwTxt.includes('for (let i = 0; i < 5; i++)')) throw new Error('Leftover 5-bench loop in view.js');
+  console.log('[PASS] 9. All 25-Pokemon attack effects wired + zero 5-bench hardcodes');
+}

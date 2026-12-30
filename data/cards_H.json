@@ -262,8 +262,12 @@
         "c": [
           "colorless"
         ],
-        "d": 10,
-        "desc": "擲3次硬幣，造成正面出現的次數×10點傷害。"
+        "d": 0,
+        "desc": "擲3次硬幣，造成正面出現的次數×10點傷害。",
+        "coinMult": {
+          "flips": 3,
+          "perHead": 10
+        }
       }
     ],
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV7/076/high.webp",
@@ -327,7 +331,11 @@
           "colorless"
         ],
         "d": 20,
-        "desc": "若對手的場上有「未來」寶可夢，則增加120點傷害。"
+        "desc": "若對手的場上有「未來」寶可夢，則增加120點傷害。",
+        "vsTraitBonus": {
+          "trait": "future",
+          "bonus": 120
+        }
       },
       {
         "n": "粉碎之翼",
@@ -337,7 +345,8 @@
           "colorless"
         ],
         "d": 130,
-        "desc": "選擇2個這隻寶可夢身上附加的能量，將其丟棄。"
+        "desc": "選擇2個這隻寶可夢身上附加的能量，將其丟棄。",
+        "disE": 2
       }
     ],
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV8a/087/high.webp",
@@ -385,7 +394,11 @@
           "colorless"
         ],
         "d": 0,
-        "desc": "對手的1隻寶可夢受到100點傷害。[在備戰區不計算弱點・抵抗力。]"
+        "desc": "對手的1隻寶可夢受到100點傷害。[在備戰區不計算弱點・抵抗力。]",
+        "snipeAny": {
+          "count": 1,
+          "dmg": 100
+        }
       }
     ],
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV8a/104/high.webp",
@@ -417,7 +430,8 @@
           "colorless"
         ],
         "d": 0,
-        "desc": "將自己的手牌全部丟棄，從牌庫抽出6張卡。"
+        "desc": "將自己的手牌全部丟棄，從牌庫抽出6張卡。",
+        "disHandDraw": 6
       },
       {
         "n": "極降駕",
@@ -425,8 +439,9 @@
           "lightning",
           "fighting"
         ],
-        "d": 70,
-        "desc": "將自己的場上寶可夢身上附加的任意數量的基本能量卡丟棄，造成其張數×70點傷害。"
+        "d": 0,
+        "desc": "將自己的場上寶可夢身上附加的任意數量的基本能量卡丟棄，造成其張數×70點傷害。",
+        "disFieldBasicE": 70
       }
     ],
     "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV8a/124/high.webp",

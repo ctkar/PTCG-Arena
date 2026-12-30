@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=113';
-import { Arena3D } from './arena3d.js?v=113';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=113';
-import { Clock, E, bindView } from './engine.js?v=113';
-import { Net } from './net.js?v=113';
-import { Bus } from './bus.js?v=113';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=113';
-import { initMobileShell } from './mobile-shell.js?v=113';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=114';
+import { Arena3D } from './arena3d.js?v=114';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=114';
+import { Clock, E, bindView } from './engine.js?v=114';
+import { Net } from './net.js?v=114';
+import { Bus } from './bus.js?v=114';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=114';
+import { initMobileShell } from './mobile-shell.js?v=114';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -91,20 +91,91 @@ export const V = {
   cardDetail(id, withEdit = 0, slotKey = '') {
     const c = DB[id], cu = S.d.art?.[id] || { url: '', crop: 0 };
     if (!c) return '';
+    const g = E.G;
     const isOppSlot = slotKey.startsWith('a-');
-    const oppC = E.G ? (isOppSlot ? (E.G.p?.act ? DB[E.G.p.act.id] : null) : (E.G.a?.act ? DB[E.G.a.act.id] : null)) : null;
-    const mu = E.G ? this.matchupArrows(c, oppC) : '';
-    const m = slotKey && E.G ? E.byKey(slotKey) : null;
+    const oppC = g ? (isOppSlot ? (g.p?.act ? DB[g.p.act.id] : null) : (g.a?.act ? DB[g.a.act.id] : null)) : null;
+    const mu = g ? this.matchupArrows(c, oppC) : '';
+    const m = slotKey && g ? E.byKey(slotKey) : null;
+    const aura = g && E.getAura ? E.getAura() : { lockAbility: false, lockTool: false };
     const wk = oppC && oppC.weak === c.type ? 2 : 1;
     const tlB = m ? E.dmgBonus(m) + E.elecBonus(isOppSlot ? 'a' : 'p', m) : 0;
-    const oppPrz = E.G ? (isOppSlot ? E.G.p.prz.length : E.G.a.prz.length) : 6;
-    const toolBar = m?.tool && DB[m.tool.id] ? `<div style="background:rgba(109,40,217,.3);border:1px solid #c084fc;padding:4px 7px;border-radius:6px;font-size:10px;color:#f3e8ff"><strong>裝備：${esc(DB[m.tool.id].n)}</strong> · ${esc(DB[m.tool.id].desc || '')}</div>` : '';
-    return `<div class="btw"><div class="row" style="gap:4px;min-width:0">${c.cat === 'pokemon' ? this.stgBadge(c) : ''}${this.fName(c)}${mu}</div><div class="row" style="gap:4px;flex-shrink:0">${c.hp ? `<span class="mono" style="color:var(--gold);font-weight:900">HP ${c.hp}</span>` : ''}<span class="badge mono">${c.era}代</span></div></div>${this.art(c, 1, 'detail')}${toolBar}${c.ab ? `<div style="color:var(--gold);font-size:10.5px;font-weight:700">${esc(typeof c.ab === 'object' && c.ab ? ((c.ab.n || c.ab.name || '') + (c.ab.desc ? '：' + c.ab.desc : '')) : c.ab)}</div>` : ''}${(c.atks || []).map(a => {
+    const oppPrz = g ? (isOppSlot ? g.p.prz.length : g.a.prz.length) : 6;
+    const maxHp = m ? Math.max(10, E.mHp(m)) : (c.hp || 0);
+    const curHp = m ? Math.max(0, maxHp - (m.dmg || 0)) : maxHp;
+    const hpBadge = c.hp ? (m
+      ? `<span class="mono" style="color:${m.dmg ? '#fb7185' : 'var(--gold)'};font-weight:900">HP ${curHp}/${maxHp}</span>`
+      : `<span class="mono" style="color:var(--gold);font-weight:900">HP ${c.hp}</span>`) : '';
+    let liveBar = '';
+    if (m) {
+      const condMap = { paralyzed: '麻痺', asleep: '睡眠', confused: '混亂', burned: '灼傷', poisoned: '中毒' };
+      const stTags = [];
+      if (m.cond) stTags.push(`<span class="badge b-warn">${condMap[m.cond] || esc(m.cond)}</span>`);
+      if (m.noRet && g && m.noRet >= g.t) stTags.push('<span class="badge b-warn">無法撤退</span>');
+      if (m.abUsed) stTags.push('<span class="badge">特性本回已用</span>');
+      const enHtml = m.en?.length
+        ? `<span class="row" style="gap:2px;flex-wrap:wrap">${m.en.map(e => orb(DB[e.id]?.type || 'colorless', 14)).join('')}<span class="mono" style="font-size:10px;color:var(--gold);margin-left:2px">×${m.en.length}</span></span>`
+        : '<span style="color:var(--tx2)">無</span>';
+      const toolHtml = m.tool && DB[m.tool.id]
+        ? `<span style="color:#e9d5ff;font-weight:700">${esc(DB[m.tool.id].n)}${aura.lockTool ? '（已封鎖）' : ''}</span>`
+        : '<span style="color:var(--tx2)">無</span>';
+      liveBar = `<div class="col" style="gap:4px;background:rgba(15,23,42,.82);border:1px solid rgba(148,163,184,.28);padding:6px 8px;border-radius:7px;font-size:10.5px">
+        <div class="row" style="gap:6px;align-items:center"><span style="color:var(--tx2);min-width:34px">能量</span>${enHtml}</div>
+        <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><span style="color:var(--tx2);min-width:34px">狀態</span>${stTags.length ? stTags.join('') : '<span style="color:#86efac">正常</span>'}</div>
+        <div class="row" style="gap:6px;align-items:center"><span style="color:var(--tx2);min-width:34px">裝備</span>${toolHtml}</div>
+      </div>`;
+    }
+    let abHtml = '';
+    if (c.ab) {
+      const abTxt = typeof c.ab === 'object' ? ((c.ab.n || c.ab.name || '') + (c.ab.desc ? '：' + c.ab.desc : '')) : String(c.ab);
+      if (m && slotKey.startsWith('p-') && c.abAct) {
+        const abRsn = E.whyNoAbility(slotKey);
+        const canAb = !abRsn;
+        abHtml = `<div ${canAb ? `data-a="useAb" data-v="${slotKey}"` : ''} style="padding:6px 8px;border-radius:7px;font-size:10.5px;border:1px solid ${canAb ? '#22c55e' : 'rgba(148,163,184,.25)'};background:${canAb ? 'rgba(34,197,94,.18)' : 'rgba(51,65,85,.35)'};color:${canAb ? '#fef08a' : '#94a3b8'};opacity:${canAb ? '1' : '.62'};cursor:${canAb ? 'pointer' : 'default'}">
+          <div class="btw" style="gap:4px"><strong>${esc(abTxt)}</strong><span class="badge ${canAb ? 'b-ok' : ''}" style="flex-shrink:0">${canAb ? '可發動' : '不可發動'}</span></div>
+          ${abRsn ? `<div style="font-size:9.5px;color:#cbd5e1;margin-top:2px">原因：${esc(abRsn)}</div>` : ''}
+        </div>`;
+      } else {
+        const locked = Boolean(m && aura.lockAbility);
+        abHtml = `<div style="padding:5px 7px;border-radius:6px;font-size:10.5px;font-weight:700;border:1px solid ${locked ? 'rgba(148,163,184,.25)' : 'rgba(250,204,21,.3)'};background:${locked ? 'rgba(51,65,85,.35)' : 'rgba(250,204,21,.08)'};color:${locked ? '#94a3b8' : 'var(--gold)'};opacity:${locked ? '.55' : '1'}">${esc(abTxt)}${locked ? '（受場地封鎖）' : ''}</div>`;
+      }
+    }
+    const atksHtml = (c.atks || []).map((a, ai) => {
       const psB = a.ps ? (6 - oppPrz) * a.ps : 0;
-      const base = a.d + psB + tlB;
+      const base = (a.d || 0) + psB + tlB;
       const live = base * wk;
-      return `<div class="btw" style="background:var(--s2);padding:5px 7px;border-radius:6px"><div><div class="row" style="gap:3px;font-weight:800;font-size:11px">${a.c.map(x => orb(x, 13)).join('')} ${esc(a.n)}</div><div style="font-size:9.5px;color:var(--tx2)">${esc(a.desc)}</div></div>${E.G ? this.dmgHtml(base, live, a.spread, wk) : `<strong class="mono" style="font-size:14px;color:var(--gold)">${a.perE && !a.d ? a.perE + '×' : a.d}${a.spread ? '+' + a.spread : ''}</strong>`}</div>`;
-    }).join('')}${c.desc ? `<div style="font-size:10.5px;color:var(--tx2)">${esc(c.desc)}</div>` : ''}${withEdit ? `<div class="row" style="gap:4px"><input id="art-u" style="flex:1;padding:3px 6px;font-size:10px" placeholder="官方卡圖 URL..." value="${esc(cu.url)}"/><label class="row" style="font-size:10px;gap:2px"><input type="checkbox" id="art-c" ${cu.crop ? 'checked' : ''}/>裁中框</label><button class="btn btn-p" style="min-height:24px;padding:2px 7px;font-size:10px" data-a="art" data-v="${esc(id)}">換圖</button></div>` : ''}`;
+      const dmgLabel = a.disFieldBasicE ? a.disFieldBasicE + '×'
+        : a.coinMult ? (a.coinMult.perHead || 10) + '×'
+        : a.perE && !a.d ? a.perE + '×'
+        : a.snipeAny ? a.snipeAny.dmg + (a.snipeAny.count > 1 ? '×' + a.snipeAny.count : '')
+        : String(a.d || 0);
+      let stateTag = '', boxStyle = 'background:var(--s2);border:1px solid rgba(148,163,184,.2)', clickAttr = '';
+      if (m) {
+        if (slotKey === 'p-act') {
+          const rsn = E.whyNoAtk(ai);
+          if (!rsn) {
+            boxStyle = 'background:rgba(34,197,94,.16);border:1.5px solid #4ade80;box-shadow:0 0 10px rgba(74,222,128,.25);cursor:pointer';
+            stateTag = '<span class="badge b-ok">可發動</span>';
+            clickAttr = `data-a="atk" data-v="${ai}"`;
+          } else {
+            boxStyle = 'background:rgba(30,41,59,.55);border:1px solid rgba(148,163,184,.18);opacity:.5;filter:grayscale(.65)';
+            stateTag = `<span class="badge" style="color:#cbd5e1">${esc(rsn)}</span>`;
+          }
+        } else if (slotKey.startsWith('p-ben-')) {
+          const okE = E.canPay(m.en, a.c);
+          boxStyle = 'background:rgba(30,41,59,.55);border:1px solid rgba(148,163,184,.18);opacity:.62';
+          stateTag = `<span class="badge">${okE ? '能量足夠（備戰）' : '能量不足'}</span>`;
+        } else {
+          const okE = E.canPay(m.en, a.c);
+          boxStyle = okE ? 'background:rgba(245,158,11,.14);border:1px solid rgba(251,191,36,.5)' : 'background:rgba(30,41,59,.55);border:1px solid rgba(148,163,184,.18);opacity:.52;filter:grayscale(.6)';
+          stateTag = `<span class="badge ${okE ? 'b-warn' : ''}">${okE ? '敵方能量足夠' : '敵方能量不足'}</span>`;
+        }
+      }
+      const rightDmg = (g && !a.disFieldBasicE && !a.coinMult && !a.snipeAny && !a.disHandDraw)
+        ? this.dmgHtml(base, live, a.spread, wk)
+        : `<strong class="mono" style="font-size:14px;color:var(--gold)">${a.disHandDraw ? '輔助' : dmgLabel}${a.spread ? '+' + a.spread : ''}</strong>`;
+      return `<div ${clickAttr} class="btw" style="${boxStyle};padding:6px 8px;border-radius:7px;gap:6px"><div style="min-width:0"><div class="row" style="gap:4px;font-weight:800;font-size:11px;flex-wrap:wrap">${a.c.map(x => orb(x, 13)).join('')} ${esc(a.n)} ${stateTag}</div><div style="font-size:9.5px;color:var(--tx2);margin-top:2px">${esc(a.desc)}</div></div>${rightDmg}</div>`;
+    }).join('');
+    return `<div class="btw"><div class="row" style="gap:4px;min-width:0">${c.cat === 'pokemon' ? this.stgBadge(c) : ''}${this.fName(c)}${mu}</div><div class="row" style="gap:4px;flex-shrink:0">${hpBadge}<span class="badge mono">${c.era}代</span></div></div>${this.art(c, 1, 'detail')}${liveBar}${abHtml}${atksHtml}${c.desc ? `<div style="font-size:10.5px;color:var(--tx2)">${esc(c.desc)}</div>` : ''}${withEdit ? `<div class="row" style="gap:4px"><input id="art-u" style="flex:1;padding:3px 6px;font-size:10px" placeholder="官方卡圖 URL..." value="${esc(cu.url)}"/><label class="row" style="font-size:10px;gap:2px"><input type="checkbox" id="art-c" ${cu.crop ? 'checked' : ''}/>裁中框</label><button class="btn btn-p" style="min-height:24px;padding:2px 7px;font-size:10px" data-a="art" data-v="${esc(id)}">換圖</button></div>` : ''}`;
   },
   slotEl(k) { return this.slots[k] || null; },
   pileEl(s) { const el = $(`dk-p-${s}`); return (el && el.getBoundingClientRect().width) ? el : $('mh-dk'); },
@@ -332,10 +403,13 @@ export const V = {
   },
   openPop(id, slotKey = '') {
     if (!DB[id]) return;
-    const p = $('pop'), g = E.G;
+    const p = $('pop'), g = E.G, c = DB[id];
     let actBtn = '';
-    if (g && slotKey.startsWith('p-') && E.canUseAbility(slotKey)) {
-      actBtn += `<button class="btn btn-p" style="width:100%" data-a="useAb" data-v="${slotKey}">發動特性</button>`;
+    if (g && slotKey.startsWith('p-') && c.abAct) {
+      const abRsn = E.whyNoAbility(slotKey);
+      const abName = c.ab?.n || '特性';
+      if (!abRsn) actBtn += `<button class="btn btn-p" style="width:100%" data-a="useAb" data-v="${slotKey}">發動特性【${esc(abName)}】</button>`;
+      else actBtn += `<button class="btn" style="width:100%;opacity:.5;filter:grayscale(.7)" disabled>特性不可發動（${esc(abRsn)}）</button>`;
     }
     if (g && slotKey.startsWith('p-ben-')) {
       const bi = +slotKey.split('-')[2];
@@ -344,13 +418,63 @@ export const V = {
       else if (this.swapMode?.kind === 'switch') actBtn += `<button class="btn btn-p" style="width:100%" data-a="popSwap" data-v="${bi}">與戰鬥寶可夢交替</button>`;
       else if (this.swapMode?.kind === 'retreat' || E.canRetreatNow()) actBtn += `<button class="btn" style="width:100%" data-a="popSwap" data-v="${bi}">撤退換上此寶可夢</button>`;
     }
-    if (document.body.classList.contains('ar3d-on') && !document.body.classList.contains('mode-mobile') && !actBtn) { this.closePop(); return; }
-    p.innerHTML = `<div class="stripe ${stCls(DB[id])}" style="border-radius:6px 6px 0 0;margin:-4px 0 2px"></div><div class="row" style="justify-content:flex-end;margin:-2px 0 -4px"><button class="btn" style="min-height:20px;padding:0 6px;font-size:10px" data-a="closePop">✕</button></div>${this.cardDetail(id, 0, slotKey)}${actBtn}`;
+    p.innerHTML = `<div class="stripe ${stCls(c)}" style="border-radius:6px 6px 0 0;margin:-4px 0 2px"></div><div class="row" style="justify-content:flex-end;margin:-2px 0 -4px"><button class="btn" style="min-height:20px;padding:0 6px;font-size:10px" data-a="closePop">✕</button></div>${this.cardDetail(id, 0, slotKey)}${actBtn}`;
     p.classList.add('open');
   },
   closePop() {
     const p = $('pop');
     if (p) { p.classList.remove('open'); p.innerHTML = ''; }
+  },
+  pickMulti({ title = '請選擇卡牌', items = [], min = 0, max = items.length, cancel = 1, perDmg = 0 } = {}) {
+    return new Promise(resolve => {
+      const sel = new Set();
+      const cardsHtml = items.map((it, idx) => {
+        const c = DB[it.o?.id];
+        return `<div class="pm-item" data-pm="${idx}" style="border:2px solid rgba(148,163,184,.28);border-radius:8px;padding:4px;cursor:pointer;background:rgba(15,23,42,.85);transition:border-color .12s,transform .12s">
+          ${c ? this.art(c, 0, 'pick') : ''}
+          <div style="font-size:10px;font-weight:800;text-align:center;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c?.n || it.o?.id || '')}</div>
+          ${it.sub ? `<div style="font-size:9px;color:var(--gold);text-align:center">${esc(it.sub)}</div>` : ''}
+        </div>`;
+      }).join('');
+      this.modal(`
+        <div class="btw m-drag"><strong style="font-size:12px">${esc(title)}</strong><span id="pm-cnt" class="badge mono">已選 0 / ${max}</span></div>
+        ${perDmg ? '<div id="pm-dmg" style="font-size:11px;color:var(--gold);font-weight:800">預計追加傷害：0</div>' : ''}
+        <div id="pm-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;max-height:52vh;overflow-y:auto;padding:2px">${cardsHtml}</div>
+        <div class="row" style="gap:6px;justify-content:flex-end;margin-top:6px">
+          ${cancel ? '<button type="button" class="btn" id="pm-cancel">取消</button>' : ''}
+          <button type="button" class="btn btn-p" id="pm-ok"${min > 0 ? ' disabled' : ''}>確認</button>
+        </div>
+      `, 1);
+      const syncUi = () => {
+        const cntEl = $('pm-cnt'), okBtn = $('pm-ok'), dmgEl = $('pm-dmg');
+        if (cntEl) cntEl.textContent = `已選 ${sel.size} / ${max}`;
+        if (dmgEl) dmgEl.textContent = `預計追加傷害：${sel.size * perDmg}`;
+        if (okBtn) okBtn.disabled = sel.size < min || sel.size > max;
+        document.querySelectorAll('#pm-grid .pm-item').forEach(el => {
+          const on = sel.has(+el.dataset.pm);
+          el.style.borderColor = on ? '#4ade80' : 'rgba(148,163,184,.28)';
+          el.style.background = on ? 'rgba(34,197,94,.22)' : 'rgba(15,23,42,.85)';
+        });
+      };
+      $('pm-grid')?.addEventListener('click', e => {
+        const el = e.target.closest('.pm-item');
+        if (!el) return;
+        const idx = +el.dataset.pm;
+        if (sel.has(idx)) sel.delete(idx);
+        else if (sel.size < max) sel.add(idx);
+        syncUi();
+      });
+      $('pm-ok')?.addEventListener('click', () => {
+        if (sel.size < min || sel.size > max) return;
+        const out = [...sel].map(i => items[i].val);
+        this.closeM();
+        resolve(out);
+      });
+      $('pm-cancel')?.addEventListener('click', () => {
+        this.closeM();
+        resolve(null);
+      });
+    });
   },
   openAdminModal() {
     if (!Net.isAdmin()) return this.toast('僅限管理員操作');
@@ -772,7 +896,7 @@ export const V = {
           if (m?.classList.contains('open') && m.classList.contains('peek')) return this.restorePeek();
           E.useStadium();
         },
-        atk: () => E.attack('p', +v),
+        atk: () => { this.closePop(); E.attack('p', +v); },
         useAb: () => { this.closePop(); E.useAbility(v); },
         toolToggle: () => {
           const m = E.byKey(v);
@@ -1204,16 +1328,17 @@ export const V = {
     });
     this.patchSlot('a-act', g.a.act, '對手出戰');
     this.patchSlot('p-act', g.p.act, '我方出戰');
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 8; i++) {
       this.patchSlot(`a-ben-${i}`, g.a.ben[i], '備戰');
       this.patchSlot(`p-ben-${i}`, g.p.ben[i], '備戰');
     }
 
     const sd = $('sta-dock'), ms = $('mh-sta');
     const isPeekOpen = Boolean($('modal')?.classList.contains('open') && $('modal')?.classList.contains('peek'));
-    const canSta = g.ph === 'main' && !g.q.staU && !isMyPromo && g.p.dk.length > 0;
+    const isActSta = g.sta === '桌台市';
+    const canSta = isActSta && g.ph === 'main' && !g.q.staU && !isMyPromo && g.p.dk.length > 0;
     if (g.sta) {
-      const staTxt = isPeekOpen ? '點擊還原選牌窗' : g.q.staU ? '本回已用 1/1' : g.ph !== 'main' ? (isOpp ? '對手回合 · 鎖定' : '等待開局') : '點擊發動 0/1';
+      const staTxt = isPeekOpen ? '點擊還原選牌窗' : !isActSta ? '被動生效中' : g.q.staU ? '本回已用 1/1' : g.ph !== 'main' ? (isOpp ? '對手回合 · 鎖定' : '等待開局') : '點擊發動 0/1';
       sd.className = `sta-dock has-sta ${isPeekOpen ? 'peek-resume' : g.q.staU ? 'used sta-used' : canSta ? '' : 'used sta-lock'}`;
       sd.innerHTML = `<div class="stripe st-stadium"></div><div class="col" style="padding:5px;align-items:center;justify-content:center;flex:1;text-align:center"><strong style="font-size:11px;color:${(canSta || isPeekOpen) ? '#6ee7b7' : g.q.staU ? 'var(--gold)' : '#cbd5e1'}">${esc(g.sta)}</strong><span class="badge ${(canSta || isPeekOpen) ? 'b-ok' : g.q.staU ? 'b-warn' : ''}">${staTxt}</span></div>`;
       ms.style.display = 'inline-flex';
@@ -1444,7 +1569,7 @@ export const V = {
       const sx = sPt.x, sy = sPt.y;
       let drag = 0, gh = null, hv = null, lx = sx, ly = sy, gw = 94, ghH = 132;
       const validDrops = inSetupEdit
-        ? ['p-act', 'p-ben-0', 'p-ben-1', 'p-ben-2', 'p-ben-3', 'p-ben-4', 'p-hand'].filter(k => k !== fromKey)
+        ? ['p-act', ...Array.from({ length: E.getBenchMax ? E.getBenchMax('p') : 5 }, (_, i) => `p-ben-${i}`), 'p-hand'].filter(k => k !== fromKey)
         : ['p-act'];
 
       const move = e => {

@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=113';
-import { isOppPhase } from './fsm.js?v=113';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=113';
+import { Bus } from './bus.js?v=114';
+import { isOppPhase } from './fsm.js?v=114';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=114';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -1958,7 +1958,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
         if (!dragging && canD && Math.hypot(pt.x - downPt.x, pt.y - downPt.y) > 10) {
           dragging = true;
           this._dragSlotObj = this._slotObjs[downSlot];
-          this.setDropTargets(inSet ? ['p-act','p-ben-0','p-ben-1','p-ben-2','p-ben-3','p-ben-4'].filter(k => k !== downSlot) : ['p-act']);
+          this.setDropTargets(inSet ? ['p-act', ...Array.from({ length: this.E?.getBenchMax ? this.E.getBenchMax('p') : 5 }, (_, i) => `p-ben-${i}`)].filter(k => k !== downSlot) : ['p-act']);
           SFX.play('pickup');
         }
         if (dragging && this._dragSlotObj) {
