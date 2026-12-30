@@ -1,7 +1,7 @@
-import { Bus } from './bus.js?v=123';
-import { isOppPhase } from './fsm.js?v=123';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=123';
-import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=123';
+import { Bus } from './bus.js?v=124';
+import { isOppPhase } from './fsm.js?v=124';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=124';
+import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=124';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -1823,11 +1823,13 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     ['a', 'p'].forEach(sd => {
       const dk = preCoin ? (g[sd].dk.length + g[sd].hand.length) : g[sd].dk.length, dO = this._decks[sd]; dO.stack.visible = dk > 0;
       const th = Math.max(0.03, Math.min(0.46, dk * 0.009 + 0.02)); dO.stack.scale.y = th / 0.42; dO.stack.position.y = th / 2;
-      this._updateBadgeSprite(dO.lbl, `牌庫 ${dk}`, '#091326', '#facc15');
+      const _lowDk = sd === 'p' && dk <= 5;
+      this._updateBadgeSprite(dO.lbl, `牌庫 ${dk}`, _lowDk ? '#7f1d1d' : '#091326', _lowDk ? '#fca5a5' : '#facc15');
       const dis = g[sd].dis, wO = this._discards[sd]; this._updateBadgeSprite(wO.lbl, `棄牌 ${dis.length}`, '#091326', dis.length ? '#f8fafc' : '#94a3b8');
       const top = dis[dis.length - 1];
-      if (top) { wO.topCard.visible = true; if (wO.topId !== top.id) { wO.topId = top.id; wO.topCard.material.map = this._getCardTex(DB[top.id]); wO.topCard.material.color.set('#fff'); wO.topCard.material.needsUpdate = true; } }
-      else { wO.topCard.visible = false; wO.topId = ''; }
+      if (!this._discardArrivalLock) this._discardArrivalLock = { a: 0, p: 0 };
+      if (!top) { wO.topCard.visible = false; wO.topId = ''; }
+      else if (!(this._discardArrivalLock[sd] > 0)) { wO.topCard.visible = true; if (wO.topId !== top.id) { wO.topId = top.id; wO.topCard.material.map = this._getCardTex(DB[top.id]); wO.topCard.material.color.set('#fff'); wO.topCard.material.needsUpdate = true; } }
       if (!this._prizeDealLock[sd]) {
         const pLen = g[sd].prz.length;
         const total = this._prizeMeshes[sd].length || 6;
@@ -2905,22 +2907,48 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       if (z === 'deck') return { x: DECK_POS[sd].x, y: MAT_Y + 0.42, z: DECK_POS[sd].z, isSlot: false, so: null };
       if (z === 'discard') return { x: DIS_POS[sd].x, y: MAT_Y + 0.16, z: DIS_POS[sd].z, isSlot: false, so: null };
       if (z === 'hand') return { x: 0, y: MAT_Y + 0.78, z: sd === 'a' ? -5.35 : 4.95, isSlot: false, so: null };
+      if (z === 'stadium') return { x: STA_POS.x, y: MAT_Y + 0.12, z: STA_POS.z, isSlot: false, so: null };
       const so = this._slotObjs?.[z];
-      if (so) return { x: so.tgtX ?? so.pos.x, y: MAT_Y + (isEnergy ? 0.18 : 0.03), z: so.tgtZ ?? so.pos.z, isSlot: true, so };
+      if (so) return { x: so.curX ?? so.tgtX ?? so.pos.x, y: MAT_Y + (isEnergy ? 0.18 : 0.03), z: so.curZ ?? so.tgtZ ?? so.pos.z, isSlot: true, so };
       return null;
     };
     const p0 = getZonePos(from), p1 = getZonePos(to);
     if (!p0 || !p1) return 0;
     const lockSlot = Boolean(p1.isSlot && !isEnergy);
+    const lockDis = to === 'discard';
     if (lockSlot) {
       this._slotPlaceLock[to] = true;
       if (p1.so?.unitGrp) p1.so.unitGrp.visible = false;
     }
+    if (lockDis) {
+      if (!this._discardArrivalLock) this._discardArrivalLock = { a: 0, p: 0 };
+      this._discardArrivalLock[sd] = (this._discardArrivalLock[sd] || 0) + 1;
+    }
     const totalMs = Math.max(0, delayMs) + dur;
-    const unlockSafety = () => {
+    let unlocked = false;
+    const unlockSafety = (arrivedCard = null) => {
+      if (unlocked) return;
+      unlocked = true;
       if (lockSlot) {
         this._slotPlaceLock[to] = false;
         if (p1.so?.unitGrp && p1.so.basePad?.visible !== false && this.E?.byKey?.(to)) p1.so.unitGrp.visible = true;
+      }
+      if (lockDis && this._discardArrivalLock) {
+        this._discardArrivalLock[sd] = Math.max(0, (this._discardArrivalLock[sd] || 0) - 1);
+        const wO = this._discards?.[sd];
+        if (wO) {
+          const disArr = this.E?.G?.[sd]?.dis || [];
+          const showCard = arrivedCard?.id ? arrivedCard : (disArr.length ? this.DB?.[disArr[disArr.length - 1].id] : null);
+          if (showCard && disArr.length) {
+            wO.topCard.visible = true;
+            if (wO.topId !== showCard.id) {
+              wO.topId = showCard.id;
+              wO.topCard.material.map = this._getCardTex(showCard);
+              wO.topCard.material.color.set('#fff');
+              wO.topCard.material.needsUpdate = true;
+            }
+          } else if (!disArr.length) { wO.topCard.visible = false; wO.topId = ''; }
+        }
       }
     };
     const safetyTimer = setTimeout(unlockSafety, totalMs + 900);
@@ -2966,10 +2994,12 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
             slab.rotation.z = Math.PI * (1 - fp);
           }
           const bankDir = Math.sign(tx - p0.x || 1);
-          slab.rotation.y = isEnergy ? Math.sin(u * Math.PI) * 0.38 * bankDir : 0;
+          const endRotY = (sd === 'a' && to === 'discard') ? Math.PI : 0;
+          slab.rotation.y = endRotY * e + (isEnergy ? Math.sin(u * Math.PI) * 0.38 * bankDir : 0);
           slab.rotation.x = Math.sin(u * Math.PI) * -0.18;
-          const startSc = p1.isSlot ? 0.80 : 0.90;
-          slab.scale.setScalar(startSc + (1 - startSc) * e);
+          const startSc = p1.isSlot ? 0.80 : (p0.isSlot ? 1.08 : 0.90);
+          const endSc = to === 'discard' ? 0.96 : 1.0;
+          slab.scale.setScalar(startSc + (endSc - startSc) * e);
           shadow.position.set(px, MAT_Y + 0.014, pz);
           shadow.material.opacity = 0.28 * (1 - Math.min(1, (py - MAT_Y) / 3.2) * 0.6);
         },
@@ -2977,7 +3007,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
           clearTimeout(safetyTimer);
           this.scene.remove(slab); this._clearGrp(slab);
           this.scene.remove(shadow); shadow.geometry.dispose(); shadow.material.dispose();
-          unlockSafety();
+          unlockSafety(card);
           const fx = p1.isSlot ? (p1.so.tgtX ?? p1.so.pos.x) : destNow.x;
           const fz = p1.isSlot ? (p1.so.tgtZ ?? p1.so.pos.z) : destNow.z;
           const ringCol = isEnergy ? (TYPE_HEX[String(cardData?.type || 'colorless').toLowerCase()] || '#38bdf8') : (to === 'deck' ? '#38bdf8' : to === 'discard' ? '#fb7185' : '#facc15');

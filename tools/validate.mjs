@@ -152,6 +152,29 @@ if (ver) {
   if (!_vw.includes('markHandFlying(') || !_vw.includes('landHandCard(') || !_vw.includes("!c.classList.contains('is-flying')")) errs.push('v123: view.js missing hand-bridge flight lock or cleanDrag guard');
 }
 
+// v124-regression-gate: 5:7 pickMulti + top-right zoom + zero dk-hint + modular card-motion + low-deck red light
+{
+  const _cmPath = new URL('../js/card-motion.js', import.meta.url);
+  if (!fs.existsSync(_cmPath)) errs.push('v124: missing js/card-motion.js module');
+  else {
+    const _cm = fs.readFileSync(_cmPath, 'utf8');
+    if (!_cm.includes('v124-card-motion') || !_cm.includes('emitMonDiscard(') || !_cm.includes('emitEnergyDiscard(') || !_cm.includes('emitPvpBoardDiff(')) {
+      errs.push('v124: incomplete js/card-motion.js exports');
+    }
+  }
+  const _swTxt = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  if (!_swTxt.includes('./js/card-motion.js')) errs.push('v124: sw.js CORE missing ./js/card-motion.js');
+  const _vw = fs.readFileSync(new URL('../js/view.js', import.meta.url), 'utf8');
+  if (!_vw.includes('v124-pickmulti-57-card') || _vw.includes('dk-hint')) errs.push('v124: view.js must use 5:7 pickMulti cards with zoom and zero dk-hint');
+  const _eg = fs.readFileSync(new URL('../js/engine.js', import.meta.url), 'utf8');
+  if (!_eg.includes('emitMonDiscard(') || !_eg.includes('emitPvpBoardDiff(') || !_eg.includes('aPrizeIdx')) errs.push('v124: engine.js missing symmetric KO/PvP card-motion or aPrizeIdx');
+  const _a3d = fs.readFileSync(new URL('../js/arena3d.js', import.meta.url), 'utf8');
+  if (!_a3d.includes('_discardArrivalLock') || !_a3d.includes("sd === 'p' && dk <= 5")) errs.push('v124: arena3d.js missing discard arrival lock or <=5 red deck badge');
+  const _ms = fs.readFileSync(new URL('../js/mobile-shell.js', import.meta.url), 'utf8');
+  const _css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
+  if (!_ms.includes('is-low-deck') || !_css.includes('v124-low-deck-red-light')) errs.push('v124: missing <=5 low-deck red light HUD wiring');
+}
+
 if (errs.length) {
   console.error('[VALIDATE FAIL]\n - ' + errs.join('\n - '));
   process.exit(1);

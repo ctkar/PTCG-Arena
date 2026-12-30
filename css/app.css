@@ -431,6 +431,15 @@ body.ar3d-on #ptcg-counts-hud{display:flex}
 .ptcg-cnt b{color:#fde047;margin-left:3px}
 .ptcg-cnt.is-btn{border-color:#38bdf8;cursor:pointer}
 .ptcg-cnt.is-btn:active{transform:scale(.95)}
+/* v124-low-deck-red-light & 5:7 pickMulti */
+.ptcg-cnt.is-low-deck{background:linear-gradient(135deg,rgba(153,27,27,.96),rgba(127,29,29,.96));border-color:#ef4444;color:#fef2f2;display:inline-flex;align-items:center;gap:4px;animation:lowDeckPulse 1.15s ease-in-out infinite}
+.ptcg-cnt.is-low-deck::before{content:'';width:7px;height:7px;border-radius:999px;background:#ff3b30;box-shadow:0 0 8px #ff3b30,0 0 14px #ef4444;flex-shrink:0}
+.ptcg-cnt.is-low-deck b{color:#ffffff;text-shadow:0 0 8px rgba(254,202,202,.85)}
+@keyframes lowDeckPulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.78),0 4px 12px rgba(0,0,0,.5)}50%{box-shadow:0 0 14px 3px rgba(239,68,68,.92),0 4px 14px rgba(127,29,29,.8)}}
+.pm-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,116px));gap:8px;padding:3px 2px}
+.m-card-btn.pm-item.sel{border-color:#4ade80!important;box-shadow:0 0 0 2.5px #4ade80,0 0 14px rgba(74,222,128,.55)!important;transform:translateY(-2px)}
+.m-card-btn.pm-item.sel::after{content:'✓';position:absolute;top:4px;left:4px;z-index:12;width:22px;height:22px;border-radius:999px;background:#22c55e;color:#052e16;font:900 13px/22px var(--sans);text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.65);pointer-events:none}
+@media (max-width:760px),(max-height:520px){.pm-cards{grid-template-columns:repeat(auto-fill,minmax(82px,104px));gap:6px}}
 
 /* Pokemon Champions Left/Right Team HP HUD (unified with tight mode, orb logos & equipment pill) */
 .ptcg-team-rail{position:fixed;top:calc(var(--safe-t) + 48px);z-index:26;display:none;flex-direction:column;gap:4px;width:clamp(144px,18.2%,204px);pointer-events:auto}

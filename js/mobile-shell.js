@@ -1,6 +1,6 @@
 /* ================= MOBILE SHELL (IDB Cache + Dynamic DPR + Champions Team HUD + Gestures) ================= */
-import { $, esc, orb, S } from './data.js?v=123';
-import { isRot as isViewportRot } from './fx.js?v=123';
+import { $, esc, orb, S } from './data.js?v=124';
+import { isRot as isViewportRot } from './fx.js?v=124';
 
 export function initMobileShell({ V, E }) {
 /* ptcg-mobile-runtime-v5 (IDB 250 LRU + RAM blob + Champions side team HUD + Dynamic DPR + auto-landscape + hand peek) */
@@ -183,7 +183,7 @@ export function initMobileShell({ V, E }) {
     if (!cntBar) {
       cntBar = document.createElement('div');
       cntBar.id = 'ptcg-counts-hud';
-      cntBar.innerHTML = '<span class="ptcg-cnt">敵手<b id="pc-ah">0</b></span><span class="ptcg-cnt">敵庫<b id="pc-adk">0</b></span><button type="button" class="ptcg-cnt is-btn" id="pc-adis-b">敵棄<b id="pc-adis">0</b></button><span class="ptcg-cnt">我庫<b id="pc-pdk">0</b></span><button type="button" class="ptcg-cnt is-btn" id="pc-pdis-b">我棄<b id="pc-pdis">0</b></button>';
+      cntBar.innerHTML = '<span class="ptcg-cnt">敵手<b id="pc-ah">0</b></span><span class="ptcg-cnt">敵庫<b id="pc-adk">0</b></span><button type="button" class="ptcg-cnt is-btn" id="pc-adis-b">敵棄<b id="pc-adis">0</b></button><span class="ptcg-cnt" id="pc-pdk-pill">我庫<b id="pc-pdk">0</b></span><button type="button" class="ptcg-cnt is-btn" id="pc-pdis-b">我棄<b id="pc-pdis">0</b></button>';
       (document.getElementById('v-battle') || document.body).appendChild(cntBar);
       document.getElementById('pc-pdis-b').onclick = () => document.querySelector('[data-a="disView"][data-v="p"]')?.click();
       document.getElementById('pc-adis-b').onclick = () => document.querySelector('[data-a="disView"][data-v="a"]')?.click();
@@ -192,7 +192,10 @@ export function initMobileShell({ V, E }) {
     set('pc-ah', g.a.hand?.length || 0);
     set('pc-adk', g.a.dk?.length || 0);
     set('pc-adis', g.a.dis?.length || 0);
-    set('pc-pdk', g.p.dk?.length || 0);
+    const _pdkN = g.p.dk?.length || 0;
+    set('pc-pdk', _pdkN);
+    const _pdkPill = document.getElementById('pc-pdk-pill') || document.getElementById('pc-pdk')?.closest('.ptcg-cnt');
+    if (_pdkPill) _pdkPill.classList.toggle('is-low-deck', _pdkN <= 5);
     set('pc-pdis', g.p.dis?.length || 0);
 
     if (db) {

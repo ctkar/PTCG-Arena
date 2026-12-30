@@ -1,13 +1,13 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=123';
-import { Arena3D } from './arena3d.js?v=123';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=123';
-import { Clock, E, bindView } from './engine.js?v=123';
-import { Net } from './net.js?v=123';
-import { Bus } from './bus.js?v=123';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=123';
-import { initMobileShell } from './mobile-shell.js?v=123';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=124';
+import { Arena3D } from './arena3d.js?v=124';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=124';
+import { Clock, E, bindView } from './engine.js?v=124';
+import { Net } from './net.js?v=124';
+import { Bus } from './bus.js?v=124';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=124';
+import { initMobileShell } from './mobile-shell.js?v=124';
 
-import { markHandFlying, landHandCard } from './hand-bridge.js?v=123';
+import { markHandFlying, landHandCard } from './hand-bridge.js?v=124';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -517,12 +517,15 @@ export const V = {
       this._abortModal = () => { this.closeM(); resolve(null); };
       const sel = new Set();
       const hasSlots = items.some(it => it.slotKey);
+      /* v124-pickmulti-57-card */
       const renderItem = (it, idx) => {
-        const c = DB[it.o?.id];
-        return `<div class="pm-item" data-pm="${idx}" ${it.slotKey ? `data-pmslot="${esc(it.slotKey)}"` : ''} data-zcard="${esc(it.o?.id || '')}" style="position:relative;border:2px solid rgba(148,163,184,.32);border-radius:8px;padding:4px;cursor:pointer;background:rgba(15,23,42,.88);transition:border-color .12s,transform .12s">
-          ${c ? this.art(c, 0, 'pick') : ''}
-          <div style="font-size:10px;font-weight:800;text-align:center;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c?.n || it.o?.id || '')}</div>
-          ${!hasSlots && it.sub ? `<div style="font-size:9px;color:var(--gold);text-align:center">${esc(it.sub)}</div>` : ''}
+        const cid = it.o?.id || '';
+        const c = DB[cid];
+        const subTxt = !hasSlots ? (it.sub || '') : '';
+        return `<div class="pk-wrap" data-zcard="${esc(cid)}"${it.slotKey ? ` data-pmslot="${esc(it.slotKey)}"` : ''}>
+          <button type="button" class="m-card-btn pm-item" data-pm="${idx}"${it.slotKey ? ` data-pmslot="${esc(it.slotKey)}"` : ''}>${c ? this.card(c, subTxt, true) : esc(cid)}</button>
+          ${this._enZhBadge(cid)}
+          <button type="button" class="dk-zoom-btn" data-zoom="${esc(cid)}" title="查看詳情" aria-label="查看詳情">🔍</button>
         </div>`;
       };
       let bodyHtml = '';
@@ -548,14 +551,14 @@ export const V = {
               </div>
               <span class="mono pm-gcnt" data-gcnt="${esc(g.sk)}" style="font-size:10px;color:#86efac;flex-shrink:0">0/${g.list.length}</span>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px">${g.list.map(x => renderItem(x.it, x.idx)).join('')}</div>
+            <div class="pm-cards">${g.list.map(x => renderItem(x.it, x.idx)).join('')}</div>
           </div>`;
         }).join('');
         bodyHtml = `<div id="pm-grid" style="display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0;overflow-y:auto;padding:2px">${sections}</div>`;
       } else {
-        bodyHtml = `<div id="pm-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;flex:1 1 auto;min-height:0;overflow-y:auto;padding:2px">${items.map(renderItem).join('')}</div>`;
+        bodyHtml = `<div id="pm-grid" class="pm-cards" style="flex:1 1 auto;min-height:0;overflow-y:auto;align-content:start">${items.map(renderItem).join('')}</div>`;
       }
-      const foot = `${hasSlots ? '<span class="dk-hint">移過或點擊會同步點亮場上該隻寶可夢</span>' : ''}${cancel ? '<button type="button" class="btn" id="pm-cancel">取消</button>' : ''}<button type="button" class="btn btn-p" id="pm-ok"${min > 0 ? ' disabled' : ''}>確認 0/${max}</button>`;
+      const foot = `${cancel ? '<button type="button" class="btn" id="pm-cancel">取消</button>' : ''}<button type="button" class="btn btn-p" id="pm-ok"${min > 0 ? ' disabled' : ''}>確認 0/${max}</button>`;
       this.sheet(title, `已選 0 / ${max}`, `${perDmg ? '<div id="pm-dmg" style="font-size:12px;color:var(--gold);font-weight:900">預計追加傷害：0</div>' : ''}${bodyHtml}`, foot, 'pm');
       const syncUi = () => {
         const cntEl = $('mbox')?.querySelector('.m-drag .badge'), okBtn = $('pm-ok'), dmgEl = $('pm-dmg');
@@ -563,9 +566,7 @@ export const V = {
         if (dmgEl) dmgEl.textContent = `預計追加傷害：${sel.size * perDmg}`;
         if (okBtn) { okBtn.disabled = sel.size < min || sel.size > max; okBtn.textContent = `確認 ${sel.size}/${max}`; }
         document.querySelectorAll('#pm-grid .pm-item').forEach(el => {
-          const on = sel.has(+el.dataset.pm);
-          el.style.borderColor = on ? '#4ade80' : 'rgba(148,163,184,.32)';
-          el.style.background = on ? 'rgba(34,197,94,.24)' : 'rgba(15,23,42,.88)';
+          el.classList.toggle('sel', sel.has(+el.dataset.pm));
         });
         if (hasSlots) {
           document.querySelectorAll('#pm-grid [data-gcnt]').forEach(el => {
@@ -585,6 +586,7 @@ export const V = {
         grid.addEventListener('pointerleave', () => Arena3D.highlightSlot?.(null));
       }
       grid?.addEventListener('click', e => {
+        if (e.target.closest('.dk-zoom-btn')) return;
         const el = e.target.closest('.pm-item');
         if (!el) return;
         const idx = +el.dataset.pm;
@@ -1786,7 +1788,7 @@ export const V = {
         const ghosts = Array.from({ length: gh }, (_, k) => `<div class="dk-ghost" style="left:${(k + 1) * 8}px;z-index:${5 - k}"></div>`).join('');
         return `<div class="dk-grp ${g.ok ? '' : 'dk-dis'}" style="--st:${gh}"><div class="dk-stk" data-zcard="${esc(g.id)}">${ghosts}<button type="button" class="m-card-btn dk-top" ${g.ok ? `data-dpid="${esc(g.id)}"` : 'disabled'}>${this.card(DB[g.id])}<span class="dk-qty mono">×${n}</span><span class="dk-sel-tag mono" hidden></span></button>${this._enZhBadge(g.id)}<button type="button" class="dk-zoom-btn" data-zoom="${esc(g.id)}" title="查看繁中大圖詳情" aria-label="查看詳情">🔍</button></div></div>`;
       }).join('');
-      const foot = `<span class="dk-hint">點 🔍 / 右鍵 / 長按看繁中大圖</span>${cancel ? '<button class="btn" id="dp-can">取消</button>' : ''}${minPick === 0 ? '<button class="btn" id="dp-skip">不選擇</button>' : ''}<button class="btn btn-p" id="dp-ok" ${minPick === 0 ? '' : 'disabled'}>確認 0/${maxPick}</button>`;
+      const foot = `${cancel ? '<button class="btn" id="dp-can">取消</button>' : ''}${minPick === 0 ? '<button class="btn" id="dp-skip">不選擇</button>' : ''}<button class="btn btn-p" id="dp-ok" ${minPick === 0 ? '' : 'disabled'}>確認 0/${maxPick}</button>`;
       this.sheet(title, `0/${maxPick}`, `<div class="dk-row-grid">${cards}</div>`, foot, tag);
       const box = $('mbox'), btns = [...box.querySelectorAll('[data-dpid]')], bg = box.querySelector('.m-drag .badge'), ok = $('dp-ok');
       const sync = () => {
@@ -1820,7 +1822,7 @@ export const V = {
       const done = out => { this._abortModal = null; clearInterval(Clock.a); Clock.a = null; this.closeM(); res(out); };
       this._abortModal = () => done(cancel ? null : items.slice(0, need).map(x => x.val));
       const cards = items.map((it, i) => `<div class="pk-wrap" data-zcard="${esc(it.o.id)}"><button type="button" class="m-card-btn" data-pi="${i}">${this.card(DB[it.o.id], it.sub || '', true)}</button>${this._enZhBadge(it.o.id)}<button type="button" class="dk-zoom-btn" data-zoom="${esc(it.o.id)}" title="查看繁中大圖詳情" aria-label="查看詳情">🔍</button></div>`).join('');
-      const foot = `<span class="dk-hint">點 🔍 / 右鍵 / 長按看繁中大圖</span>${cancel ? '<button class="btn" id="pk-can">取消</button>' : ''}${need > 1 ? `<button class="btn btn-p" id="pk-ok" disabled>確認 0/${need}</button>` : ''}`;
+      const foot = `${cancel ? '<button class="btn" id="pk-can">取消</button>' : ''}${need > 1 ? `<button class="btn btn-p" id="pk-ok" disabled>確認 0/${need}</button>` : ''}`;
       this.sheet(title, left ? `${left}秒` : `0/${need}`, `<div class="m-cards">${cards}</div>`, foot, tag);
       const box = $('mbox'), bg = box.querySelector('.m-drag .badge'), ok = $('pk-ok');
       box.querySelector('.m-cards').onclick = e => {

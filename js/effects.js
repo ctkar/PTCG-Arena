@@ -97,7 +97,11 @@ export async function searchZone({ E, V, DB, FX }, opts = {}) {
     pulled.forEach((o, i) => (pickSet.has(i) ? picked : rest).push(o));
     restLen = rest.length;
     if (restLen) {
-      if (restTo === 'discard') sd.dis.push(...rest);
+      if (restTo === 'discard') {
+        const _a3 = globalThis.__A3D__?.active && globalThis.__A3D__?.ready ? globalThis.__A3D__ : null;
+        if (_a3?.fxPileTransfer) rest.forEach((o, i) => _a3.fxPileTransfer({ from: 'deck', to: 'discard', side, card: DB[o.id], isEnergy: DB[o.id]?.cat === 'energy', delayMs: i * 65, dur: 380 }));
+        sd.dis.push(...rest);
+      }
       else sd.dk.push(...rest);
     }
   } else if (from === 'top_shuf') {
