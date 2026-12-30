@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=111';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=111';
-import { Arena3D } from './arena3d.js?v=111';
-import { FX } from './fx.js?v=111';
-import { Net } from './net.js?v=111';
-import { Bus } from './bus.js?v=111';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=111';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=111';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=112';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=112';
+import { Arena3D } from './arena3d.js?v=112';
+import { FX } from './fx.js?v=112';
+import { Net } from './net.js?v=112';
+import { Bus } from './bus.js?v=112';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=112';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=112';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -95,7 +95,7 @@ export const E = {
     return o;
   },
   benOcc(s) { return this.G[s].ben.map((m, i) => (m ? { m, i } : null)).filter(Boolean); },
-  benFree(s) { return this.G[s].ben.map((m, i) => (m ? null : `${s}-ben-${i}`)).filter(Boolean); },
+  benFree(s) { const b = this.G?.[s]?.ben || [], mx = this.getBenchMax(s); const r = []; for (let i = 0; i < Math.min(mx, b.length); i++) if (!b[i]) r.push(`${s}-ben-${i}`); return r; },
   byKey(k) { const [s, p, i] = k.split('-'); return p === 'act' ? this.G[s].act : this.G[s].ben[+i]; },
   canEvo(m) { return this.G.t > 2 && m.t < this.G.t; },
   canCandyStage2(idx) {
@@ -206,6 +206,44 @@ export const E = {
     } finally { this.setBusy(false); V.render(); }
   },
   getBenchMax(side) { return calcAura(this.G, DB).benchMax(side); },
+  async enforceLimits() {
+    const g = this.G;
+    if (!g || g.ph === 'over') return;
+    const order = g.cur === 'a' ? ['a', 'p'] : ['p', 'a'];
+    for (const s of order) {
+      const mx = this.getBenchMax(s), me = g[s];
+      if (!me?.ben) continue;
+      while (me.ben.length < 8) me.ben.push(null);
+      const occ = [];
+      me.ben.forEach((m, i) => { if (m) occ.push({ m, i }); });
+      const excess = occ.length - mx;
+      if (excess <= 0) continue;
+      let dropIdxs = [];
+      if (s === 'p') {
+        const items = occ.map(x => ({ o: x.m.stack[x.m.stack.length - 1] || { id: x.m.id, u: x.m.u }, val: x.i }));
+        const picks = await V.pick({ title: `備戰區上限縮減至 ${mx} 隻：請選擇 ${excess} 隻寶可夢丟棄（不計昏厥）`, items, need: excess, cancel: 0, tag: 'limit' });
+        dropIdxs = Array.isArray(picks) && picks.length === excess ? picks : occ.slice(-excess).map(x => x.i);
+      } else {
+        dropIdxs = [...occ].sort((x, y) => ((x.m.en?.length || 0) * 100 + this.mHp(x.m)) - ((y.m.en?.length || 0) * 100 + this.mHp(y.m))).slice(0, excess).map(x => x.i);
+      }
+      const names = [];
+      for (const bi of dropIdxs) {
+        const m = me.ben[bi];
+        if (!m) continue;
+        names.push(DB[m.id]?.n || m.id);
+        me.dis.push(...m.stack, ...m.en, ...(m.tool ? [m.tool] : []));
+        me.ben[bi] = null;
+      }
+      if (names.length) this.log(`${s === 'p' ? '我方' : '對手'}備戰上限縮至 ${mx}：丟棄 ${names.join('、')}`, s);
+      for (let i = mx; i < me.ben.length; i++) {
+        if (me.ben[i]) {
+          const free = me.ben.findIndex((x, j) => j < mx && !x);
+          if (free >= 0) { me.ben[free] = me.ben[i]; me.ben[i] = null; }
+        }
+      }
+      V.render();
+    }
+  },
   retCost(m) {
     if (!m) return 0;
     const _r = DB[m.id]?.ret ?? 0; const _a = calcAura(this.G, DB); return Math.max(0, _r + _a.retreatMod('p', m));
@@ -346,7 +384,7 @@ export const E = {
   },
 
   _dealSide(dk, rand) {
-    const side = { dk: this.exp(dk, rand), hand: [], act: null, ben: Array(5).fill(null), prz: [], dis: [] };
+    const side = { dk: this.exp(dk, rand), hand: [], act: null, ben: Array(8).fill(null), prz: [], dis: [] };
     let m = 0;
     while (m < 8) {
       for (let i = 0; i < 7 && side.dk.length; i++) side.hand.push(side.dk.shift());
@@ -774,8 +812,8 @@ export const E = {
     this.G = {
       pd, ad, lv, mode: 'ai', t: 0, f: 'p', cur: 'p', ph: 'coin', sta: null,
       q: { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 }, tm: 60, dmg: 0, log: [],
-      p: { dk: this.exp(pd), hand: [], act: null, ben: Array(5).fill(null), prz: [], dis: [] },
-      a: { dk: this.exp(ad), hand: [], act: null, ben: Array(5).fill(null), prz: [], dis: [] }
+      p: { dk: this.exp(pd), hand: [], act: null, ben: Array(8).fill(null), prz: [], dis: [] },
+      a: { dk: this.exp(ad), hand: [], act: null, ben: Array(8).fill(null), prz: [], dis: [] }
     };
     V.mountArena(); V.render();
     FX.vsRibbon(`${S.d.user || '訓練家'}   VS   ${opts.oppName || '電腦'}`);
@@ -1016,6 +1054,7 @@ export const E = {
         p.hand.splice(idx, 1); g.sta = c.n; g.q.sta = 1;
         this.bonus(); if (Arena3D?.active && Arena3D?.ready && Arena3D.fxTrainerFlash) Arena3D.fxTrainerFlash(c, { side: 'p', kind: 'stadium' }); const _sev = { card: c, side: 'p', pt, handled: false }; Bus.emit('fx:stadium', _sev); if (!_sev.handled && !(Arena3D?.active && Arena3D?.ready)) FX.cast(c, pt); V.toast(`競技場「${c.n}」進場`);
         this.log(`放置競技場「${c.n}」`, 'p');
+        await this.enforceLimits();
         V.render();
       } else {
         await execTagCard({ E: this, V, DB, FX, getTag, fairCoin }, { c, o, idx, pt, drawTag, shufDrawTag });
@@ -1229,6 +1268,7 @@ export const E = {
       if (me.act && me.act.dmg >= Math.max(10, this.mHp(me.act))) { ko(me.act, s + '-act'); me.act = null; }
       for (let i = 0; i < me.ben.length; i++) if (me.ben[i] && me.ben[i].dmg >= Math.max(10, this.mHp(me.ben[i]))) { ko(me.ben[i], `${s}-ben-${i}`); me.ben[i] = null; }
     });
+    await this.enforceLimits();
     if (pPrizeIdx.length) {
       this.G.p.hand.slice(-pPrizeIdx.length).forEach(o => V._flying.add(o.u));
     }

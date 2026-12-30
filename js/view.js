@@ -1,11 +1,11 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=111';
-import { Arena3D } from './arena3d.js?v=111';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=111';
-import { Clock, E, bindView } from './engine.js?v=111';
-import { Net } from './net.js?v=111';
-import { Bus } from './bus.js?v=111';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=111';
-import { initMobileShell } from './mobile-shell.js?v=111';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=112';
+import { Arena3D } from './arena3d.js?v=112';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=112';
+import { Clock, E, bindView } from './engine.js?v=112';
+import { Net } from './net.js?v=112';
+import { Bus } from './bus.js?v=112';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=112';
+import { initMobileShell } from './mobile-shell.js?v=112';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1068,14 +1068,15 @@ export const V = {
     };
     $('s-aact').replaceChildren(mk('a-act', '對手出戰'));
     $('s-pact').replaceChildren(mk('p-act', '我方出戰'));
-    $('r-aben').replaceChildren(...Array.from({ length: 5 }, (_, i) => mk(`a-ben-${i}`, '備戰')));
-    $('r-pben').replaceChildren(...Array.from({ length: 5 }, (_, i) => mk(`p-ben-${i}`, '備戰')));
+    $('r-aben').replaceChildren(...Array.from({ length: 8 }, (_, i) => mk(`a-ben-${i}`, '備戰')));
+    $('r-pben').replaceChildren(...Array.from({ length: 8 }, (_, i) => mk(`p-ben-${i}`, '備戰')));
     $('cast-zone').dataset.drop = 'CAST';
     if (!this._dragBound) { this._dragBound = 1; this.bindDrag(); this.bindBenchDrag(); }
     try { Arena3D.mount($('ar-root'), this, E, DB, S); } catch (e) { console.warn(e); }
   },
   patchSlot(k, m, lbl) {
     const el = this.slots[k]; if (!el) return;
+    const _bm = k.match(/^([pa])-ben-(\d+)$/); if (_bm) { const _mx = E.getBenchMax ? E.getBenchMax(_bm[1]) : 5; el.style.display = (Number(_bm[2]) >= _mx && !m) ? 'none' : ''; }
     const g = E.G;
     const isMyPromo = Boolean(g && ((g.mode === 'pvp' && g.pendingPromote === E._pvpRole) || (g.mode !== 'pvp' && g.pendingPromote === 'p')));
     if (!m) {

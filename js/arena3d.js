@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=111';
-import { isOppPhase } from './fsm.js?v=111';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=111';
+import { Bus } from './bus.js?v=112';
+import { isOppPhase } from './fsm.js?v=112';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=112';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -9,7 +9,9 @@ const CW = 1.14, CH = 1.60, CT = 0.026, LAYER_STEP = 0.028, MAT_W = 13.8, MAT_D 
 
 const SLOT_POS = {
   'a-act':{x:0,z:-1.38,s:1.06}, 'a-ben-0':{x:-2.98,z:-3.48,s:.94}, 'a-ben-1':{x:-1.49,z:-3.48,s:.94}, 'a-ben-2':{x:0,z:-3.48,s:.94}, 'a-ben-3':{x:1.49,z:-3.48,s:.94}, 'a-ben-4':{x:2.98,z:-3.48,s:.94},
-  'p-act':{x:0,z:1.38,s:1.06},  'p-ben-0':{x:-2.98,z:3.48,s:.94},  'p-ben-1':{x:-1.49,z:3.48,s:.94},  'p-ben-2':{x:0,z:3.48,s:.94},  'p-ben-3':{x:1.49,z:3.48,s:.94},  'p-ben-4':{x:2.98,z:3.48,s:.94}
+  'a-ben-5':{x:-1.49,z:-4.62,s:.84}, 'a-ben-6':{x:0,z:-4.62,s:.84}, 'a-ben-7':{x:1.49,z:-4.62,s:.84},
+  'p-act':{x:0,z:1.38,s:1.06},  'p-ben-0':{x:-2.98,z:3.48,s:.94},  'p-ben-1':{x:-1.49,z:3.48,s:.94},  'p-ben-2':{x:0,z:3.48,s:.94},  'p-ben-3':{x:1.49,z:3.48,s:.94},  'p-ben-4':{x:2.98,z:3.48,s:.94},
+  'p-ben-5':{x:-1.49,z:4.62,s:.84},  'p-ben-6':{x:0,z:4.62,s:.84},  'p-ben-7':{x:1.49,z:4.62,s:.84}
 };
 const DECK_POS = { a:{x:-4.65,z:-2.45}, p:{x:4.65,z:2.45} };
 const DIS_POS  = { a:{x:-5.78,z:-2.45}, p:{x:5.78,z:2.45} };
@@ -1767,7 +1769,18 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     this._oppHandCnt = preCoin ? 0 : g.a.hand.length;
     this._refreshOppHand();
 
-    Object.keys(SLOT_POS).forEach(k => this._syncSlot(this._slotObjs[k], E.byKey(k), g, V, E, DB));
+    Object.keys(SLOT_POS).forEach(k => {
+      const so = this._slotObjs[k], mon = E.byKey(k);
+      const _bm = k.match(/^([pa])-ben-(\d+)$/);
+      const _isExtraBen = Boolean(_bm && Number(_bm[2]) >= (E.getBenchMax ? E.getBenchMax(_bm[1]) : 5) && !mon);
+      if (so) {
+        if (so.hitPlane) so.hitPlane.visible = !_isExtraBen;
+        if (so.unitGrp) so.unitGrp.visible = !_isExtraBen;
+        if (_isExtraBen && so.glowMat) so.glowMat.opacity = 0;
+        if (_isExtraBen && so.fillMat) so.fillMat.opacity = 0;
+      }
+      this._syncSlot(so, mon, g, V, E, DB);
+    });
     const bsOpp = Boolean(V?.boardSel && (V.boardSel.kind === 'spread' || [...(V.boardSel.keys || [])].some(k => k.startsWith('a-'))));
     if (bsOpp && !this._boardCamSaved) { this._boardCamSaved = this.camKey; if (this.camKey !== 'overview') this.setCamera('overview'); }
     else if (!bsOpp && this._boardCamSaved) { const pv = this._boardCamSaved; this._boardCamSaved = null; if (!this._camTimer && this.camKey === 'overview' && pv !== 'overview') this.setCamera(pv); }
