@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=110';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage } from './tags.js?v=110';
-import { Arena3D } from './arena3d.js?v=110';
-import { FX } from './fx.js?v=110';
-import { Net } from './net.js?v=110';
-import { Bus } from './bus.js?v=110';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=110';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=110';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=111';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=111';
+import { Arena3D } from './arena3d.js?v=111';
+import { FX } from './fx.js?v=111';
+import { Net } from './net.js?v=111';
+import { Bus } from './bus.js?v=111';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=111';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=111';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -205,9 +205,10 @@ export const E = {
       }
     } finally { this.setBusy(false); V.render(); }
   },
+  getBenchMax(side) { return calcAura(this.G, DB).benchMax(side); },
   retCost(m) {
     if (!m) return 0;
-    const _r = DB[m.id]?.ret ?? 0; return (this.G?.sta === '海灘場地' && DB[m.id]?.st === 0) ? Math.max(0, _r - 1) : _r;
+    const _r = DB[m.id]?.ret ?? 0; const _a = calcAura(this.G, DB); return Math.max(0, _r + _a.retreatMod('p', m));
   },
   whyNoRetreat() {
     const g = this.G, act = g?.p?.act;
@@ -1225,8 +1226,8 @@ export const E = {
           op.hand.push(op.prz.pop());
         }
       };
-      if (me.act && me.act.dmg >= this.mHp(me.act)) { ko(me.act, s + '-act'); me.act = null; }
-      for (let i = 0; i < 5; i++) if (me.ben[i] && me.ben[i].dmg >= this.mHp(me.ben[i])) { ko(me.ben[i], `${s}-ben-${i}`); me.ben[i] = null; }
+      if (me.act && me.act.dmg >= Math.max(10, this.mHp(me.act))) { ko(me.act, s + '-act'); me.act = null; }
+      for (let i = 0; i < me.ben.length; i++) if (me.ben[i] && me.ben[i].dmg >= Math.max(10, this.mHp(me.ben[i]))) { ko(me.ben[i], `${s}-ben-${i}`); me.ben[i] = null; }
     });
     if (pPrizeIdx.length) {
       this.G.p.hand.slice(-pPrizeIdx.length).forEach(o => V._flying.add(o.u));

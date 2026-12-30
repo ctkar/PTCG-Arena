@@ -181,3 +181,40 @@ export function solveDamage({ base = 0, perE = 0, enCount = 0, toolBonus = 0, au
   const afterWeak = weak ? raw * 2 : raw;
   return Math.max(0, afterWeak - Math.max(0, Number(resist || 0)));
 }
+
+// Phase 1 (v111): Two-Layer Official Aura Stack (Layer 1 Locks -> Layer 2 Modifiers)
+export function calcAura(G, DB) {
+  const sta = G?.sta || '';
+  const lockAbility = sta === '頂雪道';
+  const lockTool = sta === '干擾塔';
+  const hasTera = side => {
+    const p = G?.[side];
+    if (!p) return false;
+    const all = [p.act, ...(p.ben || [])].filter(Boolean);
+    return all.some(m => {
+      const c = DB?.[m.id];
+      return Boolean(c?.traits?.includes('tera') || m.id === 'ogerpon_teal_ex' || /太晶/.test(String(c?.ab?.desc || c?.ab || '')));
+    });
+  };
+  return {
+    lockAbility,
+    lockTool,
+    benchMax(side) {
+      if (sta === '崩塌競技場') return 4;
+      if (sta === '零之大空洞' && hasTera(side)) return 8;
+      return 5;
+    },
+    retreatMod(side, mon) {
+      const c = DB?.[mon?.id];
+      if (sta === '海灘場地' && c?.st === 0) return -1;
+      return 0;
+    },
+    hpMod(side, mon) {
+      if (lockTool) return 0;
+      const c = DB?.[mon?.id];
+      if (mon?.tool?.id === 'charm' && c?.st === 0) return 50;
+      return 0;
+    },
+    dmgMod() { return 0; }
+  };
+}
