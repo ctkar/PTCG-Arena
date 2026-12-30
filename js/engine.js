@@ -1,12 +1,12 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=129';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=129';
-import { Arena3D } from './arena3d.js?v=129';
-import { FX } from './fx.js?v=129';
-import { Net } from './net.js?v=129';
-import { Bus } from './bus.js?v=129';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=129';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=129';
-import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=129';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=130';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=130';
+import { Arena3D } from './arena3d.js?v=130';
+import { FX } from './fx.js?v=130';
+import { Net } from './net.js?v=130';
+import { Bus } from './bus.js?v=130';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=130';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=130';
+import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=130';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -1329,9 +1329,10 @@ export const E = {
       const defMaxHp = this.mHp(def);
       const wasFull = def.dmg === 0; let endured = false; if (dc.ab?.endure && wasFull && !atk.ignoreEff && dmg >= defMaxHp) { dmg = Math.max(0, defMaxHp - 10); endured = true; }
       def.dmg += dmg; if (s === 'p') this.G.dmg += dmg;
+      let _eWaitMs = 0;
       const _atkDisE = [];
       [...dis].sort((a, b) => b - a).forEach(k => { const _eo = att.en.splice(k, 1)[0]; if (_eo) { this.G[s].dis.push(_eo); _atkDisE.push(_eo); } });
-      if (_atkDisE.length) emitEnergyDiscard(globalThis.__A3D__, DB, { side: s, slotKey: s + '-act', cards: _atkDisE });
+      if (_atkDisE.length) _eWaitMs = Math.max(_eWaitMs, emitEnergyDiscard(globalThis.__A3D__, DB, { side: s, slotKey: s + '-act', cards: _atkDisE }));
       if (disFieldSel.length) {
         const bySlot = {};
         disFieldSel.forEach(x => { (bySlot[x.k] ||= []).push(x.ei); });
@@ -1343,7 +1344,7 @@ export const E = {
           [...idxs].sort((a, b) => b - a).forEach(ei => {
             if (tm.en[ei]) { const _eo = tm.en.splice(ei, 1)[0]; this.G[s].dis.push(_eo); _slotDrop.push(_eo); }
           });
-          if (_slotDrop.length) { emitEnergyDiscard(globalThis.__A3D__, DB, { side: s, slotKey: sk, cards: _slotDrop, baseDelayMs: _fDelay }); _fDelay += _slotDrop.length * 55; }
+          if (_slotDrop.length) { _eWaitMs = Math.max(_eWaitMs, emitEnergyDiscard(globalThis.__A3D__, DB, { side: s, slotKey: sk, cards: _slotDrop, baseDelayMs: _fDelay })); _fDelay += _slotDrop.length * 55; }
         });
         this.log(`【${atk.n}】從場上丟棄 ${disFieldSel.length} 張基本能量（×${atk.disFieldBasicE}）`, s);
       }
@@ -1359,19 +1360,6 @@ export const E = {
           if (!al) al = Array(8).fill(0);
           al[bi] += atk.snipeAny.dmg;
         });
-      }
-      if (atk.disHandDraw) {
-        const dropped = this.G[s].hand.length;
-        window.__A3D__?.returnToBattleCam?.();
-        const _dd = this.fxDiscardHand(s, dropped, 'discard');
-        this.G[s].dis.push(...this.G[s].hand);
-        this.G[s].hand = [];
-        const _drawn = this.draw(s, atk.disHandDraw, _dd);
-        this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】丟棄全部 ${dropped} 張手牌並抽出 ${atk.disHandDraw} 張卡`, s);
-        V.render();
-        if (s === 'a' && window.__A3D__?.active && window.__A3D__?.ready) {
-          await this.wait((_dd > 1 ? _dd : 0) + Math.min(_drawn, 8) * 115 + 520);
-        }
       }
       if (atk.accelDisBasicEBench && this.benOcc(s).length) {
         const disPool = this.G[s].dis.map((o, i) => ({ o, val: i, sub: '棄牌堆' }))
@@ -1404,7 +1392,7 @@ export const E = {
       }
       if (atk.vsEvoDisAll && dc.st > 0 && att.en.length) {
         const _evDis = att.en.splice(0, att.en.length);
-        emitEnergyDiscard(globalThis.__A3D__, DB, { side: s, slotKey: s + '-act', cards: _evDis });
+        _eWaitMs = Math.max(_eWaitMs, emitEnergyDiscard(globalThis.__A3D__, DB, { side: s, slotKey: s + '-act', cards: _evDis }));
         this.G[s].dis.push(..._evDis);
       }
       if (atk.lockRet) def.noRet = this.G.t + 1;
@@ -1420,7 +1408,14 @@ export const E = {
           bk = `${opp}-ben-${occ[0].i}`;
         }
         if (bk) {
+          /* v130-shuf-energy-deck */
           const retE = att.en.splice(0, 3);
+          if (retE.length && globalThis.__A3D__?.active && globalThis.__A3D__?.ready && typeof globalThis.__A3D__?.fxPileTransfer === 'function') {
+            retE.forEach((eo, ri) => {
+              const _ms = globalThis.__A3D__.fxPileTransfer({ from: s + '-act', to: 'deck', side: s, card: DB[eo.id], isEnergy: true, delayMs: ri * 65, dur: 420 });
+              if (_ms > _eWaitMs) _eWaitMs = _ms;
+            });
+          }
           this.G[s].dk = this.shuf([...this.G[s].dk, ...retE]);
           const bi = +bk.split('-')[2];
           if (!al) al = Array(8).fill(0);
@@ -1437,6 +1432,11 @@ export const E = {
       this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】${dmg}${wk ? ' 弱點×2' : ''}${atk.ignoreEff ? '（無視效果）' : ''}`, s);
       if (endured) this.log(`🛡 「${dc.n}」發動【${dc.ab.n}】：滿血抵擋致命傷，保留 10 HP！`, opp);
       if (healed) this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】回復 ${healed} HP`, s);
+      /* v130-pre-atk-energy-wait */
+      if (_eWaitMs > 0) {
+        V.render();
+        await this.wait(Math.min(720, Math.max(360, _eWaitMs - 60)));
+      }
       Arena3D.setCam(al ? 'overview' : 'closeup', al ? 2750 : 1950);
       Arena3D.sfxAttackPre?.(ac.type);
       if (s === 'p' && this.G.mode === 'pvp') { this.G.atkEvt = { id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, by: this._pvpRole, ai, dmg, wk, type: ac.type, atkName: atk.n, cid: ac.id, spread: Boolean(al), rec: atk.rec || 0, healed, al: al || null }; this.syncPvpState(); }
@@ -1461,6 +1461,21 @@ export const E = {
         });
         await this.wait(Math.min(720, 420 + _sd));
       }
+      /* v130-post-lunge-dishanddraw */
+      if (atk.disHandDraw) {
+        const dropped = this.G[s].hand.length;
+        const _dhCam = window.__A3D__?.returnToBattleCam?.(); if (_dhCam) await this.wait(360);
+        const _dd = this.fxDiscardHand(s, dropped, 'discard');
+        this.G[s].dis.push(...this.G[s].hand);
+        this.G[s].hand = [];
+        const _drawn = this.draw(s, atk.disHandDraw, _dd);
+        this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】丟棄全部 ${dropped} 張手牌並抽出 ${atk.disHandDraw} 張卡`, s);
+        V.render();
+        if (s === 'a' && window.__A3D__?.active && window.__A3D__?.ready) {
+          await this.wait((_dd > 1 ? _dd : 0) + Math.min(_drawn, 8) * 115 + 520);
+        }
+              if (dropped > 0 || _drawn > 0) await this.wait(Math.min(1150, Math.max(380, (Number(_dd) || 0) + (_drawn > 0 ? 520 : 120))));
+      }
       if (atk.coinDisAllE && att.en.length) {
         const flip = fairCoin();
         if (s === 'p' && this.G.mode === 'pvp') {
@@ -1470,9 +1485,11 @@ export const E = {
         const heads = s === 'p' ? await V.coin(`【${atk.n}】擲硬幣（反面棄置全部能量）`, flip) : flip;
         if (!heads) {
           const n = att.en.length;
-          emitEnergyDiscard(globalThis.__A3D__, DB, { side: s, slotKey: s + '-act', cards: att.en });
+          const _cdMs = emitEnergyDiscard(globalThis.__A3D__, DB, { side: s, slotKey: s + '-act', cards: att.en });
           this.G[s].dis.push(...att.en);
           att.en = [];
+          V.render();
+          if (_cdMs > 0) await this.wait(Math.min(540, Math.max(280, _cdMs - 80)));
           this.log(`${s === 'p' ? '你' : '電腦'}【${atk.n}】反面：棄置全部 ${n} 張能量`, s);
           FX.pop(V.slotEl(s + '-act'), `-${n}能`, 'weak');
         } else {
@@ -1611,11 +1628,18 @@ export const E = {
       }
       if (!remote) this.emit('retreat', { dis, bi });
       const rA = V.slotEl('p-act')?.getBoundingClientRect(), rB = V.slotEl(`p-ben-${bi}`)?.getBoundingClientRect();
-      [...dis].sort((a, b) => b - a).forEach(k => p.dis.push(p.act.en.splice(k, 1)[0]));
-      if (dis.length) Arena3D.sfx?.('retreatEnergy');
-      Arena3D.sfx?.('retreatBack', { delay: dis.length ? 0.16 : 0 });
-      Arena3D.sfx?.('retreatFlip', { delay: dis.length ? 0.26 : 0.10 });
-      Arena3D.sfx?.('benchLand', { delay: dis.length ? 0.44 : 0.28 });
+      /* v130-retreat-energy-discard */
+      const _retDis = [];
+      [...dis].sort((a, b) => b - a).forEach(k => { const _eo = p.act.en.splice(k, 1)[0]; if (_eo) { p.dis.push(_eo); _retDis.push(_eo); } });
+      if (_retDis.length) {
+        Arena3D.sfx?.('retreatEnergy');
+        const _retMs = emitEnergyDiscard(globalThis.__A3D__, DB, { side: 'p', slotKey: 'p-act', cards: _retDis });
+        V.render();
+        if (_retMs > 0) await this.wait(Math.min(540, Math.max(280, _retMs - 80)));
+      }
+      Arena3D.sfx?.('retreatBack', { delay: 0 });
+      Arena3D.sfx?.('retreatFlip', { delay: 0.10 });
+      Arena3D.sfx?.('benchLand', { delay: 0.28 });
       clearCondOn(p.act, 'retreat'); const nw = p.ben[bi]; p.ben[bi] = p.act; p.act = nw;
       this.G.q.ret = 1; this.bonus();
       V.render();

@@ -594,9 +594,10 @@ body.ar3d-on .ptcg-team-rail{display:flex}
 .pm-grp{flex:0 0 auto!important;display:flex!important;flex-direction:column!important;padding:6px 8px!important}
 .pm-cards,.modal.open.mid-sheet:not(.peek) .m-cards{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:10px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:6px 4px 8px!important;align-items:flex-start!important;justify-content:flex-start!important;touch-action:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .pm-cards>.pk-wrap,.modal.open.mid-sheet:not(.peek) .m-cards>.pk-wrap{flex:0 0 104px!important;width:104px!important}
-.modal.open.mid-sheet:not(.peek) #mbox,.modal.open.mid-sheet:not(.peek) .mbox{width:min(76vw,620px)!important;max-height:min(74dvh,420px)!important;padding:8px 12px!important;gap:6px!important}
-@media (max-width:760px),(max-height:520px){
-  .modal.open.mid-sheet:not(.peek) #mbox,.modal.open.mid-sheet:not(.peek) .mbox{width:min(78vw,580px)!important;max-height:min(74dvh,360px)!important;padding:7px 10px!important;gap:5px!important}
+/* v130-percent-width-no-vw-bug */
+.modal.open.mid-sheet:not(.peek) #mbox,.modal.open.mid-sheet:not(.peek) .mbox{width:min(72%,620px)!important;max-height:min(82%,420px)!important;padding:8px 12px!important;gap:6px!important}
+@media (max-width:950px) and (orientation:portrait),(max-width:760px),(max-height:520px){
+  .modal.open.mid-sheet:not(.peek) #mbox,.modal.open.mid-sheet:not(.peek) .mbox{width:min(74%,640px)!important;max-height:min(86%,360px)!important;padding:7px 10px!important;gap:5px!important}
   .pm-cards>.pk-wrap,.modal.open.mid-sheet:not(.peek) .m-cards>.pk-wrap{flex:0 0 88px!important;width:88px!important}
 }
 @media (max-width:760px),(max-height:520px){

@@ -190,6 +190,17 @@ if (ver) {
   if (!_css.includes('v128-zero-twitch-scroll-picker') || !_vw.includes('v128-scroll-click-guard')) errs.push('v128: missing zero-twitch scroll guard');
 }
 
+// v130-regression-gate: % modal width (no rotated vw bug), post-lunge disHandDraw, retreat & attack energy flights
+{
+  const _css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
+  if (!_css.includes('v130-percent-width-no-vw-bug') || !_css.includes('min(74%,640px)')) errs.push('v130: missing percent-width modal rule');
+  const _eg = fs.readFileSync(new URL('../js/engine.js', import.meta.url), 'utf8');
+  const _iDh = _eg.indexOf('if (atk.disHandDraw)');
+  const _iLg = _eg.indexOf('await FX.lunge(');
+  if (_iDh < 0 || _iLg < 0 || _iDh < _iLg) errs.push('v130: atk.disHandDraw must run AFTER await FX.lunge(');
+  if (!_eg.includes('v130-retreat-energy-discard') || !_eg.includes('v130-shuf-energy-deck') || !_eg.includes('v130-pre-atk-energy-wait')) errs.push('v130: missing energy extraction animation or pre-attack wait');
+}
+
 if (errs.length) {
   console.error('[VALIDATE FAIL]\n - ' + errs.join('\n - '));
   process.exit(1);
