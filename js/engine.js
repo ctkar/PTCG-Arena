@@ -1,12 +1,12 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=130';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=130';
-import { Arena3D } from './arena3d.js?v=130';
-import { FX } from './fx.js?v=130';
-import { Net } from './net.js?v=130';
-import { Bus } from './bus.js?v=130';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=130';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=130';
-import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=130';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=131';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=131';
+import { Arena3D } from './arena3d.js?v=131';
+import { FX } from './fx.js?v=131';
+import { Net } from './net.js?v=131';
+import { Bus } from './bus.js?v=131';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=131';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=131';
+import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=131';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -448,12 +448,14 @@ export const E = {
     }
     return added.length;
   },
-  mull(s) {
+  /* v131-mulligan-replay */
+  mull(s, trace = null) {
     const p = this.G[s];
     let m = 0;
     while (m < 8) {
       this.draw(s, 7);
       if (p.hand.some(x => DB[x.id]?.cat === 'pokemon' && DB[x.id]?.st === 0)) break;
+      if (Array.isArray(trace)) trace.push([...p.hand]);
       m++;
       p.dk = this.shuf([...p.dk, ...p.hand]);
       p.hand = [];
@@ -497,9 +499,15 @@ export const E = {
   },
   buildPvpInitState(hostDeck, guestDeck, seed, firstTurn = 'host') {
     const rand = this._rng(seed), hDeal = this._dealSide(hostDeck, rand), gDeal = this._dealSide(guestDeck, rand);
+    /* v131-net-mulligan-pvp */
+    const hBonus = Math.max(0, gDeal.mull - hDeal.mull), gBonus = Math.max(0, hDeal.mull - gDeal.mull);
+    for (let i = 0; i < hBonus && hDeal.side.dk.length; i++) hDeal.side.hand.push(hDeal.side.dk.shift());
+    for (let i = 0; i < gBonus && gDeal.side.dk.length; i++) gDeal.side.hand.push(gDeal.side.dk.shift());
     const log = [{ m: '請完成開局擲幣並擺放基礎寶可夢', c: '' }];
-    if (hDeal.mull) log.unshift({ m: `房主重抽 ×${hDeal.mull}`, c: 'p' });
-    if (gDeal.mull) log.unshift({ m: `對手重抽 ×${gDeal.mull}`, c: 'a' });
+    if (hDeal.mull) log.unshift({ m: '房主重抽 ×' + hDeal.mull, c: 'p' });
+    if (gDeal.mull) log.unshift({ m: '對手重抽 ×' + gDeal.mull, c: 'a' });
+    if (hBonus) log.unshift({ m: '對手重抽淨差，房主補抽 ' + hBonus + ' 張', c: 'p' });
+    if (gBonus) log.unshift({ m: '房主重抽淨差，對手補抽 ' + gBonus + ' 張', c: 'a' });
     return {
       rev: 1, seed, coinCall: null, coinWinner: null, firstChosen: false,
       firstTurn, turn: firstTurn, t: 0, ph: 'setup',
@@ -916,25 +924,107 @@ export const E = {
     const w = opts.firstTurn || await V.pveCoin();
     this.setup(w);
   },
-  setup(f) {
-    this.G.f = f; this.G.ph = 'setup'; this.setBusy(false);
-    const pm = this.mull('p'), am = this.mull('a');
-    if (pm) { this.draw('a', pm); this.log(`你重抽 ×${pm}`, 'a'); }
-    if (am) { this.draw('p', am); this.log(`電腦重抽 ×${am}`, 'p'); }
-    const ab = this.G.a.hand.filter(x => DB[x.id]?.cat === 'pokemon' && DB[x.id]?.st === 0).sort((x, y) => (DB[y.id]?.hp || 0) - (DB[x.id]?.hp || 0));
-    if (ab.length) {
-      this.G.a.hand = this.G.a.hand.filter(x => x.u !== ab[0].u);
-      this.G.a.act = this.mon(ab[0], 0);
-      ab.slice(1, 4).forEach((b, i) => {
-        this.G.a.hand = this.G.a.hand.filter(x => x.u !== b.u);
-        this.G.a.ben[i] = this.mon(b, 0);
-      });
+  async setup(f) {
+    const gRef = this.G;
+    gRef.f = f; gRef.ph = 'setup';
+    const pTrace = [], aTrace = [];
+    const pm = this.mull('p', pTrace), am = this.mull('a', aTrace);
+    const pBonus = Math.max(0, am - pm), aBonus = Math.max(0, pm - am);
+    const placeAiBasics = () => {
+      const ab = gRef.a.hand.filter(x => DB[x.id]?.cat === 'pokemon' && DB[x.id]?.st === 0).sort((x, y) => (DB[y.id]?.hp || 0) - (DB[x.id]?.hp || 0));
+      if (ab.length) {
+        gRef.a.hand = gRef.a.hand.filter(x => x.u !== ab[0].u);
+        gRef.a.act = this.mon(ab[0], 0);
+        ab.slice(1, 4).forEach((b, i) => {
+          gRef.a.hand = gRef.a.hand.filter(x => x.u !== b.u);
+          gRef.a.ben[i] = this.mon(b, 0);
+        });
+      }
+    };
+    if (!pTrace.length && !aTrace.length) {
+      this.setBusy(false);
+      placeAiBasics();
+      this.log('擺陣階段（' + (f === 'p' ? '我方先攻' : '我方後攻') + '）');
+      gRef.p.hand.forEach(o => V._flying.add(o.u));
+      window.__A3D__?.reserveOppFlight?.(gRef.a.hand.length);
+      V.render();
+      V.flyNewHand(gRef.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(gRef.a.hand.length, 'a');
+      return;
     }
-    this.log(`擺陣階段（${f === 'p' ? '我方先攻' : '我方後攻'}）`);
-    this.G.p.hand.forEach(o => V._flying.add(o.u));
-    window.__A3D__?.reserveOppFlight?.(this.G.a.hand.length);
-    V.render();
-    V.flyNewHand(this.G.p.hand.length, V.pileEl('p'), 0); window.__A3D__?.fxDraw?.(this.G.a.hand.length, 'a');
+    this.setBusy(true);
+    const finalPHand = [...gRef.p.hand], finalPDk = [...gRef.p.dk], fullPDk = [...finalPDk, ...finalPHand];
+    const finalAHand = [...gRef.a.hand], finalADk = [...gRef.a.dk], fullADk = [...finalADk, ...finalAHand];
+    const has3d = () => Boolean(window.__A3D__?.active && window.__A3D__?.ready);
+    try {
+      gRef.p.hand = []; gRef.p.dk = [...fullPDk];
+      gRef.a.hand = []; gRef.a.dk = [...fullADk];
+      V.render();
+      for (let i = 0; i < Math.min(pTrace.length, 3); i++) {
+        if (this.G !== gRef || gRef.ph !== 'setup') return;
+        const fh = pTrace[i];
+        gRef.p.hand = fh;
+        gRef.p.dk = fullPDk.slice(0, Math.max(0, fullPDk.length - fh.length));
+        fh.forEach(o => V._flying.add(o.u));
+        V.render();
+        V.flyNewHand(fh.length, V.pileEl('p'), 0);
+        V.toast?.('無基礎寶可夢！洗回牌庫重抽（' + (i + 1) + '/' + pm + '）');
+        await this.wait(has3d() ? 1550 : 880);
+        if (this.G !== gRef || gRef.ph !== 'setup') return;
+        fh.forEach(o => V._flying.delete(o.u));
+        const _dd = this.fxDiscardHand('p', fh.length, 'deck');
+        gRef.p.hand = []; gRef.p.dk = [...fullPDk];
+        V.render();
+        await this.wait(has3d() ? Math.max(680, _dd) : 260);
+      }
+      for (let i = 0; i < Math.min(aTrace.length, 3); i++) {
+        if (this.G !== gRef || gRef.ph !== 'setup') return;
+        const afh = aTrace[i];
+        gRef.a.hand = afh;
+        gRef.a.dk = fullADk.slice(0, Math.max(0, fullADk.length - afh.length));
+        window.__A3D__?.reserveOppFlight?.(afh.length);
+        V.render();
+        window.__A3D__?.fxDraw?.(afh.length, 'a');
+        V.toast?.('電腦無基礎寶可夢！洗回牌庫重抽（' + (i + 1) + '/' + am + '）');
+        await this.wait(has3d() ? 1200 : 700);
+        if (this.G !== gRef || gRef.ph !== 'setup') return;
+        const _add = this.fxDiscardHand('a', afh.length, 'deck');
+        gRef.a.hand = []; gRef.a.dk = [...fullADk];
+        V.render();
+        await this.wait(has3d() ? Math.max(680, _add) : 260);
+      }
+      if (this.G !== gRef || gRef.ph !== 'setup') return;
+      if (pm) this.log('你無基礎寶可夢，重抽 ×' + pm, 'p');
+      if (am) this.log('電腦無基礎寶可夢，重抽 ×' + am, 'a');
+      gRef.p.dk = finalPDk; gRef.p.hand = finalPHand;
+      gRef.a.dk = finalADk; gRef.a.hand = finalAHand;
+      this.log('擺陣階段（' + (f === 'p' ? '我方先攻' : '我方後攻') + '）');
+      gRef.p.hand.forEach(o => V._flying.add(o.u));
+      window.__A3D__?.reserveOppFlight?.(gRef.a.hand.length);
+      V.render();
+      V.flyNewHand(gRef.p.hand.length, V.pileEl('p'), 0);
+      window.__A3D__?.fxDraw?.(gRef.a.hand.length, 'a');
+      await this.wait(has3d() ? 1450 : 320);
+      if (this.G !== gRef || gRef.ph !== 'setup') return;
+      if (pBonus > 0) {
+        this.draw('p', pBonus, 1);
+        this.log('對手重抽淨差，你額外抽 ' + pBonus + ' 張', 'p');
+        V.toast?.('對手重抽淨差！你額外補抽 ' + pBonus + ' 張');
+      }
+      if (aBonus > 0) {
+        this.draw('a', aBonus, 1);
+        this.log('你重抽淨差，電腦額外抽 ' + aBonus + ' 張', 'a');
+        V.toast?.('你重抽淨差，電腦額外補抽 ' + aBonus + ' 張');
+      }
+      if (pBonus > 0 || aBonus > 0) {
+        V.render();
+        await this.wait(has3d() ? 950 : 280);
+        if (this.G !== gRef || gRef.ph !== 'setup') return;
+      }
+      placeAiBasics();
+      V.render();
+    } finally {
+      if (this.G === gRef) this.setBusy(false);
+    }
   },
   confirmSetup() {
     Arena3D.sfx?.('setupReady');
@@ -1191,7 +1281,7 @@ export const E = {
           const picks = await V.deckPick({ title: '搜尋寶石：最多選 2 張訓練家卡加入手牌', deck: this.G.p.dk, filterFn: okFn, maxPick: 2, minPick: 0, cancel: 1, tag: 'ab' });
           if (picks !== null) {
             const got = this.takeDeck(this.G.p.dk, picks, okFn);
-            got.forEach(x => this.G.p.hand.push(x));
+            /* v131-jewel-fly-guard */ got.forEach(x => { this.G.p.hand.push(x); V._flying.add(x.u); });
             this.G.p.dk = this.shuf(this.G.p.dk);
             this.log(got.length ? '搜尋寶石：入手 ' + got.map(x => DB[x.id]?.n).join('、') : '搜尋寶石：已重洗牌庫', 'p');
             V.render(); if (got.length) V.flyNewHand(got.length, V.pileEl('p'), 0);
@@ -1764,7 +1854,7 @@ export const E = {
         const ri = a.hand.findIndex(h => h.id === 'research');
         if (ri >= 0) {
           const u = a.hand.splice(ri, 1)[0]; a.dis.push(u, ...a.hand); a.hand = [];
-          g.q.sup = 1; this.draw('a', 7);
+          g.q.sup = 1; this.draw('a', 7, 1);
           FX.cast(DB.research, { x: innerWidth / 2, y: 36 }, { side: 'a' });
           this.log('[AI] 博士的研究', 'a'); V.render(); await this.wait(320);
         }

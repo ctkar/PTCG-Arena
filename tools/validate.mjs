@@ -201,6 +201,13 @@ if (ver) {
   if (!_eg.includes('v130-retreat-energy-discard') || !_eg.includes('v130-shuf-energy-deck') || !_eg.includes('v130-pre-atk-energy-wait')) errs.push('v130: missing energy extraction animation or pre-attack wait');
 }
 
+// v131-regression-gate: animated mulligan replay, net-diff PvP bonus draw, Jewel Seeker _flying guard, AI Research anim
+{
+  const _eg = fs.readFileSync(new URL('../js/engine.js', import.meta.url), 'utf8');
+  if (!_eg.includes('v131-mulligan-replay') || !_eg.includes('v131-net-mulligan-pvp')) errs.push('v131: missing mulligan replay or PvP net bonus draw');
+  if (!_eg.includes('v131-jewel-fly-guard') || !_eg.includes("this.draw('a', 7, 1)")) errs.push('v131: missing jewel seeker _flying guard or AI research draw anim');
+}
+
 if (errs.length) {
   console.error('[VALIDATE FAIL]\n - ' + errs.join('\n - '));
   process.exit(1);
