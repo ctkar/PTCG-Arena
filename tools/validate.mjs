@@ -178,7 +178,7 @@ if (ver) {
 // v125-regression-gate: compact horizontal-scroll pickMulti + team-p clearance + room Enter join
 {
   const _css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
-  if (!_css.includes('v125-team-rail-clearance') || !_css.includes('v127-unified-deckpick-row-wide')) errs.push('v127: missing team-p clearance or v127 unified deckPick horizontal row CSS');
+  if (!_css.includes('v125-team-rail-clearance') || !_css.includes('v129-unified-horizontal-redbox-axis-fix')) errs.push('v129: missing v129 unified horizontal redbox CSS');
   const _vw = fs.readFileSync(new URL('../js/view.js', import.meta.url), 'utf8');
   if (!_vw.includes('v125-pm-wheel-x') || !_vw.includes('v125-rm-enter-join')) errs.push('v125: missing pm-cards wheel-x or room Enter key join');
 }

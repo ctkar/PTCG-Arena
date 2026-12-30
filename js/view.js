@@ -1,13 +1,13 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=128';
-import { Arena3D } from './arena3d.js?v=128';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=128';
-import { Clock, E, bindView } from './engine.js?v=128';
-import { Net } from './net.js?v=128';
-import { Bus } from './bus.js?v=128';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=128';
-import { initMobileShell } from './mobile-shell.js?v=128';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=129';
+import { Arena3D } from './arena3d.js?v=129';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=129';
+import { Clock, E, bindView } from './engine.js?v=129';
+import { Net } from './net.js?v=129';
+import { Bus } from './bus.js?v=129';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=129';
+import { initMobileShell } from './mobile-shell.js?v=129';
 
-import { markHandFlying, landHandCard } from './hand-bridge.js?v=128';
+import { markHandFlying, landHandCard } from './hand-bridge.js?v=129';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -593,7 +593,7 @@ export const V = {
         }
       };
       const grid = $('pm-grid');
-      /* v125-pm-wheel-x */ if (grid) { grid.querySelectorAll('.pm-cards').forEach(sc => this._bindScrollGuard(sc)); grid.addEventListener('wheel', e => { const sc = e.target.closest('.pm-cards'); if (sc && sc.scrollWidth > sc.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) { e.preventDefault(); sc.scrollLeft += e.deltaY * 1.15; } }, { passive: false }); }
+      /* v125-pm-wheel-x */ /* v129-pm-grid-horizontal */ if (grid) { this._bindScrollGuard(grid); grid.querySelectorAll('.pm-cards').forEach(sc => this._bindScrollGuard(sc)); grid.addEventListener('wheel', e => { const sc = e.target.closest('.pm-cards'); if (sc && sc.scrollWidth > sc.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) { e.preventDefault(); sc.scrollLeft += e.deltaY * 1.15; } }, { passive: false }); }
       if (hasSlots && grid) {
         grid.addEventListener('pointerover', e => {
           const sk = e.target.closest('[data-pmslot]')?.dataset?.pmslot;
