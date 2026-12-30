@@ -1,13 +1,13 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=124';
-import { Arena3D } from './arena3d.js?v=124';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=124';
-import { Clock, E, bindView } from './engine.js?v=124';
-import { Net } from './net.js?v=124';
-import { Bus } from './bus.js?v=124';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=124';
-import { initMobileShell } from './mobile-shell.js?v=124';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=125';
+import { Arena3D } from './arena3d.js?v=125';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=125';
+import { Clock, E, bindView } from './engine.js?v=125';
+import { Net } from './net.js?v=125';
+import { Bus } from './bus.js?v=125';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=125';
+import { initMobileShell } from './mobile-shell.js?v=125';
 
-import { markHandFlying, landHandCard } from './hand-bridge.js?v=124';
+import { markHandFlying, landHandCard } from './hand-bridge.js?v=125';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -578,6 +578,7 @@ export const V = {
         }
       };
       const grid = $('pm-grid');
+      /* v125-pm-wheel-x */ if (grid) { grid.addEventListener('wheel', e => { const sc = e.target.closest('.pm-cards'); if (sc && sc.scrollWidth > sc.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) { e.preventDefault(); sc.scrollLeft += e.deltaY * 1.15; } }, { passive: false }); }
       if (hasSlots && grid) {
         grid.addEventListener('pointerover', e => {
           const sk = e.target.closest('[data-pmslot]')?.dataset?.pmslot;
@@ -789,7 +790,7 @@ export const V = {
       <div style="font-size:11px;color:var(--tx2)">建立或輸入 4 位房號與朋友對戰</div>
       <button type="button" class="btn btn-p" id="rm-create" style="min-height:38px">建立房間</button>
       <div class="row">
-        <input id="rm-in" type="tel" maxlength="4" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" class="mono" style="flex:1;text-align:center;font-size:15px" placeholder="輸入朋友 4 位房號"/>
+        <input id="rm-in" type="tel" maxlength="4" inputmode="numeric" enterkeyhint="go" autocomplete="off" autocorrect="off" spellcheck="false" class="mono" style="flex:1;text-align:center;font-size:15px" placeholder="輸入朋友 4 位房號"/>
         <button type="button" class="btn" id="rm-join" style="min-width:74px">加入</button>
       </div>
       <div id="rm-status" style="font-size:10.5px;color:var(--tx3)"></div>
@@ -799,6 +800,7 @@ export const V = {
     const btnCreate = $('rm-create');
     const btnJoin = $('rm-join');
     const rmIn = $('rm-in');
+    /* v125-rm-enter-join */ if (rmIn) rmIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!btnJoin.disabled) btnJoin.click(); } });
     const rmClose = $('rm-close');
     if (rmClose) rmClose.onclick = () => { if (!E.G && Net._roomCode) Net.leaveRoom(); this.closeM(); };
     if (rmIn) {
