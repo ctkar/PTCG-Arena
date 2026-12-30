@@ -1,13 +1,14 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=134';
-import { Arena3D } from './arena3d.js?v=134';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=134';
-import { Clock, E, bindView } from './engine.js?v=134';
-import { Net } from './net.js?v=134';
-import { Bus } from './bus.js?v=134';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=134';
-import { initMobileShell } from './mobile-shell.js?v=134';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=135';
+import { attachTouchTrack, destroyTouchTracks } from './touch-track.js?v=135';
+import { Arena3D } from './arena3d.js?v=135';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=135';
+import { Clock, E, bindView } from './engine.js?v=135';
+import { Net } from './net.js?v=135';
+import { Bus } from './bus.js?v=135';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=135';
+import { initMobileShell } from './mobile-shell.js?v=135';
 
-import { markHandFlying, landHandCard } from './hand-bridge.js?v=134';
+import { markHandFlying, landHandCard } from './hand-bridge.js?v=135';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -387,11 +388,13 @@ export const V = {
     m.classList.toggle('mid-sheet', !!(opts.midSheet || opts.topSheet));
     if (!keepPeek) m.classList.remove('peek');
     if (!keepPos) { box.dataset.dx = '0'; box.dataset.dy = '0'; box.style.transform = ''; }
+    destroyTouchTracks(box);
     box.innerHTML = h;
     m.classList.add('open');
   },
   closeM() {
     const m = $('modal'), box = $('mbox');
+    destroyTouchTracks(box);
     m.classList.remove('open', 'mid-sheet', 'peek');
     m.dataset.lk = ''; m.dataset.tag = '';
     if (box) { box.dataset.dx = '0'; box.dataset.dy = '0'; box.style.transform = ''; }
@@ -499,66 +502,9 @@ export const V = {
   },
   /* v128-scroll-click-guard */
   _bindScrollGuard(el) {
-    /* v133-mouse-drag-wheel */
-    if (!el || el.dataset.sgBound) return;
-    el.dataset.sgBound = '1';
-    let sx = 0, sy = 0, sl = 0, active = false, isMouse = false, moved = false, blockClickUntil = 0, tm = null;
-    const freeze = () => {
-      el.classList.add('is-scrolling');
-      clearTimeout(tm);
-      tm = setTimeout(() => el.classList.remove('is-scrolling'), 130);
-    };
-    const onMove = e => {
-      if (!active) return;
-      const dx = e.clientX - sx, dy = e.clientY - sy;
-      if (!moved && Math.hypot(dx, dy) > (isMouse ? 6 : 10)) {
-        moved = true; freeze();
-        if (isMouse) el.classList.add('is-dragging');
-      }
-      if (moved && isMouse) {
-        el.scrollLeft = sl - dx;
-        freeze();
-      }
-    };
-    const onUp = () => {
-      if (!active) return;
-      active = false;
-      removeEventListener('pointermove', onMove);
-      removeEventListener('pointerup', onUp);
-      removeEventListener('pointercancel', onUp);
-      if (moved) { blockClickUntil = performance.now() + 120; moved = false; }
-      el.classList.remove('is-dragging');
-    };
-    el.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'mouse') {
-        if (e.button !== 0 || el.scrollWidth <= el.clientWidth + 1 || e._sgClaimed) return;
-        e._sgClaimed = true;
-        isMouse = true;
-      } else {
-        isMouse = false;
-      }
-      active = true; moved = false;
-      sx = e.clientX; sy = e.clientY; sl = el.scrollLeft;
-      addEventListener('pointermove', onMove, { passive: true });
-      addEventListener('pointerup', onUp, { passive: true });
-      addEventListener('pointercancel', onUp, { passive: true });
-    }, { passive: true });
-    el.addEventListener('wheel', e => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey) return;
-      if (el.scrollWidth <= el.clientWidth + 1) return;
-      const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-      if (!d) return;
-      e.preventDefault(); e.stopPropagation();
-      el.scrollLeft += d * 1.25;
-      freeze();
-    }, { passive: false });
-    el.addEventListener('scroll', freeze, { passive: true });
-    el.addEventListener('click', e => {
-      if (moved || performance.now() < blockClickUntil) {
-        e.preventDefault(); e.stopPropagation();
-        moved = false; blockClickUntil = 0;
-      }
-    }, true);
+    /* v133-mouse-drag-wheel */ /* v135-touch-track */
+    if (!el) return;
+    attachTouchTrack(el, { nested: true });
   },
   abortOpenInput() {
     this.closeZoom?.();

@@ -139,3 +139,17 @@ test('6. solveDamage pipeline (bonus + weak x2)', () => {
   if (!aiPart.includes("getBenchMax('a')") || !aiPart.includes('finally {')) throw new Error('runAI() missing benchMax or finally anti-softlock');
   console.log('[PASS] 10. Evo chains, non-Pokemon schema, Sada/Trolley wiring & AI anti-softlock verified');
 }
+
+test('v135 touch-track GPU scroll parity', async () => {
+  const fs = await import('node:fs');
+  const assert = (await import('node:assert/strict')).default;
+  const tt = fs.readFileSync('js/touch-track.js', 'utf8');
+  const vw = fs.readFileSync('js/view.js', 'utf8');
+  const css = fs.readFileSync('css/app.css', 'utf8');
+  const sw = fs.readFileSync('sw.js', 'utf8');
+  assert.ok(tt.includes('translate3d(') && tt.includes('getAccumRotDeg'), 'touch-track missing GPU/rotation logic');
+  assert.ok(vw.includes('attachTouchTrack') && vw.includes('destroyTouchTracks'), 'view.js missing touch-track wiring');
+  assert.ok(css.includes('v135-touch-track-gpu'), 'css missing v135-touch-track-gpu block');
+  assert.ok(!/\.dk-dis\s+\.dk-top\{[^}]*filter:\s*grayscale/.test(css), 'disabled card grayscale filter still active');
+  assert.ok(sw.includes('touch-track.js'), 'sw.js CORE missing touch-track.js');
+});
