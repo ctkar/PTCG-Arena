@@ -110,3 +110,32 @@ test('6. solveDamage pipeline (bonus + weak x2)', () => {
   if (vwTxt.includes('for (let i = 0; i < 5; i++)')) throw new Error('Leftover 5-bench loop in view.js');
   console.log('[PASS] 9. All 25-Pokemon attack effects wired + zero 5-bench hardcodes');
 }
+
+// Suite 10 (v115): Zero Trainer st/hp, Evo-Chain Integrity, Sada/Trolley Wiring, & AI Anti-Softlock Gate
+{
+  const fsMod = await import('fs');
+  const pathMod = await import('path');
+  const root = process.cwd();
+  const r = rel => fsMod.readFileSync(pathMod.join(root, rel), 'utf8').replace(/^\uFEFF/, '');
+  const dbAll = {};
+  for (const f of ['data/cards_F.json', 'data/cards_G.json', 'data/cards_H.json']) Object.assign(dbAll, JSON.parse(r(f)));
+  const pokNames = new Set(Object.values(dbAll).filter(c => c.cat === 'pokemon').map(c => c.n));
+  for (const [id, c] of Object.entries(dbAll)) {
+    if (c.cat !== 'pokemon' && (c.st !== undefined || c.hp !== undefined)) {
+      throw new Error(`Non-pokemon ${id} still has st/hp (${c.st}/${c.hp})`);
+    }
+    if (c.cat === 'pokemon' && c.st > 0) {
+      if (!c.from || !pokNames.has(c.from)) throw new Error(`Evo Pokemon ${id} (${c.n}) has invalid from="${c.from}"`);
+    }
+  }
+  if ((dbAll.tcgdex_H_SV7_077?.traits || []).includes('tera')) throw new Error('Noctowl must not be tagged tera');
+  if (!(dbAll.tcgdex_H_SV8a_124?.traits || []).includes('ancient')) throw new Error('Raging Bolt ex missing ancient trait');
+  if (!(dbAll.tcgdex_H_SV8a_087?.traits || []).includes('ancient')) throw new Error('Slither Wing missing ancient trait');
+  if (!(dbAll.tcgdex_G_SVHK_017?.tags || []).some(t => t.startsWith('accel_dis_basic_e_draw:'))) throw new Error('Sada missing accel_dis_basic_e_draw tag');
+  if (!(dbAll.precious_trolley?.tags || []).some(t => t.startsWith('search:basic:bench:'))) throw new Error('Precious Trolley missing bench search tag');
+  const engTxt = r('js/engine.js');
+  const aiPart = engTxt.slice(engTxt.indexOf('async runAI()'));
+  if (aiPart.includes("g.sta !== '桌台市'")) throw new Error('runAI() still has passive stadium early-return softlock');
+  if (!aiPart.includes("getBenchMax('a')") || !aiPart.includes('finally {')) throw new Error('runAI() missing benchMax or finally anti-softlock');
+  console.log('[PASS] 10. Evo chains, non-Pokemon schema, Sada/Trolley wiring & AI anti-softlock verified');
+}

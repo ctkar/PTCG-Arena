@@ -309,13 +309,59 @@ export async function execTagCard({ E, V, DB, FX, getTag, fairCoin = () => Math.
     }
     return true;
   }
+  const accTag = getTag(c, 'accel_dis_basic_e_draw');
+  if (accTag) {
+    const [trait = 'ancient', maxMS = '2', drawNS = '3'] = String(accTag).split(':');
+    const isBasicE = o => DB[o?.id]?.cat === 'energy' && (DB[o.id]?.sub === 'basicE' || String(o.id).startsWith('e_') || /基本/.test(DB[o.id]?.n || ''));
+    const eligMons = E.mons('p').filter(x => trait === 'any' || DB[x.m.id]?.traits?.includes?.(trait) || (trait === 'ancient' && /古代/.test(DB[x.m.id]?.desc || '')));
+    const maxMons = Math.min(Number(maxMS) || 2, eligMons.length, p.dis.filter(isBasicE).length);
+    if (maxMons <= 0) return true;
+    if (!(await spend())) return true;
+    const pickedKeys = [];
+    let attached = 0;
+    for (let step = 0; step < maxMons; step++) {
+      const disE = p.dis.map((eo, di) => ({ o: eo, val: di, sub: '棄牌堆' })).filter(x => isBasicE(x.o));
+      const remKeys = eligMons.map(x => x.k).filter(k => !pickedKeys.includes(k));
+      if (!disE.length || !remKeys.length) break;
+      const tk = (remKeys.length === 1 && step === 0)
+        ? remKeys[0]
+        : await V.boardPick({
+            title: `${c.n}：點選第 ${step + 1}/${maxMons} 隻「${trait === 'ancient' ? '古代' : ''}」寶可夢填附 1 張棄牌基本能量${step > 0 ? '（可按取消跳過第 2 隻）' : ''}`,
+            keys: remKeys, cancel: step > 0 ? 1 : 0
+          });
+      if (!tk) break;
+      pickedKeys.push(tk);
+      const distinctIds = new Set(disE.map(x => x.o.id));
+      let chosenDi = disE[0].val;
+      if (distinctIds.size > 1) {
+        const ep = await V.pickMulti({
+          title: `${c.n}：選擇 1 張基本能量附於「${DB[E.byKey(tk)?.id]?.n || ''}」`,
+          items: disE, min: 1, max: 1, cancel: 0
+        });
+        if (Array.isArray(ep) && ep.length) chosenDi = ep[0];
+      }
+      const tm = E.byKey(tk);
+      if (tm && p.dis[chosenDi]) {
+        const eo = p.dis.splice(chosenDi, 1)[0];
+        tm.en.push(eo);
+        attached++;
+        V.render();
+      }
+    }
+    const drawN = Number(drawNS) || 0;
+    if (attached > 0 && drawN > 0) E.draw('p', drawN, 1);
+    E.log(`${c.n}：從棄牌堆為 ${attached} 隻寶可夢各填附 1 張基本能量${attached > 0 && drawN > 0 ? `並抽 ${drawN} 張卡` : ''}`, 'p');
+    V.render();
+    return true;
+  }
   const srTag = getTag(c, 'search');
   if (srTag) {
     if (!(await spend())) return true;
     const [flt = 'pokemon', dest = 'hand', maxS = '1'] = String(srTag).split(':');
+    const maxN = dest === 'bench' ? Math.min(Number(maxS) || 1, E.benFree('p').length) : (Number(maxS) || 1);
     await E.searchDeck({
-      title: `${c.n}：選擇最多 ${Number(maxS) || 1} 張卡牌`,
-      filter: flt, max: Number(maxS) || 1, min: 0, dest, tag: 'sr', label: c.n
+      title: `${c.n}：選擇最多 ${maxN} 張卡牌`,
+      filter: flt, max: maxN, min: 0, dest, tag: 'sr', label: c.n
     });
     return true;
   }

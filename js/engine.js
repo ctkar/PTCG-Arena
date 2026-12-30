@@ -1,11 +1,11 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=114';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=114';
-import { Arena3D } from './arena3d.js?v=114';
-import { FX } from './fx.js?v=114';
-import { Net } from './net.js?v=114';
-import { Bus } from './bus.js?v=114';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=114';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=114';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=115';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=115';
+import { Arena3D } from './arena3d.js?v=115';
+import { FX } from './fx.js?v=115';
+import { Net } from './net.js?v=115';
+import { Bus } from './bus.js?v=115';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=115';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=115';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -77,7 +77,7 @@ export const E = {
     const base = DB[m.id]?.hp || 0;
     const tool = m.tool ? DB[m.tool.id] : null;
     const bonus = tool ? Number(getTag(tool, 'hp_bonus') || (tool.id === 'charm' ? 50 : 0)) : 0;
-    return base + (DB[m.id]?.st === 0 ? bonus : 0);
+    return base + (DB[m.id]?.cat === 'pokemon' && DB[m.id]?.st === 0 ? bonus : 0);
   },
   dmgBonus: att => {
     const tool = att?.tool ? DB[att.tool.id] : null;
@@ -102,7 +102,7 @@ export const E = {
     const g = this.G, o = g?.p?.hand?.[idx], c = o && DB[o.id];
     if (!g || g.ph !== 'main' || this.busy || g.candy || g.t <= 2 || !c || c.cat !== 'pokemon' || c.st !== 2 || !c.chain) return false;
     if (!g.p.hand.some(h => h.id === 'rare_candy' || getTag(DB[h.id], 'rare_candy'))) return false;
-    return this.mons('p').some(x => this.canEvo(x.m) && DB[x.m.id]?.st === 0 && DB[x.m.id]?.chain === c.chain);
+    return this.mons('p').some(x => this.canEvo(x.m) && DB[x.m.id]?.cat === 'pokemon' && DB[x.m.id]?.st === 0 && DB[x.m.id]?.chain === c.chain);
   },
   takeDeck(dk, uids, filterFn) {
     if (!Array.isArray(uids)) return [];
@@ -368,7 +368,7 @@ export const E = {
       if (g.t <= 2) return [];
       const norm = this.mons('p').filter(x => this.canEvo(x.m) && DB[x.m.id].n === c.from).map(x => x.k);
       if (c.st === 2 && c.chain && g.p.hand.some(h => h.id === 'rare_candy' || getTag(DB[h.id], 'rare_candy'))) {
-        const candyT = this.mons('p').filter(x => this.canEvo(x.m) && DB[x.m.id]?.st === 0 && DB[x.m.id]?.chain === c.chain).map(x => x.k);
+        const candyT = this.mons('p').filter(x => this.canEvo(x.m) && DB[x.m.id]?.cat === 'pokemon' && DB[x.m.id]?.st === 0 && DB[x.m.id]?.chain === c.chain).map(x => x.k);
         return [...new Set([...norm, ...candyT])];
       }
       return norm;
@@ -387,7 +387,17 @@ export const E = {
       if (_sr && String(_sr).includes(':bench') && !this.benFree('p').length) return [];
       return ['CAST'];
     }
-    if (c.sub === 'supporter') return (g.q.sup || (g.t === 1 && g.f === 'p')) ? [] : ['CAST'];
+    if (c.sub === 'supporter') {
+      if (g.q.sup || (g.t === 1 && g.f === 'p')) return [];
+      const _acc = getTag(c, 'accel_dis_basic_e_draw');
+      if (_acc) {
+        const [_tr = 'ancient'] = String(_acc).split(':');
+        const _hasE = g.p.dis.some(x => DB[x.id]?.cat === 'energy' && (DB[x.id]?.sub === 'basicE' || String(x.id).startsWith('e_') || /基本/.test(DB[x.id]?.n || '')));
+        const _hasM = this.mons('p').some(x => _tr === 'any' || DB[x.m.id]?.traits?.includes?.(_tr) || (_tr === 'ancient' && /古代/.test(DB[x.m.id]?.desc || '')));
+        return (_hasE && _hasM) ? ['CAST'] : [];
+      }
+      return ['CAST'];
+    }
     if (c.sub === 'stadium') return (g.q.sta || g.sta === c.n) ? [] : ['CAST'];
     if (c.sub === 'item' && (getTag(c, 'draw') || getTag(c, 'search') || getTag(c, 'recover') || getTag(c, 'top_search') || getTag(c, 'coin_search') || getTag(c, 'coin_switch') || getTag(c, 'self_shuf_draw') || getTag(c, 'draw_to') || getTag(c, 'shuf_draw') || getTag(c, 'shuffle_draw') || getTag(c, 'discard_hand'))) {
       const sr = getTag(c, 'search');
@@ -417,7 +427,7 @@ export const E = {
     let m = 0;
     while (m < 8) {
       this.draw(s, 7);
-      if (p.hand.some(x => DB[x.id]?.st === 0)) break;
+      if (p.hand.some(x => DB[x.id]?.cat === 'pokemon' && DB[x.id]?.st === 0)) break;
       m++;
       p.dk = this.shuf([...p.dk, ...p.hand]);
       p.hand = [];
@@ -430,7 +440,7 @@ export const E = {
     let m = 0;
     while (m < 8) {
       for (let i = 0; i < 7 && side.dk.length; i++) side.hand.push(side.dk.shift());
-      if (side.hand.some(x => DB[x.id]?.st === 0)) break;
+      if (side.hand.some(x => DB[x.id]?.cat === 'pokemon' && DB[x.id]?.st === 0)) break;
       m++;
       side.dk = this.shuf([...side.dk, ...side.hand], rand);
       side.hand = [];
@@ -868,7 +878,7 @@ export const E = {
     const pm = this.mull('p'), am = this.mull('a');
     if (pm) { this.draw('a', pm); this.log(`你重抽 ×${pm}`, 'a'); }
     if (am) { this.draw('p', am); this.log(`電腦重抽 ×${am}`, 'p'); }
-    const ab = this.G.a.hand.filter(x => DB[x.id]?.st === 0).sort((x, y) => (DB[y.id]?.hp || 0) - (DB[x.id]?.hp || 0));
+    const ab = this.G.a.hand.filter(x => DB[x.id]?.cat === 'pokemon' && DB[x.id]?.st === 0).sort((x, y) => (DB[y.id]?.hp || 0) - (DB[x.id]?.hp || 0));
     if (ab.length) {
       this.G.a.hand = this.G.a.hand.filter(x => x.u !== ab[0].u);
       this.G.a.act = this.mon(ab[0], 0);
@@ -1015,7 +1025,7 @@ export const E = {
         V.render();
       } else if (c.cat === 'pokemon' && c.st > 0) {
         const m = this.byKey(tk), mc = m && DB[m.id], tEl = V.slotEl(tk);
-        if (c.st === 2 && mc?.st === 0 && mc?.chain === c.chain) {
+        if (c.cat === 'pokemon' && c.st === 2 && mc?.cat === 'pokemon' && mc?.st === 0 && mc?.chain === c.chain) {
           const ci = g.candy ? p.hand.findIndex(x => x.u === g.candy.u) : p.hand.findIndex(x => x.id === 'rare_candy' || getTag(DB[x.id], 'rare_candy'));
           if (ci >= 0) {
             const candyObj = p.hand[ci];
@@ -1586,89 +1596,108 @@ export const E = {
     this._showFinishModal(ok, rs, isPvp);
   },
   async runAI() {
-    const g = this.G, a = g.a, lv = g.lv || 'smart';
-    await this.wait(360); if (g.ph !== 'ai') return;
-    /* 1. Bench basics */
-    for (let i = a.hand.length - 1; i >= 0; i--) {
-      const sl = a.ben.findIndex(x => !x); if (sl < 0) break;
-      if (DB[a.hand[i].id]?.st === 0) {
-        a.ben[sl] = this.mon(a.hand.splice(i, 1)[0], g.t);
-        this.log(`[電腦] 從手牌放置「${DB[a.ben[sl].id].n}」至備戰區`, 'a');
-        if (Arena3D?.active && Arena3D?.ready && typeof Arena3D.fxPlaceCard === 'function') {
-          V.render();
-          await Arena3D.fxPlaceCard(`a-ben-${sl}`, DB[a.ben[sl].id], null, { side: 'a' });
-          await this.wait(120);
-        } else {
-          V.render(); FX.slap(V.slotEl(`a-ben-${sl}`)); await this.wait(200);
+    const g = this.G, a = g?.a, lv = g?.lv || 'smart';
+    if (!g || !a) return;
+    let attacked = false;
+    try {
+      await this.wait(360);
+      if (this.G !== g || g.ph !== 'ai') return;
+      /* 1. Bench basics (strict Pokemon + dynamic benchMax) */
+      for (let i = a.hand.length - 1; i >= 0; i--) {
+        const maxA = this.getBenchMax('a');
+        const sl = a.ben.findIndex((x, idx) => idx < maxA && !x);
+        if (sl < 0) break;
+        const hc = DB[a.hand[i].id];
+        if (hc?.cat === 'pokemon' && hc.st === 0) {
+          a.ben[sl] = this.mon(a.hand.splice(i, 1)[0], g.t);
+          this.log(`[電腦] 從手牌放置「${DB[a.ben[sl].id].n}」至備戰區`, 'a');
+          if (Arena3D?.active && Arena3D?.ready && typeof Arena3D.fxPlaceCard === 'function') {
+            V.render();
+            await Arena3D.fxPlaceCard(`a-ben-${sl}`, DB[a.ben[sl].id], null, { side: 'a' });
+            await this.wait(120);
+          } else {
+            V.render(); FX.slap(V.slotEl(`a-ben-${sl}`)); await this.wait(200);
+          }
         }
       }
-    }
-    /* 1.5 Stadium Coin Flip (AI visible to player) */
-    if (g.sta && !g.q.staU && a.dk.length > 0) {
-      if (g.sta !== '桌台市') { V.toast(g.sta + ' 為被動場地效果，無需手動點擊發動'); return; }
-    g.q.staU = 1; V.render();
-      const heads = fairCoin();
-      await V.coin(`電腦發動競技場「${g.sta}」`, heads, 'a');
-      if (heads) {
-        await this.searchDeck({ side: 'a', filter: 'pokemon', max: 1, dest: 'hand', label: '[電腦] 桌台市正面' });
-      } else this.log('[電腦] 桌台市：反面', 'a');
-      V.render(); await this.wait(200);
-    }
-    /* 2. Evolution (Standard & Master) */
-    if (lv !== 'easy' && g.t > 2) {
-      for (const x of this.mons('a')) {
-        if (!this.canEvo(x.m)) continue;
-        const ei = a.hand.findIndex(h => DB[h.id]?.from === DB[x.m.id].n);
-        if (ei >= 0) {
-          const evoObj = a.hand.splice(ei, 1)[0];
-          await FX.evoDrop(DB[evoObj.id], V.slotEl(x.k), { x: innerWidth / 2, y: 20 });
-          this.doEvo('a', x.m, evoObj, x.k);
-          await this.wait(200);
+      /* 1.5 Stadium Coin Flip (ONLY active stadium: 桌台市; never early-return on passive stadiums!) */
+      if (g.sta === '桌台市' && !g.q.staU && a.dk.length > 0) {
+        g.q.staU = 1; V.render();
+        const heads = fairCoin();
+        await V.coin(`電腦發動競技場「${g.sta}」`, heads, 'a');
+        if (heads) {
+          await this.searchDeck({ side: 'a', filter: 'pokemon', max: 1, dest: 'hand', label: '[電腦] 桌台市正面' });
+        } else this.log('[電腦] 桌台市：反面', 'a');
+        V.render(); await this.wait(200);
+      }
+      /* 2. Evolution (Standard & Master) */
+      if (lv !== 'easy' && g.t > 2) {
+        for (const x of this.mons('a')) {
+          if (!this.canEvo(x.m)) continue;
+          const ei = a.hand.findIndex(h => DB[h.id]?.cat === 'pokemon' && DB[h.id]?.from && DB[h.id].from === DB[x.m.id]?.n);
+          if (ei >= 0) {
+            const evoObj = a.hand.splice(ei, 1)[0];
+            await FX.evoDrop(DB[evoObj.id], V.slotEl(x.k), { x: innerWidth / 2, y: 20 });
+            this.doEvo('a', x.m, evoObj, x.k);
+            await this.wait(200);
+          }
         }
       }
-    }
-    /* 3. Master: Potion on damaged active */
-    if (lv === 'hard' && a.act && a.act.dmg >= 30) {
-      const pi = a.hand.findIndex(h => h.id === 'potion');
-      if (pi >= 0) {
-        const o = a.hand.splice(pi, 1)[0]; a.dis.push(o); a.act.dmg = Math.max(0, a.act.dmg - 30);
-        FX.cast(DB.potion, { x: innerWidth / 2, y: 24 }, { side: 'a', targetKey: 'a-act' });
-        FX.pop(V.slotEl('a-act'), '+30', 'heal');
-        this.log('[AI] 傷藥回復 30', 'a'); V.render(); await this.wait(260);
+      /* 3. Master: Potion on damaged active */
+      if (lv === 'hard' && a.act && a.act.dmg >= 30) {
+        const pi = a.hand.findIndex(h => h.id === 'potion');
+        if (pi >= 0) {
+          const o = a.hand.splice(pi, 1)[0]; a.dis.push(o); a.act.dmg = Math.max(0, a.act.dmg - 30);
+          FX.cast(DB.potion, { x: innerWidth / 2, y: 24 }, { side: 'a', targetKey: 'a-act' });
+          FX.pop(V.slotEl('a-act'), '+30', 'heal');
+          this.log('[AI] 傷藥回復 30', 'a'); V.render(); await this.wait(260);
+        }
+      }
+      /* 4. Attach energy */
+      const ei = a.hand.findIndex(h => DB[h.id]?.cat === 'energy');
+      if (ei >= 0 && a.act && !g.q.en) {
+        const o = a.hand.splice(ei, 1)[0]; g.q.en = 1;
+        this.log('[AI] 填附能量', 'a'); V.render();
+        await FX.bezierEnergy({ x: innerWidth / 2, y: 18 }, V.slotEl('a-act'), DB[o.id].type);
+        a.act.en.push(o); V.render();
+      }
+      /* 5. Professor's Research when low hand */
+      if (lv !== 'easy' && a.hand.length <= 3 && !g.q.sup && !(g.t === 1 && g.f === 'a')) {
+        const ri = a.hand.findIndex(h => h.id === 'research');
+        if (ri >= 0) {
+          const u = a.hand.splice(ri, 1)[0]; a.dis.push(u, ...a.hand); a.hand = [];
+          g.q.sup = 1; this.draw('a', 7);
+          FX.cast(DB.research, { x: innerWidth / 2, y: 36 }, { side: 'a' });
+          this.log('[AI] 博士的研究', 'a'); V.render(); await this.wait(320);
+        }
+      }
+      /* 6. Attack evaluation */
+      if (a.act && g.p.act && !(g.t === 1 && g.f === 'a') && !isCondBlocked(a.act, 'attack')) {
+        const ac = DB[a.act.id], dc = DB[g.p.act.id], rem = this.mHp(g.p.act) - g.p.act.dmg;
+        if (ac && dc) {
+          let bi = -1, bs = -1;
+          (ac.atks || []).forEach((k, i) => {
+            if ((k.gx && a.gxUsed) || !this.canPay(a.act.en, k.c)) return;
+            const _resT = dc.res || dc.resist || dc.resistance;
+            const _resV = (_resT && _resT === ac.type) ? (Number(dc.resVal || dc.resistVal) || 30) : 0;
+            const baseD = (k.d || 0) + (k.disFieldBasicE ? k.disFieldBasicE : 0) + (k.snipeAny ? k.snipeAny.dmg : 0);
+            const dmg = baseD > 0 ? solveDamage({ base: baseD, perE: k.perE || 0, enCount: a.act.en.length, toolBonus: this.dmgBonus(a.act), auraBonus: this.elecBonus('a', a.act), prizeTaken: 6 - g.p.prz.length, perPrize: k.ps || 0, weak: dc.weak === ac.type, resist: _resV }) : 0;
+            const sc = lv === 'easy' ? 1 : (dmg >= rem && dmg > 0 ? 10000 + dmg : dmg + (k.spread || 0) + (k.disHandDraw ? 15 : 0) - (k.disE || 0) * 15);
+            if (sc > bs) { bs = sc; bi = i; }
+          });
+          if (bi >= 0) {
+            attacked = true;
+            await this.attack('a', bi);
+          }
+        }
+      }
+    } catch (err) {
+      console.error('[runAI] error recovered:', err);
+    } finally {
+      if (this.G === g && g.ph === 'ai') {
+        if (!attacked) this.log('[AI] 結束回合', 'a');
+        await this.endCheck('a');
       }
     }
-    /* 4. Attach energy */
-    const ei = a.hand.findIndex(h => DB[h.id]?.cat === 'energy');
-    if (ei >= 0 && a.act && !g.q.en) {
-      const o = a.hand.splice(ei, 1)[0]; g.q.en = 1;
-      this.log('[AI] 填附能量', 'a'); V.render();
-      await FX.bezierEnergy({ x: innerWidth / 2, y: 18 }, V.slotEl('a-act'), DB[o.id].type);
-      a.act.en.push(o); V.render();
-    }
-    /* 5. Professor's Research when low hand */
-    if (lv !== 'easy' && a.hand.length <= 3 && !g.q.sup && !(g.t === 1 && g.f === 'a')) {
-      const ri = a.hand.findIndex(h => h.id === 'research');
-      if (ri >= 0) {
-        const u = a.hand.splice(ri, 1)[0]; a.dis.push(u, ...a.hand); a.hand = [];
-        g.q.sup = 1; this.draw('a', 7);
-        FX.cast(DB.research, { x: innerWidth / 2, y: 36 }, { side: 'a' });
-        this.log('[AI] 博士的研究', 'a'); V.render(); await this.wait(320);
-      }
-    }
-    /* 6. Attack evaluation (Easy: first affordable | Smart/Master: lethal & max damage) */
-    if (a.act && g.p.act && !(g.t === 1 && g.f === 'a') && !isCondBlocked(a.act, 'attack')) {
-      const ac = DB[a.act.id], dc = DB[g.p.act.id], rem = this.mHp(g.p.act) - g.p.act.dmg;
-      let bi = -1, bs = -1;
-      (ac.atks || []).forEach((k, i) => {
-        if ((k.gx && a.gxUsed) || !this.canPay(a.act.en, k.c)) return;
-        const _resT = dc.res || dc.resist || dc.resistance; const _resV = (_resT && _resT === ac.type) ? (Number(dc.resVal || dc.resistVal) || 30) : 0;
-      let dmg = solveDamage({ base: k.d, perE: k.perE || 0, enCount: a.act.en.length, toolBonus: this.dmgBonus(a.act), auraBonus: this.elecBonus('a', a.act), prizeTaken: 6 - g.p.prz.length, perPrize: k.ps || 0, weak: dc.weak === ac.type, resist: _resV });
-        const sc = lv === 'easy' ? 1 : (dmg >= rem ? 10000 + dmg : dmg + (k.spread || 0) - (k.disE || 0) * 15);
-        if (sc > bs) { bs = sc; bi = i; }
-      });
-      if (bi >= 0) return this.attack('a', bi);
-    }
-    this.log('[AI] 結束回合', 'a');
-    await this.endCheck('a');
   }
 };

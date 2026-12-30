@@ -1,6 +1,6 @@
-import { Bus } from './bus.js?v=114';
-import { isOppPhase } from './fsm.js?v=114';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=114';
+import { Bus } from './bus.js?v=115';
+import { isOppPhase } from './fsm.js?v=115';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=115';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -1063,7 +1063,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       const hp = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.22, h + 0.26), new THREE.MeshBasicMaterial({ transparent:true, opacity:0, depthWrite:false }));
       hp.rotation.x = -Math.PI / 2; hp.position.set(p.x, MAT_Y + 0.04, p.z); hp.userData = { slotKey:k, role:'slot' }; scene.add(hp);
       const ug = new THREE.Group(); ug.position.set(p.x, MAT_Y + 0.03, p.z); scene.add(ug);
-      this._slotObjs[k] = { key:k, pos:p, w, h, glowMat:gm, fillMat:fillG.material, hitPlane:hp, unitGrp:ug, uid:null, cid:null, enSig:'', toolId:'', cond:null, abUsed:false, topGrp:null, enGrp:null, hudSprite:null, condGrp:null, spreadSprite:null, swapAnim:null };
+      this._slotObjs[k] = { key:k, pos:p, w, h, frameGrp:fg, glowMat:gm, fillMat:fillG.material, hitPlane:hp, unitGrp:ug, uid:null, cid:null, enSig:'', toolId:'', cond:null, abUsed:false, topGrp:null, enGrp:null, hudSprite:null, condGrp:null, spreadSprite:null, swapAnim:null };
     });
 
     /* Decks, Discard Wells, 2x3 Physical Prize Cards (Zero Extra Prize Text Label!) */
@@ -1742,7 +1742,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       sta.holder.visible = !this._staAnimLock;
       sta.used = Boolean(g.q.staU);
       sta.lbl.visible = !this._staAnimLock;
-      this._updateBadgeSprite(sta.lbl, g.sta + (g.q.staU ? ' 已用' : ' 0/1'), g.q.staU ? '#1e293b' : '#064e3b', g.q.staU ? '#facc15' : '#6ee7b7');
+      const _isActSta = g.sta === '桌台市'; const _staSuf = !_isActSta ? ' 被動' : (g.q.staU ? ' 已用' : ' 0/1'); this._updateBadgeSprite(sta.lbl, g.sta + _staSuf, (_isActSta && g.q.staU) ? '#1e293b' : '#064e3b', (_isActSta && g.q.staU) ? '#facc15' : '#6ee7b7');
     } else { sta.name = ''; sta.holder.visible = false; sta.lbl.visible = false; }
 
     /* Physical 3D GX / VSTAR Marker Card (Upper-Left of Deck; flips face-down when used!) */
@@ -1776,6 +1776,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       if (so) {
         if (so.hitPlane) so.hitPlane.visible = !_isExtraBen;
         if (so.unitGrp) so.unitGrp.visible = !_isExtraBen;
+        if (so.frameGrp) so.frameGrp.visible = !_isExtraBen;
         if (_isExtraBen && so.glowMat) so.glowMat.opacity = 0;
         if (_isExtraBen && so.fillMat) so.fillMat.opacity = 0;
       }
