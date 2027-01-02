@@ -1,7 +1,8 @@
-import { mergeDeckMetaMap } from './deck-meta.js?v=143';
-import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=143';
-import { S, mergeCardMap } from './data.js?v=143';
-import { isRoomHost } from './pvp-perms.js?v=143';
+import { mergeDeckMetaMap } from './deck-meta.js?v=144';
+import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=144';
+import { S, mergeCardMap } from './data.js?v=144';
+import { isRoomHost } from './pvp-perms.js?v=144';
+import { normalizeFriendCode, isValidFriendCode, genFriendCode, pairId, cleanNick, isOnlineRecent, projectPublicState } from './social.js?v=144';
 
 export const Net = {
   online: false,
@@ -19,6 +20,13 @@ export const Net = {
   _lastActionSeq: 0,
   _roomVer: 0,
   _lastSnapSig: '',
+  _specCode: null,
+  _specUnsub: null,
+  _specData: null,
+  _specSig: '',
+  _friendCode: null,
+  _hbTimer: null,
+  _pubGuestKey: '',
 
   _nextVer() {
     this._roomVer = Math.max(this._roomVer, this._roomData?.ver || 0) + 1;
@@ -86,6 +94,10 @@ export const Net = {
         if (u) {
           S.d.user = u.displayName || '訓練家';
           await this.loadProfile();
+          this.ensureSocialProfile(this._roomCode ? 'in_battle' : 'idle').catch(() => {});
+          this._startHeartbeat();
+        } else {
+          this._stopHeartbeat();
         }
         if (typeof onAuthChange === 'function') onAuthChange(this.user);
       });
@@ -135,7 +147,10 @@ export const Net = {
   },
 
   async signOut() {
+    this._stopHeartbeat();
     this.leaveRoom();
+    this.leaveSpectate();
+    this._friendCode = null;
     if (this.online && this._auth && this._fbAuth) {
       await this._fbAuth.signOut(this._auth);
     }
@@ -270,6 +285,9 @@ export const Net = {
     const ref = this._fbFs.doc(this._db, 'rooms', code);
     await this._fbFs.setDoc(ref, initData);
     this._roomData = initData;
+    this._pubGuestKey = '';
+    this._publishPublicInit(code, initData).catch(() => {});
+    this.setPresence('waiting', code).catch(() => {});
     this._subscribeRoom(code, onUpdate);
     return { code, coinSeed, ver: 1, mode: 'firebase' };
   },
@@ -305,6 +323,7 @@ export const Net = {
         updatedAt: Date.now()
       }));
     }
+    this.setPresence('in_battle', code).catch(() => {});
     this._subscribeRoom(code, onUpdate);
     return { code, coinSeed: data.coinSeed, firstTurn, hostName: data.hostName, mode: 'firebase' };
   },
@@ -325,6 +344,8 @@ export const Net = {
     });
     payload.ver = typeof this._bumpVer === 'function' ? this._bumpVer() : this._nextVer();
     await this._fbFs.updateDoc(ref, payload);
+    this.setPresence('in_battle', this._roomCode).catch(() => {});
+    this._publishPublicState(this._roomCode, 'playing', state, true).catch(() => {});
   },
 
   async pushRoomState(state) {
@@ -338,6 +359,8 @@ export const Net = {
     });
     payload.ver = typeof this._bumpVer === 'function' ? this._bumpVer() : this._nextVer();
     await this._fbFs.updateDoc(ref, payload);
+    const pubSt = clean.ph === 'over' ? 'over' : 'playing';
+    this._publishPublicState(this._roomCode, pubSt, clean, false).catch(() => {});
   },
 
   async requestRematch() {
@@ -371,6 +394,7 @@ export const Net = {
     const payload = this._clean(raw);
     payload.ver = typeof this._bumpVer === 'function' ? this._bumpVer() : this._nextVer();
     await this._fbFs.updateDoc(ref, payload);
+    if (nextState) this._publishPublicState(this._roomCode, 'playing', nextState, this.isHost()).catch(() => {});
   },
 
   async pushRoomAction(action) {
@@ -405,6 +429,10 @@ export const Net = {
         this._roomVer = Math.max(this._roomVer, data.ver);
       }
       this._roomData = data;
+      if (this.isHost() && data.guestUid && this._pubGuestKey !== code + '_' + data.guestUid) {
+        this._pubGuestKey = code + '_' + data.guestUid;
+        this._syncPublicGuest(code, data).catch(() => {});
+      }
       if (data.r0 && data.r1 && this.isHost()) {
         if (typeof this._onRematchReset === 'function') this._onRematchReset(data);
         else this.resetRoom().catch(() => {});
@@ -420,6 +448,7 @@ export const Net = {
   leaveRoom(notifyRole = null) {
     const code = this._roomCode;
     const canNotify = Boolean(notifyRole && code && this.online && this.user && this._db);
+    const hadRoom = Boolean(code && this.online && this.user && this._db);
     const leaveVer = canNotify
       ? (typeof this._bumpVer === 'function' ? this._bumpVer() : this._nextVer())
       : null;
@@ -432,6 +461,7 @@ export const Net = {
     this._roomVer = 0;
     this._lastSnapSig = '';
     this._lastSeenVer = -1;
+    this._pubGuestKey = '';
     if (canNotify) {
       const ref = this._fbFs.doc(this._db, 'rooms', code);
       const payload = this._clean({
@@ -442,5 +472,254 @@ export const Net = {
       payload.ver = leaveVer;
       this._fbFs.updateDoc(ref, payload).catch(() => {});
     }
+    if (hadRoom) {
+      const pubRef = this._fbFs.doc(this._db, 'rooms_pub', code);
+      this._fbFs.setDoc(pubRef, { status: 'over', updatedAt: Date.now() }, { merge: true }).catch(() => {});
+      this.setPresence('idle', null).catch(() => {});
+    }
+  },
+
+  /* ==================== Plan A Social & rooms_pub Spectate ==================== */
+  _startHeartbeat() {
+    this._stopHeartbeat();
+    this._hbTimer = setInterval(() => {
+      if (!this.online || !this.user || !this._db || document.hidden) return;
+      const st = this._roomCode ? (this._roomData?.status === 'waiting' ? 'waiting' : 'in_battle') : 'idle';
+      this.setPresence(st, this._roomCode || null).catch(() => {});
+    }, 5 * 60 * 1000);
+  },
+
+  _stopHeartbeat() {
+    if (this._hbTimer) { clearInterval(this._hbTimer); this._hbTimer = null; }
+  },
+
+  async ensureSocialProfile(initialStatus = null) {
+    if (!this.online || !this.user || !this._db) return null;
+    const profRef = this._fbFs.doc(this._db, 'profiles', this.user.uid);
+    const snap = await this._fbFs.getDoc(profRef);
+    let code = snap.exists() ? normalizeFriendCode(snap.data()?.friendCode) : "";
+    if (!isValidFriendCode(code)) {
+      for (let i = 0; i < 5; i++) {
+        const cand = genFriendCode();
+        const fcRef = this._fbFs.doc(this._db, 'friendCodes', cand);
+        const fcSnap = await this._fbFs.getDoc(fcRef);
+        if (!fcSnap.exists() || fcSnap.data()?.uid === this.user.uid) {
+          await this._fbFs.setDoc(fcRef, { uid: this.user.uid, createdAt: Date.now() });
+          code = cand;
+          break;
+        }
+      }
+    }
+    if (!isValidFriendCode(code)) return null;
+    this._friendCode = code;
+    const st = initialStatus || (this._roomCode ? (this._roomData?.status === 'waiting' ? 'waiting' : 'in_battle') : 'idle');
+    await this._fbFs.setDoc(profRef, {
+      uid: this.user.uid,
+      name: cleanNick(S.d.user),
+      friendCode: code,
+      status: st,
+      roomCode: this._roomCode || null,
+      updatedAt: Date.now()
+    }, { merge: true });
+    return code;
+  },
+
+  async setPresence(status = 'idle', roomCode = null) {
+    if (!this.online || !this.user || !this._db) return;
+    const safeSt = (status === 'waiting' || status === 'in_battle') ? status : 'idle';
+    const profRef = this._fbFs.doc(this._db, 'profiles', this.user.uid);
+    const data = {
+      uid: this.user.uid,
+      name: cleanNick(S.d.user),
+      status: safeSt,
+      roomCode: roomCode || null,
+      updatedAt: Date.now()
+    };
+    if (this._friendCode) data.friendCode = this._friendCode;
+    await this._fbFs.setDoc(profRef, data, { merge: true });
+  },
+
+  async _publishPublicInit(code, initData) {
+    if (!this.online || !this.user || !this._db || !code) return;
+    const pubRef = this._fbFs.doc(this._db, 'rooms_pub', code);
+    await this._fbFs.setDoc(pubRef, this._clean({
+      code,
+      hostUid: initData.hostUid,
+      hostName: cleanNick(initData.hostName),
+      guestUid: null,
+      guestName: null,
+      status: 'waiting',
+      state: null,
+      updatedAt: Date.now()
+    }));
+  },
+
+  async _syncPublicGuest(code, roomData) {
+    if (!this.online || !this.user || !this._db || !code || !roomData?.guestUid) return;
+    const pubRef = this._fbFs.doc(this._db, 'rooms_pub', code);
+    await this._fbFs.setDoc(pubRef, this._clean({
+      code,
+      hostUid: roomData.hostUid || this.user.uid,
+      hostName: cleanNick(roomData.hostName),
+      guestUid: roomData.guestUid,
+      guestName: cleanNick(roomData.guestName),
+      updatedAt: Date.now()
+    }), { merge: true });
+  },
+
+  async _publishPublicState(code, status, state, includeMeta = false) {
+    if (!this.online || !this.user || !this._db || !code || !state) return;
+    const pubState = projectPublicState(state);
+    if (!pubState) return;
+    const pubRef = this._fbFs.doc(this._db, 'rooms_pub', code);
+    const payload = {
+      status: status === 'over' ? 'over' : 'playing',
+      state: pubState,
+      updatedAt: Date.now()
+    };
+    if (includeMeta && this._roomData) {
+      payload.code = code;
+      payload.hostUid = this._roomData.hostUid || this.user.uid;
+      payload.hostName = cleanNick(this._roomData.hostName);
+      if (this._roomData.guestUid) {
+        payload.guestUid = this._roomData.guestUid;
+        payload.guestName = cleanNick(this._roomData.guestName);
+      }
+    }
+    await this._fbFs.setDoc(pubRef, this._clean(payload), { merge: true });
+  },
+
+  async listSocialState() {
+    if (!this.online || !this.user || !this._db) return { code: null, friends: [], incoming: [], outgoing: [] };
+    const myCode = this._friendCode || await this.ensureSocialProfile();
+    const q = this._fbFs.query(
+      this._fbFs.collection(this._db, 'friendships'),
+      this._fbFs.where('uids', 'array-contains', this.user.uid)
+    );
+    const snap = await this._fbFs.getDocs(q);
+    const rows = [];
+    const peerUids = new Set();
+    snap.forEach(d => {
+      const dt = d.data() || {};
+      const uids = Array.isArray(dt.uids) ? dt.uids : [];
+      const peerUid = uids.find(u => u !== this.user.uid);
+      if (!peerUid) return;
+      peerUids.add(peerUid);
+      rows.push({ id: d.id, peerUid, status: dt.status, requestedBy: dt.requestedBy });
+    });
+    const profMap = new Map();
+    await Promise.all([...peerUids].map(async uid => {
+      try {
+        const ps = await this._fbFs.getDoc(this._fbFs.doc(this._db, 'profiles', uid));
+        if (ps.exists()) profMap.set(uid, ps.data());
+      } catch (_) {}
+    }));
+    const friends = [], incoming = [], outgoing = [];
+    for (const r of rows) {
+      const p = profMap.get(r.peerUid) || {};
+      const online = isOnlineRecent(p.updatedAt);
+      const item = {
+        pairId: r.id,
+        uid: r.peerUid,
+        name: cleanNick(p.name),
+        friendCode: p.friendCode || "",
+        status: online ? (p.status || 'idle') : 'offline',
+        roomCode: online ? (p.roomCode || null) : null,
+        updatedAt: Number(p.updatedAt) || 0,
+        online
+      };
+      if (r.status === 'accepted') friends.push(item);
+      else if (r.requestedBy !== this.user.uid) incoming.push(item);
+      else outgoing.push(item);
+    }
+    const rank = { in_battle: 0, waiting: 1, idle: 2, offline: 3 };
+    friends.sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9));
+    return { code: myCode, friends, incoming, outgoing };
+  },
+
+  async sendFriendRequest(rawCode) {
+    if (!this.online || !this.user || !this._db) throw new Error('請先登入 Google 帳號');
+    const code = normalizeFriendCode(rawCode);
+    if (!isValidFriendCode(code)) throw new Error('好友碼需為 6 位英數字');
+    const fcSnap = await this._fbFs.getDoc(this._fbFs.doc(this._db, 'friendCodes', code));
+    if (!fcSnap.exists()) throw new Error('找不到此好友碼');
+    const targetUid = fcSnap.data()?.uid;
+    if (!targetUid || targetUid === this.user.uid) throw new Error('不能加自己為好友');
+    const pid = pairId(this.user.uid, targetUid);
+    const ref = this._fbFs.doc(this._db, 'friendships', pid);
+    const cur = await this._fbFs.getDoc(ref);
+    if (cur.exists()) {
+      const dt = cur.data();
+      if (dt.status === 'accepted') return { status: 'already_friends' };
+      if (dt.requestedBy !== this.user.uid) {
+        await this._fbFs.updateDoc(ref, { status: 'accepted', updatedAt: Date.now() });
+        return { status: 'accepted' };
+      }
+      return { status: 'already_sent' };
+    }
+    await this._fbFs.setDoc(ref, {
+      uids: [this.user.uid, targetUid].sort(),
+      requestedBy: this.user.uid,
+      status: 'pending',
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    });
+    return { status: 'sent' };
+  },
+
+  async acceptFriendRequest(pid) {
+    if (!this.online || !this.user || !this._db || !pid) return;
+    await this._fbFs.updateDoc(this._fbFs.doc(this._db, 'friendships', pid), {
+      status: 'accepted',
+      updatedAt: Date.now()
+    });
+  },
+
+  async removeFriend(pid) {
+    if (!this.online || !this.user || !this._db || !pid) return;
+    await this._fbFs.deleteDoc(this._fbFs.doc(this._db, 'friendships', pid));
+  },
+
+  leaveSpectate() {
+    if (this._specUnsub) { this._specUnsub(); this._specUnsub = null; }
+    this._specCode = null;
+    this._specData = null;
+    this._specSig = '';
+  },
+
+  async spectateRoom(code, onUpdate) {
+    code = String(code || '').trim();
+    if (!/^\d{4}$/.test(code)) throw new Error('請輸入 4 位數字房號');
+    if (!this.online || !this.user || !this._db) throw new Error('請先登入 Google 帳號並確認已連線 Firebase');
+    if (this._roomCode || this._roomUnsub) this.leaveRoom();
+    this.leaveSpectate();
+    const ref = this._fbFs.doc(this._db, 'rooms_pub', code);
+    let snap;
+    try {
+      snap = await this._fbFs.getDoc(ref);
+    } catch (err) {
+      if (String(err?.code || '').includes('permission-denied')) throw new Error('只限雙方已接受好友觀戰此房間');
+      throw err;
+    }
+    if (!snap.exists()) throw new Error('找不到此房間或對戰尚未公開');
+    const firstData = snap.data();
+    this._specCode = code;
+    this._specData = firstData;
+    this._specSig = JSON.stringify([firstData?.status || "", firstData?.state?.rev || 0, firstData?.updatedAt || 0]);
+    this._specUnsub = this._fbFs.onSnapshot(ref, s => {
+      if (!s.exists()) {
+        if (typeof onUpdate === 'function') onUpdate({ code, _deleted: true });
+        return;
+      }
+      const dt = s.data();
+      const sig = JSON.stringify([dt?.status || "", dt?.state?.rev || 0, dt?.updatedAt || 0]);
+      if (sig === this._specSig) return;
+      this._specSig = sig;
+      this._specData = dt;
+      if (typeof onUpdate === 'function') onUpdate(dt);
+    }, err => {
+      if (typeof onUpdate === 'function') onUpdate({ code, _error: err });
+    });
+    return firstData;
   }
 };

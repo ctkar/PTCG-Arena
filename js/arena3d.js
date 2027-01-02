@@ -1,7 +1,7 @@
-import { Bus } from './bus.js?v=143';
-import { isOppPhase } from './fsm.js?v=143';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=143';
-import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=143';
+import { Bus } from './bus.js?v=144';
+import { isOppPhase } from './fsm.js?v=144';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=144';
+import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=144';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -577,7 +577,20 @@ export const Arena3D = {
     if (!on) { this._clearTimers(); this._hitStop = 0; this._shake = 0; this._oppFlyingCount = 0; this._oppReserved = 0; document.getElementById('a3d-cutin')?.remove(); this.clearCoin(0); document.body.classList.remove('ar3d-on', 'ar3d-drawer-open'); this.clearDragArc(); this.hideLens(); if (this._idleTm) { clearTimeout(this._idleTm); this._idleTm = 0; } if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; } }
     else if (this.enabled && this.ready) { document.body.classList.add('ar3d-on'); this._onResize(); this.wake(900); }
   },
+  _unitYawForSlot(k) {
+    if (!this._specMode) return 0;
+    if (this._specPov === 'host') return 0;
+    if (this._specPov === 'guest') return Math.PI;
+    return String(k || '').startsWith('a-') ? Math.PI : 0;
+  },
   _resolveCamTarget(k) {
+    if (this._specMode) {
+      const _mob = Math.min(window.innerWidth, window.innerHeight) <= 520;
+      if (this._specPov === 'host') return { pos: [0, _mob ? 11.65 : 11.15, _mob ? 12.45 : 11.85], tgt: [0, -0.04, _mob ? 1.45 : 0.92], fov: 43.5 };
+      if (this._specPov === 'guest') return { pos: [0, _mob ? 11.65 : 11.15, _mob ? -12.45 : -11.85], tgt: [0, -0.04, _mob ? -1.45 : -0.92], fov: 43.5 };
+      const _r = _mob ? 12.8 : 11.9, _y = _mob ? 11.4 : 10.6, _th = this._specTheta || 0;
+      return { pos: [Math.sin(_th) * _r, _y, Math.cos(_th) * _r], tgt: [0, -0.02, 0.2], fov: 44 };
+    }
     const _baseTg = CAMS[k] || CAMS.battle;
     const _mobCam = k === 'battle' && Math.min(window.innerWidth, window.innerHeight) <= 520;
     return _mobCam
@@ -624,6 +637,65 @@ export const Arena3D = {
     const needWait = this.camKey !== 'battle';
     if (needWait) this.setCamera('battle');
     return needWait;
+  },
+  setSpectateMode(on, pov = 'orbit') {
+    this._specMode = Boolean(on);
+    this._specPov = ['orbit', 'host', 'guest'].includes(pov) ? pov : 'orbit';
+    this._specPaused = false;
+    this._specOrbitDrag = false;
+    this._camTween = null;
+    if (this._specMode) {
+      const _mob = Math.min(window.innerWidth, window.innerHeight) <= 520;
+      this._specTheta = 0;
+      this._camTheta = 0;
+      this._camRad = _mob ? 12.8 : 11.9;
+      this._camH = _mob ? 11.4 : 10.6;
+      document.querySelectorAll('#a3d-spec-bar [data-spec-pov]').forEach(b => b.classList.toggle('on', b.dataset.specPov === this._specPov));
+      const _pb = document.getElementById('a3d-spec-pause');
+      if (_pb) { _pb.textContent = '暫停'; _pb.classList.remove('on'); }
+      this._bindSpecOrbitDrag();
+      this.wake(900);
+    } else {
+      this._camTheta = NaN;
+      Object.values(this._slotObjs || {}).forEach(so => { if (so?.unitGrp) so.unitGrp.rotation.y = 0; });
+      this.setCamera('battle', 2, true);
+    }
+  },
+  setSpectatePov(pov) {
+    if (!this._specMode || !['orbit', 'host', 'guest'].includes(pov)) return;
+    if (pov === 'orbit' && this._specPov !== 'orbit' && Number.isFinite(this._camTheta)) {
+      this._specTheta = this._camTheta;
+    }
+    this._specPov = pov;
+    this._camTween = null;
+    this.wake(950);
+  },
+  setSpectatePaused(p) {
+    this._specPaused = Boolean(p);
+    const _pb = document.getElementById('a3d-spec-pause');
+    if (_pb) { _pb.textContent = this._specPaused ? '繼續' : '暫停'; _pb.classList.toggle('on', this._specPaused); }
+    if (!this._specPaused && this._specMode) this.wake(900);
+  },
+  _bindSpecOrbitDrag() {
+    const host = document.getElementById('ar-3d-host');
+    if (!host || host.dataset.specDrag) return;
+    host.dataset.specDrag = '1';
+    let down = false, lx = 0, ly = 0, sx = 0, sy = 0;
+    host.addEventListener('pointerdown', ev => {
+      if (!this._specMode || this._specPov !== 'orbit' || ev.button > 0) return;
+      if (ev.target.closest('button, #a3d-hud, #spec-hands, #pop')) return;
+      down = true; sx = lx = ev.clientX; sy = ly = ev.clientY;
+    });
+    addEventListener('pointermove', ev => {
+      if (!down || !this._specMode) return;
+      const dx = ev.clientX - lx;
+      lx = ev.clientX; ly = ev.clientY;
+      if (!this._specOrbitDrag && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) this._specOrbitDrag = true;
+      if (this._specOrbitDrag) { this._specTheta = (this._specTheta || 0) - dx * 0.008; this.wake(500); }
+    }, { passive: true });
+    const end = () => { if (down) { down = false; this._specOrbitDrag = false; } };
+    addEventListener('pointerup', end);
+    addEventListener('pointercancel', end);
   },
   sleep() { this.setActive(false); },
   wake(ms = 1400) { /* ptcg-v68-wake */ this._wakeUntil = Math.max(this._wakeUntil || 0, performance.now() + ms); if (this._idleTm) { clearTimeout(this._idleTm); this._idleTm = 0; } if (this.active && this.enabled && this.ready && !this._raf && !document.hidden) { this._lastFrame = 0; this._raf = requestAnimationFrame(() => this._loop()); } },
@@ -965,9 +1037,11 @@ export const Arena3D = {
     mk('a3d-drawer-mask', 'div', el => { el.onclick = () => document.body.classList.remove('ar3d-drawer-open'); root.append(el); });
     mk('a3d-lens', 'div', el => root.append(el));
     mk('a3d-hud', 'div', hud => {
-      hud.innerHTML = `<div class="a3d-top-l"><span class="a3d-pill cyan mono" id="a3d-turn">T0</span><span class="a3d-pill gold mono"><span id="a3d-tm">60s</span><span class="a3d-tm-bar"><i id="a3d-tmb"></i></span></span></div><div class="a3d-top-r"><button type="button" class="a3d-btn ico" id="a3d-sfx">${SFX.muted ? '靜音' : '音效'}</button><button type="button" class="a3d-btn ico" id="a3d-exit-btn" data-a="toLobby">退出</button></div><div class="a3d-primary-wrap"><button type="button" class="a3d-end-btn" id="a3d-primary-btn">結束回合</button></div>`;
+      hud.innerHTML = `<div class="a3d-top-l"><span class="a3d-pill cyan mono" id="a3d-turn">T0</span><span class="a3d-pill gold mono"><span id="a3d-tm">60s</span><span class="a3d-tm-bar"><i id="a3d-tmb"></i></span></span></div><div id="a3d-spec-bar"><button type="button" class="a3d-btn on" data-spec-pov="orbit">環繞</button><button type="button" class="a3d-btn" data-spec-pov="host">房主</button><button type="button" class="a3d-btn" data-spec-pov="guest">客方</button><button type="button" class="a3d-btn" id="a3d-spec-pause">暫停</button></div><div class="a3d-top-r"><button type="button" class="a3d-btn ico" id="a3d-sfx">${SFX.muted ? '靜音' : '音效'}</button><button type="button" class="a3d-btn ico" id="a3d-exit-btn" data-a="toLobby">退出</button></div><div class="a3d-primary-wrap"><button type="button" class="a3d-end-btn" id="a3d-primary-btn">結束回合</button></div>`;
       root.append(hud);
       hud.querySelectorAll('[data-a3d-cam]').forEach(b => b.onclick = () => this.setCamera(b.dataset.a3dCam));
+      hud.querySelectorAll('[data-spec-pov]').forEach(b => b.onclick = () => this.E?.setSpectatePov?.(b.dataset.specPov));
+      document.getElementById('a3d-spec-pause')?.addEventListener?.('click', () => this.setSpectatePaused(!this._specPaused));
       document.getElementById('a3d-sfx').onclick = e => { e.currentTarget.textContent = SFX.toggle() ? '靜音' : '音效'; };
       document.getElementById('a3d-drawer-btn')?.addEventListener?.('click', () => { const open = document.body.classList.toggle('ar3d-drawer-open'); SFX.play(open ? 'uiTap' : 'uiCancel'); });
       document.getElementById('a3d-dis-btn')?.addEventListener?.('click', () => document.querySelector('[data-a="disView"][data-v="p"]')?.click());
@@ -2245,7 +2319,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
         this.setDropTargets([]); resetLocal();
         const tx = so ? (so.curX ?? so.pos.x) : 0, tz = so ? (so.curZ ?? so.pos.z) : 0, tsc = so ? (so.curScale ?? 1) : 1;
         if (hk && so) {
-          so.unitGrp.position.set(tx, MAT_Y + 0.03, tz); so.unitGrp.rotation.set(0, 0, 0); so.unitGrp.scale.setScalar(tsc);
+          so.unitGrp.position.set(tx, MAT_Y + 0.03, tz); so.unitGrp.rotation.set(0, this._unitYawForSlot(so.key), 0); so.unitGrp.scale.setScalar(tsc);
           const g = this.E.G, inSet = g && g.ph === 'setup' && !(g.mode === 'pvp' && g.p.prz.length > 0);
           if (inSet && hk === 'p-hand') {
             this.E.returnSetupToHand(from);
@@ -2257,7 +2331,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
         } else if (so) {
           const sx = so.unitGrp.position.x, sy = so.unitGrp.position.y, sz = so.unitGrp.position.z;
           const rX = so.unitGrp.rotation.x, rZ = so.unitGrp.rotation.z, sc0 = so.unitGrp.scale.x;
-          const _snapReset = () => { so.unitGrp.position.set(tx, MAT_Y + 0.03, tz); so.unitGrp.rotation.set(0, 0, 0); so.unitGrp.scale.setScalar(tsc); };
+          const _snapReset = () => { so.unitGrp.position.set(tx, MAT_Y + 0.03, tz); so.unitGrp.rotation.set(0, this._unitYawForSlot(so.key), 0); so.unitGrp.scale.setScalar(tsc); };
           this._anims.push({
             _isDragSnap: true, _snapReset, t: 0, dur: 0.18,
             update: u => { const e = 1 - Math.pow(1 - u, 2.4); so.unitGrp.position.set(sx + (tx - sx) * e, sy + (MAT_Y + 0.03 - sy) * e, sz + (tz - sz) * e); so.unitGrp.rotation.set(rX * (1 - e), 0, rZ * (1 - e)); so.unitGrp.scale.setScalar(sc0 + (tsc - sc0) * e); },
@@ -2326,7 +2400,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
     this._dragSlotObj = null; this._dragTarget = null; this._hoverDropKey = null;
     if (so?.unitGrp) {
       so.unitGrp.position.set(so.curX ?? so.pos.x, MAT_Y + 0.03, so.curZ ?? so.pos.z);
-      so.unitGrp.rotation.set(0, 0, 0);
+      so.unitGrp.rotation.set(0, this._unitYawForSlot(so.key), 0);
       so.unitGrp.scale.setScalar(so.curScale ?? 1);
     }
     document.getElementById('hand-dock')?.classList.remove('drop-ok', 'drop-hv');
@@ -3189,7 +3263,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
           delete this._slotPlaceLock[slotKey];
           so.unitGrp.visible = true;
           so.unitGrp.position.set(targetX, MAT_Y + 0.03, targetZ);
-          so.unitGrp.rotation.set(0, 0, 0);
+          so.unitGrp.rotation.set(0, this._unitYawForSlot(slotKey), 0);
           so.unitGrp.scale.setScalar(1.035);
           SFX.play('place');
           this._spawnRing(targetX, MAT_Y + 0.08, targetZ, opts.side === 'a' ? '#fb7185' : '#fde047', 1.9);
@@ -3707,8 +3781,8 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       grp.scale.setScalar(grp.scale.x + (1.07 - grp.scale.x) * lrD);
     }
     const _gL = this.E?.G;
-    const _isMyPromoL = Boolean(_gL && ((_gL.mode === 'pvp' && _gL.pendingPromote === this.E?._pvpRole) || (_gL.mode !== 'pvp' && _gL.pendingPromote === 'p')));
-    const _inSetupL = Boolean(_gL && _gL.ph === 'setup' && !(_gL.mode === 'pvp' && _gL.p?.prz?.length > 0) && !(_gL.mode === 'pvp' && !_gL.firstChosen));
+    const _isMyPromoL = Boolean(!this._specMode && _gL && ((_gL.mode === 'pvp' && _gL.pendingPromote === this.E?._pvpRole) || (_gL.mode !== 'pvp' && _gL.pendingPromote === 'p')));
+    const _inSetupL = Boolean(!this._specMode && _gL && _gL.ph === 'setup' && !(_gL.mode === 'pvp' && _gL.p?.prz?.length > 0) && !(_gL.mode === 'pvp' && !_gL.firstChosen));
     const _hasBasicHandL = Boolean(_inSetupL && _gL.p?.hand?.some(h => this.DB?.[h.id]?.cat === 'pokemon' && this.DB?.[h.id]?.st === 0));
     if (_inSetupL || _isMyPromoL || this.V?.swapMode) _needAmb = true;
     if (this._hlSlotKey) _needAmb = true;
@@ -3727,6 +3801,11 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
         if (so.frameGrp) { so.frameGrp.position.set(so.curX, MAT_Y + 0.015, so.curZ); so.frameGrp.scale.set(so.curScale, 1, so.curScale); }
         if (so.hitPlane) { so.hitPlane.position.set(so.curX, MAT_Y + 0.04, so.curZ); so.hitPlane.scale.set(so.curScale, so.curScale, 1); }
         if (so.unitGrp && this._dragSlotObj !== so) { so.unitGrp.position.set(so.curX, MAT_Y + 0.03, so.curZ); so.unitGrp.scale.setScalar(so.curScale); }
+        if (this._specMode && so.unitGrp && this._dragSlotObj !== so) {
+          const _wY = this._unitYawForSlot(so.key);
+          const _dY = Math.atan2(Math.sin(_wY - so.unitGrp.rotation.y), Math.cos(_wY - so.unitGrp.rotation.y));
+          if (Math.abs(_dY) > 0.004) { so.unitGrp.rotation.y += _dY * Math.min(1, dt * 10); _needFast = true; } else so.unitGrp.rotation.y = _wY;
+        }
       }
       const _setupActHint = _inSetupL && !this._dropTgs.size && so.key === 'p-act' && !so.uid;
       const _setupBenHint = _inSetupL && !this._dropTgs.size && _hasBasicHandL && Boolean(_gL?.p?.act) && so.key.startsWith('p-ben-') && !so.uid && so.basePad?.visible;
@@ -3769,7 +3848,36 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
 
     /* v119-smooth-cam-tween */
     const _baseTg = this._resolveCamTarget(this.camKey);
-    if (this._camTween) {
+    if (this._specMode) {
+      const _mobS = Math.min(window.innerWidth, window.innerHeight) <= 520;
+      const _tgtS = this._specPov === 'host' ? [0, -0.04, _mobS ? 1.45 : 0.92] : (this._specPov === 'guest' ? [0, -0.04, _mobS ? -1.45 : -0.92] : [0, -0.02, 0.2]);
+      const _radS = this._specPov === 'orbit' ? (_mobS ? 12.8 : 11.9) : (_mobS ? 12.45 : 11.85);
+      const _hS = this._specPov === 'orbit' ? (_mobS ? 11.4 : 10.6) : (_mobS ? 11.65 : 11.15);
+      const _passive = this._specPov === 'orbit' && !this._specPaused && !this._specOrbitDrag;
+      if (_passive) {
+        this._specTheta = ((this._specTheta || 0) + Math.min(dt, 0.05) * 0.22) % (Math.PI * 2);
+        _needAmb = true;
+      }
+      const _wantTh = this._specPov === 'host' ? 0 : (this._specPov === 'guest' ? Math.PI : (this._specTheta || 0));
+      if (!Number.isFinite(this._camTheta)) { this._camTheta = _wantTh; this._camRad = _radS; this._camH = _hS; }
+      const _kCam = Math.min(1, dt * (this._specOrbitDrag ? 16 : 6.0));
+      const _dTh = Math.atan2(Math.sin(_wantTh - this._camTheta), Math.cos(_wantTh - this._camTheta));
+      if (_passive && Math.abs(_dTh) < 0.06) this._camTheta = _wantTh;
+      else if (Math.abs(_dTh) > 0.002) { this._camTheta += _dTh * _kCam; _needFast = true; }
+      else this._camTheta = _wantTh;
+      if (Math.abs(_radS - this._camRad) > 0.01) { this._camRad += (_radS - this._camRad) * _kCam; _needFast = true; } else this._camRad = _radS;
+      if (Math.abs(_hS - this._camH) > 0.01) { this._camH += (_hS - this._camH) * _kCam; _needFast = true; } else this._camH = _hS;
+      this._camCur.pos[0] = Math.sin(this._camTheta) * this._camRad;
+      this._camCur.pos[1] = this._camH;
+      this._camCur.pos[2] = Math.cos(this._camTheta) * this._camRad;
+      for (let i = 0; i < 3; i++) {
+        const dtg = _tgtS[i] - this._camCur.tgt[i];
+        if (Math.abs(dtg) > 0.004) { this._camCur.tgt[i] += dtg * _kCam; _needFast = true; } else this._camCur.tgt[i] = _tgtS[i];
+      }
+      const _wantFov = this._specPov === 'orbit' ? 44 : 43.5;
+      if (Math.abs(_wantFov - this._camCur.fov) > 0.05) { this._camCur.fov += (_wantFov - this._camCur.fov) * _kCam; _needFast = true; } else this._camCur.fov = _wantFov;
+      this._camTween = null;
+    } else if (this._camTween) {
       const tw = this._camTween;
       tw.toPos = [..._baseTg.pos]; tw.toTgt = [..._baseTg.tgt]; tw.toFov = _baseTg.fov;
       tw.t = Math.min(1, tw.t + dt / tw.dur);

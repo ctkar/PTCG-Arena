@@ -349,6 +349,43 @@ if (ver) {
   if (!_c3.includes('/* v141-pop-pinned-act */') || !_c3.includes('#pop .pop-act') || !_c3.includes('touch-action:manipulation')) errs.push('v141: arena3d.css missing pinned pop-act or touch-action rule');
 }
 
+// v144-regression-gate: Plan A social, rooms_pub zero-leak, polar orbit spectate, sw.js no double ?v=
+{
+  const _sw144 = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  if (!_sw144.includes('./js/social.js')) errs.push('v144: sw.js CORE missing ./js/social.js');
+  if (/\?v=\d+['"]\s*\+\s*VQ|\?v=\d+\?v=/.test(_sw144)) errs.push('v144: sw.js contains double ?v= pattern');
+  const _soc144 = fs.readFileSync(new URL('../js/social.js', import.meta.url), 'utf8');
+  if (!_soc144.includes('export function projectPublicState(') || !_soc144.includes('dk: []') || !_soc144.includes('id: "_back"')) {
+    errs.push('v144: js/social.js missing projectPublicState dk/prz strip');
+  }
+  const _net144 = fs.readFileSync(new URL('../js/net.js', import.meta.url), 'utf8');
+  for (const _mk of ['ensureSocialProfile(', 'listSocialState(', 'sendFriendRequest(', 'spectateRoom(', '_syncPublicGuest(']) {
+    if (!_net144.includes(_mk)) errs.push('v144: js/net.js missing ' + _mk);
+  }
+  const _eng144 = fs.readFileSync(new URL('../js/engine.js', import.meta.url), 'utf8');
+  if (!_eng144.includes('enterSpectateFromRoom(') || !_eng144.includes("if (this._spectating || !this.G || this.G.mode !== 'pvp') return;")) {
+    errs.push('v144: js/engine.js missing spectate entry or syncPvpState guard');
+  }
+  const _a3d144 = fs.readFileSync(new URL('../js/arena3d.js', import.meta.url), 'utf8');
+  if (!_a3d144.includes('_unitYawForSlot(') || !_a3d144.includes('setSpectateMode(') || !_a3d144.includes('id="a3d-spec-bar"')) {
+    errs.push('v144: js/arena3d.js missing polar orbit spectate or yaw align');
+  }
+  const _vw144 = fs.readFileSync(new URL('../js/view.js', import.meta.url), 'utf8');
+  if (!_vw144.includes('openSocialModal(') || !_vw144.includes('renderSpecHands(')) {
+    errs.push('v144: js/view.js missing openSocialModal or renderSpecHands');
+  }
+  const _css144 = fs.readFileSync(new URL('../css/arena3d.css', import.meta.url), 'utf8');
+  const _s144i = _css144.indexOf('/* v144-spec-hud */');
+  const _s144 = _s144i >= 0 ? _css144.slice(_s144i) : '';
+  if (!_s144.includes('body.spec-on #a3d-spec-bar') || !_s144.includes('body.spec-on #pop .pop-act')) {
+    errs.push('v144: css/arena3d.css missing scoped v144-spec-hud rules');
+  }
+  const _fr144 = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  for (const _col of ['/profiles/', '/friendCodes/', '/friendships/', '/rooms_pub/']) {
+    if (!_fr144.includes(_col)) errs.push('v144: firestore.rules missing ' + _col);
+  }
+}
+
 if (errs.length) {
   console.error('[VALIDATE FAIL]\n - ' + errs.join('\n - '));
   process.exit(1);

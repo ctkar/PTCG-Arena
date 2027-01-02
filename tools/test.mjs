@@ -357,3 +357,45 @@ test('v139 coin fallback, single-track picker & touch-track guards', async () =>
   assert.ok(_vw16.includes('E._getAtks(') && _vw16.includes('confused:'), 'Suite 16 view missing _getAtks or confused badge');
   console.log('[PASS] 16. Pikachu ex & Blissey ex (60/60 legal, 14 new cards, full mechanics wired)');
 }
+
+// Suite 17 (v144): Plan A social helpers, projectPublicState dk/prz strip & sw.js CORE hygiene
+{
+  const soc = await import('../js/social.js');
+  assert.equal(soc.normalizeFriendCode(' ab-12 34 '), 'AB1234', 'Suite 17 normalizeFriendCode');
+  assert.equal(soc.isValidFriendCode('AB1234'), true, 'Suite 17 valid friend code');
+  assert.equal(soc.isValidFriendCode('AB12'), false, 'Suite 17 short friend code');
+  assert.equal(soc.isValidFriendCode('BAD!@#'), false, 'Suite 17 invalid chars');
+  const fc = soc.genFriendCode();
+  assert.equal(soc.isValidFriendCode(fc), true, 'Suite 17 genFriendCode format');
+  assert.equal(soc.pairId('u2', 'u1'), 'u1_u2', 'Suite 17 pairId deterministic');
+  assert.equal(soc.pairId('u1', 'u2'), 'u1_u2', 'Suite 17 pairId symmetric');
+  assert.equal(soc.cleanNick('  Alice\u0007  Bob  '), 'Alice Bob', 'Suite 17 cleanNick');
+  assert.equal(soc.cleanNick('   '), '訓練家', 'Suite 17 cleanNick fallback');
+  assert.equal(soc.isOnlineRecent(1000000, 1000000 + 60000), true, 'Suite 17 online recent');
+  assert.equal(soc.isOnlineRecent(1000000, 1000000 + soc.ONLINE_WINDOW_MS + 1), false, 'Suite 17 online expired');
+  const sample = {
+    seed: 0.42, rev: 7, ph: 'playing', t: 3, turn: 'guest', firstTurn: 'host',
+    host: { act: { id: 'pikachu', u: 'h1' }, ben: [], dis: [], hand: [{ id: 'iono', u: 'hh1' }], dk: [{ id: 'secret_h', u: 'hd1' }], prz: [{ id: 'prize_h', u: 'hp1' }, { id: 'prize_h2', u: 'hp2' }] },
+    guest: { act: null, ben: [], dis: [], hand: [{ id: 'boss', u: 'gh1' }], dk: [{ id: 'secret_g', u: 'gd1' }], prz: [{ id: 'prize_g', u: 'gp1' }] },
+    log: Array.from({ length: 30 }, (_, i) => ({ m: 'L' + i, c: '' }))
+  };
+  const pub = soc.projectPublicState(sample);
+  assert.equal(pub.host.dk.length, 0, 'Suite 17 host dk must be stripped');
+  assert.equal(pub.host.dkCnt, 1, 'Suite 17 host dkCnt preserved');
+  assert.equal(pub.guest.dk.length, 0, 'Suite 17 guest dk must be stripped');
+  assert.equal(pub.guest.dkCnt, 1, 'Suite 17 guest dkCnt preserved');
+  assert.equal(pub.host.prz.length, 2, 'Suite 17 host prz count preserved');
+  assert.ok(pub.host.prz.every(x => x.id === '_back'), 'Suite 17 host prz must be masked');
+  assert.ok(pub.guest.prz.every(x => x.id === '_back'), 'Suite 17 guest prz must be masked');
+  assert.equal(pub.host.hand.length, 1, 'Suite 17 host hand kept per user decision');
+  assert.equal(pub.guest.hand.length, 1, 'Suite 17 guest hand kept per user decision');
+  assert.equal(pub.log.length, 20, 'Suite 17 log capped at 20');
+  const rawPub = JSON.stringify(pub);
+  assert.ok(!rawPub.includes('secret_h') && !rawPub.includes('prize_h') && !rawPub.includes('secret_g') && !rawPub.includes('prize_g'), 'Suite 17 zero secret leak');
+  const _fs17 = await import('node:fs');
+  const _p17 = await import('node:path');
+  const _sw17 = _fs17.readFileSync(_p17.join(process.cwd(), 'sw.js'), 'utf8');
+  assert.ok(!/\?v=\d+['"]\s*\+\s*VQ|\?v=\d+\?v=/.test(_sw17), 'Suite 17 sw.js double ?v= regression');
+  assert.ok(_sw17.includes('./js/social.js'), 'Suite 17 sw.js missing social.js in CORE');
+  console.log('[PASS] 17. Plan A social helpers, projectPublicState zero-leak & sw.js hygiene');
+}

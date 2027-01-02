@@ -1,13 +1,13 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=143';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=143';
-import { Arena3D } from './arena3d.js?v=143';
-import { FX } from './fx.js?v=143';
-import { Net } from './net.js?v=143';
-import { Bus } from './bus.js?v=143';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=143';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=143';
-import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=143';
-import { MAX_TURN_SEC, otherRole, canCallCoin, canChooseFirst, canConfirmSetup, canExtendTimer, nextTurnEndsAt, computeRemainingSeconds, extendTurnEndsAt } from './pvp-perms.js?v=143';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=144';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=144';
+import { Arena3D } from './arena3d.js?v=144';
+import { FX } from './fx.js?v=144';
+import { Net } from './net.js?v=144';
+import { Bus } from './bus.js?v=144';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=144';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=144';
+import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=144';
+import { MAX_TURN_SEC, otherRole, canCallCoin, canChooseFirst, canConfirmSetup, canExtendTimer, nextTurnEndsAt, computeRemainingSeconds, extendTurnEndsAt } from './pvp-perms.js?v=144';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -25,6 +25,10 @@ export const E = {
   busy: false,
   _busyTimer: null,
   _pvpRole: null,
+  _spectating: false,
+  _specCode: null,
+  _specPov: 'orbit',
+  _specData: null,
   onAction: null, // Optional PvP broadcast hook set by net.js
   setBusy(v) {
     clearTimeout(this._busyTimer);
@@ -33,7 +37,7 @@ export const E = {
     if (this.busy) {
       const guard = () => {
         const m = $('modal');
-        if ((m?.classList.contains('open') && m.dataset.lk === '1') || V?.boardSel || (this.G?.mode === 'pvp' && this.G.pendingPromote && this.G.pendingPromote !== this._pvpRole)) {
+        if (this._spectating || (m?.classList.contains('open') && m.dataset.lk === '1') || V?.boardSel || (this.G?.mode === 'pvp' && this.G.pendingPromote && this.G.pendingPromote !== this._pvpRole)) {
           this._busyTimer = setTimeout(guard, 2000);
           return;
         }
@@ -846,7 +850,7 @@ export const E = {
     };
   },
   syncPvpState(onError = null) {
-    if (!this.G || this.G.mode !== 'pvp') return;
+    if (this._spectating || !this.G || this.G.mode !== 'pvp') return;
     clearTimeout(this._bonusSyncTimer);
     this._bonusSyncTimer = null;
     const st = this.serializeState(); if (!st) return;
@@ -888,15 +892,26 @@ export const E = {
     if (this._promoWait) { const fn = this._promoWait; this._promoWait = null; fn(); }
     const role = this._pvpRole;
     const isPvp = this.G?.mode === 'pvp';
+    const wasSpec = this._spectating;
     this._pvpRole = null;
+    this._spectating = false;
+    this._specCode = null;
+    this._specPov = 'orbit';
+    this._specData = null;
     this.G = null;
     this.setBusy(false);
+    document.body?.classList?.remove('spec-on');
+    if (wasSpec) {
+      Net.leaveSpectate?.();
+      Arena3D.setSpectateMode?.(false);
+      V.clearSpecHands?.();
+    }
     V.swapMode = null;
     V.cancelBoardSel?.();
     V.cleanDrag();
     V.closeCoinHud?.(0);
     V.closeM();
-    Net.leaveRoom(isPvp ? role : null);
+    if (!wasSpec) Net.leaveRoom(isPvp ? role : null);
     V.show('lobby');
   },
   syncRematchUI(data = Net._roomData) {
@@ -954,6 +969,7 @@ export const E = {
     }
   },
   applyRoomSnapshot(data) {
+    if (this._spectating) return;
     /* v80-stale-snap-guard */ if (data?.state?.seed && this.G?.seed === data.state.seed && typeof data.state.rev === 'number' && typeof this.G?.rev === 'number' && data.state.rev < this.G.rev && !data?.leftBy) return;
     if (!this._pvpRole) return;
     if (data) this.syncRematchUI(data);
@@ -1182,6 +1198,91 @@ export const E = {
       }
     });
     this.playPvpSetupDeal(g.seed);
+  },
+  enterSpectateFromRoom(data) {
+    if (!data?.code) return;
+    this.clearLeaveTimer();
+    Clock.clear();
+    this._pvpRole = null;
+    this._spectating = true;
+    this._specCode = data.code;
+    this._specPov = 'orbit';
+    this._specData = data;
+    document.body?.classList?.add('spec-on');
+    V.cleanDrag(); V.swapMode = null; V.cancelBoardSel?.(); V.closeCoinHud?.(0); V.closeM();
+    V.mountArena();
+    Arena3D.setSpectateMode?.(true, 'orbit');
+    this.applySpectateSnapshot(data);
+  },
+  setSpectatePov(pov) {
+    if (!this._spectating || !['orbit', 'host', 'guest'].includes(pov)) return;
+    this._specPov = pov;
+    Arena3D.setSpectatePov?.(pov);
+    document.querySelectorAll('#a3d-spec-bar [data-spec-pov]').forEach(b => b.classList.toggle('on', b.dataset.specPov === pov));
+  },
+  applySpectateSnapshot(data) {
+    if (!this._spectating) return;
+    if (data?._deleted) {
+      V.toast('房間已關閉，返回大廳');
+      this.exitBattleToLobby();
+      return;
+    }
+    if (data?._error) {
+      V.toast('觀戰連線異常：' + (data._error?.message || data._error));
+      return;
+    }
+    this._specData = data;
+    const st = data?.state;
+    if (!st) {
+      V.toast('等待房主與客方開始對戰...');
+      V.renderSpecHands?.(data);
+      return;
+    }
+    const mkSide = sd => ({
+      act: sd?.act || null,
+      ben: Array.isArray(sd?.ben) ? sd.ben.slice() : [],
+      dis: Array.isArray(sd?.dis) ? sd.dis.slice() : [],
+      hand: Array.isArray(sd?.hand) ? sd.hand.slice() : [],
+      dk: Array.isArray(sd?.dk) ? sd.dk.slice() : [],
+      prz: Array.isArray(sd?.prz) ? sd.prz.slice() : []
+    });
+    const turnEndsAt = Number.isFinite(st.turnEndsAt) && st.turnEndsAt > 0 ? st.turnEndsAt : null;
+    const liveTm = st.ph === 'playing'
+      ? computeRemainingSeconds(turnEndsAt, typeof st.tm === 'number' ? st.tm : MAX_TURN_SEC, Date.now(), MAX_TURN_SEC)
+      : (typeof st.tm === 'number' ? st.tm : MAX_TURN_SEC);
+    this.G = {
+      pd: null, ad: null, lv: 'spec', mode: 'spec', seed: st.seed || 0,
+      coinCall: st.coinCall || null, coinWinner: st.coinWinner || null,
+      firstChosen: st.firstChosen !== undefined ? Boolean(st.firstChosen) : true,
+      firstTurn: st.firstTurn || 'host', turnRole: st.turn || 'host', rev: st.rev || 0,
+      t: st.t || 0, f: (st.firstTurn || 'host') === 'host' ? 'p' : 'a', cur: (st.turn || 'host') === 'host' ? 'p' : 'a',
+      ph: st.ph === 'over' ? 'over' : (st.ph === 'setup' ? 'setup' : 'opp'),
+      pendingPromote: st.pendingPromote || null, pendingNextTurn: st.pendingNextTurn || null,
+      candy: null, winner: st.winner || null, endReason: st.endReason || null,
+      sta: st.sta || null, q: st.q || { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 },
+      tm: liveTm, turnEndsAt, dmg: st.dmg || 0,
+      log: Array.isArray(st.log) ? st.log : [],
+      mull: null, mullTrace: null, mullNote: "",
+      p: mkSide(st.host), a: mkSide(st.guest)
+    };
+    this._sanitizeBoard(this.G);
+    this.setBusy(true);
+    if (!V.slotEl('p-act')) V.mountArena();
+    V.render();
+    V.renderSpecHands?.(data);
+    if (st.ph === 'playing') {
+      if (!Clock.t) Clock.turn(() => {
+        if (!this._spectating || !this.G || this.G.ph === 'over') return;
+        this.G.tm = computeRemainingSeconds(this.G.turnEndsAt, this.G.tm, Date.now(), MAX_TURN_SEC);
+        V?.syncTimer?.();
+      });
+    } else {
+      Clock.clear();
+      if (data.status === 'over' || st.ph === 'over') {
+        const winName = st.winner === 'host' ? (data.hostName || '房主') : (st.winner === 'guest' ? (data.guestName || '客方') : '雙方');
+        V.toast('對戰結束：' + winName + (st.endReason ? '（' + st.endReason + '）' : ''));
+      }
+    }
   },
   enterPvpFromRoom(data) {
     Arena3D.sfx?.('matchStart');
@@ -1429,6 +1530,7 @@ export const E = {
     }
   },
   confirmSetup() {
+    if (this._spectating) return;
     V.cleanDrag?.();
     Arena3D.sfx?.('setupReady');
     (Arena3D._sched ? Arena3D._sched(() => Arena3D.sfx?.('battleBegin'), 620) : setTimeout(() => Arena3D.sfx?.('battleBegin'), 620));
@@ -2280,7 +2382,7 @@ export const E = {
     if (isPvp) this.syncRematchUI(Net._roomData);
   },
   _recordResult(ok) {
-    if (!this.G) return;
+    if (this._spectating || !this.G) return;
     const key = this.G.mode === 'pvp' ? ('pvp_' + this.G.seed) : null;
     if (key && this._recordedOverKey === key) return;
     if (key) this._recordedOverKey = key;
@@ -2292,6 +2394,7 @@ export const E = {
     if (typeof this.onProfileDirty === 'function') this.onProfileDirty();
   },
   finish(w, rs) {
+    if (this._spectating) return;
     clearTimeout(this._bonusSyncTimer); this._bonusSyncTimer = null; Clock.clear(); V.cleanDrag(); this.G.ph = 'over'; this.setBusy(false);
     const ok = w === 'p', dk = S.d.decks.find(x => x.id === this.G.pd.id);
     const isPvp = this.G.mode === 'pvp';

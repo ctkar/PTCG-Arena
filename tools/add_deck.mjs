@@ -14,7 +14,11 @@ if (!arg) {
 const raw = fs.existsSync(arg) ? fs.readFileSync(arg, 'utf8') : arg;
 const spec = JSON.parse(raw); // { id, n, cards: [[idOrName, qty], ...] }
 
-const all = ['data/cards_H.json', 'data/cards_G.json', 'data/cards_F.json']
+const mf = fs.existsSync(path.join(repo, 'data/shards.json'))
+  ? JSON.parse(read('data/shards.json'))
+  : { shards: ['cards_H.json', 'cards_G.json', 'cards_F.json'] };
+const shardPaths = (Array.isArray(mf.shards) ? mf.shards : []).map(f => 'data/' + f);
+const all = shardPaths
   .filter(f => fs.existsSync(path.join(repo, f)))
   .flatMap(f => Object.values(JSON.parse(read(f))));
 

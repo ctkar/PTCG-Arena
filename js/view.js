@@ -1,16 +1,17 @@
-import { cleanDeckAlias, deckDisplayName, isDeckPinned, sortDecksByPin, MAX_DECK_ALIAS_LEN } from './deck-meta.js?v=143';
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=143';
-import { attachTouchTrack, destroyTouchTracks } from './touch-track.js?v=143';
-import { computeRemainingSeconds, MAX_TURN_SEC } from './pvp-perms.js?v=143';
-import { Arena3D } from './arena3d.js?v=143';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=143';
-import { Clock, E, bindView } from './engine.js?v=143';
-import { Net } from './net.js?v=143';
-import { Bus } from './bus.js?v=143';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=143';
-import { initMobileShell } from './mobile-shell.js?v=143';
+import { cleanDeckAlias, deckDisplayName, isDeckPinned, sortDecksByPin, MAX_DECK_ALIAS_LEN } from './deck-meta.js?v=144';
+import { normalizeFriendCode, isValidFriendCode } from './social.js?v=144';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=144';
+import { attachTouchTrack, destroyTouchTracks } from './touch-track.js?v=144';
+import { computeRemainingSeconds, MAX_TURN_SEC } from './pvp-perms.js?v=144';
+import { Arena3D } from './arena3d.js?v=144';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=144';
+import { Clock, E, bindView } from './engine.js?v=144';
+import { Net } from './net.js?v=144';
+import { Bus } from './bus.js?v=144';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=144';
+import { initMobileShell } from './mobile-shell.js?v=144';
 
-import { markHandFlying, landHandCard } from './hand-bridge.js?v=143';
+import { markHandFlying, landHandCard } from './hand-bridge.js?v=144';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1025,6 +1026,7 @@ export const V = {
           } catch (_) { this.toast('備份格式無效'); }
         },
         friend: () => this.openFriendModal(),
+        social: () => this.openSocialModal(),
         setAct: () => { S.d.actDk = v; Net.syncProfile(); this.renLobby(); },
         pinDk: () => {
           S.d.deckMeta ||= {};
@@ -1291,6 +1293,152 @@ export const V = {
     });
   },
 
+  clearSpecHands() {
+    const el = document.getElementById('spec-hands');
+    if (el) el.remove();
+  },
+  renderSpecHands(data) {
+    let el = document.getElementById('spec-hands');
+    if (!el) {
+      const host = document.getElementById('ar-root') || document.getElementById('v-battle') || document.body;
+      el = document.createElement('div');
+      el.id = 'spec-hands';
+      host.appendChild(el);
+    }
+    const st = data?.state;
+    const mkStrip = (side, name, roleCls) => {
+      const hand = Array.isArray(side?.hand) ? side.hand : [];
+      const cardsHtml = hand.length
+        ? hand.map(o => {
+            const c = DB[o?.id];
+            const cn = c?.n || o?.id || '?';
+            const u = String(c?.artUrl || '').trim();
+            const safeU = /^(https:\/\/|assets\/)/.test(u) ? u : '';
+            const inner = safeU
+              ? '<img src="' + esc(safeU) + '" alt="' + esc(cn) + '" loading="lazy" decoding="async"/>'
+              : '<span class="spec-cn">' + esc(cn.slice(0, 6)) + '</span>';
+            return '<button type="button" class="spec-card" data-a="insp" data-v="' + esc(o?.id || '') + '" title="' + esc(cn) + '">' + inner + '</button>';
+          }).join('')
+        : '<span class="soc-meta">無手牌</span>';
+      return '<div class="spec-side"><div class="spec-lbl ' + roleCls + '">' + esc(name) + ' · 手牌 ' + hand.length + ' · 牌庫 ' + (Number(side?.dkCnt) || 0) + ' · 獎賞 ' + (Number(side?.przCnt) || 0) + '</div><div class="spec-strip">' + cardsHtml + '</div></div>';
+    };
+    el.innerHTML = mkStrip(st?.host, data?.hostName || '房主', 'host') + '<div class="spec-sep"></div>' + mkStrip(st?.guest, data?.guestName || '客方', 'guest');
+    el.querySelectorAll('img').forEach(im => {
+      im.addEventListener('error', () => {
+        const btn = im.closest('.spec-card');
+        if (btn) {
+          const sp = document.createElement('span');
+          sp.className = 'spec-cn';
+          sp.textContent = (im.alt || '?').slice(0, 6);
+          im.replaceWith(sp);
+        }
+      }, { once: true });
+    });
+  },
+  openSocialModal() {
+    if (!Net.online || !Net.user) {
+      return this.toast('請先登入 Google 帳號並確認已連線 Firebase');
+    }
+    const statusText = { in_battle: '對戰中', waiting: '等待中', idle: '在線', offline: '離線' };
+    let busy = false;
+    const drawLoading = () => {
+      this.modal('<div class="btw"><strong>好友名單與觀戰</strong><button type="button" class="btn" data-a="closeM" style="min-height:28px;padding:2px 8px">關閉</button></div><div class="soc-meta" style="text-align:center;padding:12px 0">讀取好友狀態中...</div>', 0);
+    };
+    const renderData = (soc, msg = '', errMsg = '') => {
+      const myCode = soc?.code || '------';
+      const notice = errMsg
+        ? '<div class="badge b-err" style="white-space:normal;padding:5px 8px">' + esc(errMsg) + '</div>'
+        : (msg ? '<div class="badge b-ok" style="white-space:normal;padding:5px 8px">' + esc(msg) + '</div>' : '');
+      const fRows = (soc?.friends || []).map(f => {
+        const canWatch = Boolean(f.roomCode && /^\d{4}$/.test(String(f.roomCode)) && (f.status === 'in_battle' || f.status === 'waiting'));
+        return '<div class="soc-row">'
+          + '<div class="row" style="gap:7px;min-width:0;flex:1"><span class="soc-dot ' + esc(f.status || 'offline') + '"></span>'
+          + '<div class="col" style="gap:1px;min-width:0"><strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(f.name) + '</strong>'
+          + '<span class="soc-meta">' + esc(statusText[f.status] || '離線') + (canWatch ? (' · 房號 ' + esc(f.roomCode)) : '') + (f.friendCode ? (' · ' + esc(f.friendCode)) : '') + '</span></div></div>'
+          + '<div class="row" style="gap:4px;flex-shrink:0">'
+          + (canWatch ? '<button type="button" class="btn btn-p" data-soc-watch="' + esc(f.roomCode) + '" style="min-height:28px;padding:2px 8px">觀戰</button>' : '')
+          + '<button type="button" class="btn btn-err" data-soc-del="' + esc(f.pairId) + '" style="min-height:28px;padding:2px 7px">刪</button>'
+          + '</div></div>';
+      }).join('') || '<div class="soc-meta" style="padding:4px 2px">暫無已加入好友</div>';
+      const inRows = (soc?.incoming || []).map(f => {
+        return '<div class="soc-row">'
+          + '<div class="col" style="gap:1px;min-width:0"><strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(f.name) + '</strong><span class="soc-meta">' + esc(f.friendCode || '') + ' · 邀請加你為好友</span></div>'
+          + '<div class="row" style="gap:4px;flex-shrink:0">'
+          + '<button type="button" class="btn btn-ok" data-soc-acc="' + esc(f.pairId) + '" style="min-height:28px;padding:2px 8px">接受</button>'
+          + '<button type="button" class="btn btn-err" data-soc-del="' + esc(f.pairId) + '" style="min-height:28px;padding:2px 7px">拒絕</button>'
+          + '</div></div>';
+      }).join('');
+      const outRows = (soc?.outgoing || []).map(f => {
+        return '<div class="soc-row">'
+          + '<div class="col" style="gap:1px;min-width:0"><strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(f.name) + '</strong><span class="soc-meta">' + esc(f.friendCode || '') + ' · 等待對方接受</span></div>'
+          + '<button type="button" class="btn" data-soc-del="' + esc(f.pairId) + '" style="min-height:28px;padding:2px 8px;flex-shrink:0">取消</button>'
+          + '</div>';
+      }).join('');
+      const html = '<div class="btw"><strong>好友名單與觀戰</strong><div class="row" style="gap:4px"><button type="button" class="btn" id="soc-refresh" style="min-height:28px;padding:2px 8px">重整</button><button type="button" class="btn" data-a="closeM" style="min-height:28px;padding:2px 8px">關閉</button></div></div>'
+        + notice
+        + '<div class="soc-code-box"><div><div class="soc-meta">我的 6 位好友碼</div><strong class="mono" style="font-size:20px;color:var(--gold);letter-spacing:3px">' + esc(myCode) + '</strong></div><button type="button" class="btn btn-p" id="soc-copy" style="min-height:30px;padding:2px 10px">複製</button></div>'
+        + '<div class="row" style="gap:6px"><input id="soc-add-inp" class="inp" maxlength="8" placeholder="輸入 6 位好友碼加好友" style="flex:1;min-width:0;text-transform:uppercase"/><button type="button" class="btn btn-p" id="soc-add-btn" style="min-height:32px">加好友</button></div>'
+        + '<div class="row" style="gap:6px"><input id="soc-spec-inp" class="inp" maxlength="4" inputmode="numeric" placeholder="輸入好友 4 位房號直入觀戰" style="flex:1;min-width:0"/><button type="button" class="btn spec-badge" id="soc-spec-btn" style="min-height:32px">觀戰</button></div>'
+        + (inRows ? ('<div class="col" style="gap:4px"><span class="soc-meta">待接受邀請</span>' + inRows + '</div>') : '')
+        + '<div class="col" style="gap:4px"><span class="soc-meta">好友名單</span>' + fRows + '</div>'
+        + (outRows ? ('<div class="col" style="gap:4px"><span class="soc-meta">已送出邀請</span>' + outRows + '</div>') : '');
+      this.modal(html, 0);
+      const box = $('mbox');
+      if (!box) return;
+      const runAct = async fn => {
+        if (busy) return;
+        busy = true;
+        try { await fn(); }
+        catch (err) { renderData(soc, '', String(err?.message || err)); }
+        finally { busy = false; }
+      };
+      const cpBtn = $('soc-copy');
+      if (cpBtn) cpBtn.onclick = () => {
+        navigator.clipboard?.writeText?.(myCode).then(() => this.toast('已複製好友碼：' + myCode)).catch(() => this.toast('好友碼：' + myCode));
+      };
+      const rfBtn = $('soc-refresh');
+      if (rfBtn) rfBtn.onclick = () => runAct(async () => {
+        const next = await Net.listSocialState();
+        renderData(next, '已更新狀態', '');
+      });
+      const addBtn = $('soc-add-btn');
+      if (addBtn) addBtn.onclick = () => runAct(async () => {
+        const raw = $('soc-add-inp')?.value || '';
+        const fc = normalizeFriendCode(raw);
+        if (!isValidFriendCode(fc)) throw new Error('好友碼需為 6 位英數字');
+        const res = await Net.sendFriendRequest(fc);
+        const next = await Net.listSocialState();
+        const tip = res?.status === 'accepted' ? '已自動成為好友' : (res?.status === 'already_friends' ? '你們已是好友' : (res?.status === 'already_sent' ? '先前已送出邀請' : '已送出好友邀請'));
+        renderData(next, tip, '');
+      });
+      const doWatch = async rc => {
+        const cleanRc = String(rc || '').trim();
+        if (!/^\d{4}$/.test(cleanRc)) throw new Error('請輸入 4 位數字房號');
+        const firstData = await Net.spectateRoom(cleanRc, dt => E.applySpectateSnapshot(dt));
+        this.closeM();
+        E.enterSpectateFromRoom(firstData);
+      };
+      const spBtn = $('soc-spec-btn');
+      if (spBtn) spBtn.onclick = () => runAct(() => doWatch($('soc-spec-inp')?.value));
+      box.querySelectorAll('[data-soc-watch]').forEach(b => { b.onclick = () => runAct(() => doWatch(b.dataset.socWatch)); });
+      box.querySelectorAll('[data-soc-acc]').forEach(b => {
+        b.onclick = () => runAct(async () => {
+          await Net.acceptFriendRequest(b.dataset.socAcc);
+          const next = await Net.listSocialState();
+          renderData(next, '已接受好友邀請', '');
+        });
+      });
+      box.querySelectorAll('[data-soc-del]').forEach(b => {
+        b.onclick = () => runAct(async () => {
+          await Net.removeFriend(b.dataset.socDel);
+          const next = await Net.listSocialState();
+          renderData(next, '已更新好友關係', '');
+        });
+      });
+    };
+    drawLoading();
+    Net.listSocialState().then(soc => renderData(soc)).catch(err => renderData({ code: null, friends: [], incoming: [], outgoing: [] }, '', String(err?.message || err)));
+  },
   /* Lobby & Deck Builder */
   renLobby() {
     this.closeCoinHud?.(0);
