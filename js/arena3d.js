@@ -1,7 +1,7 @@
-import { Bus } from './bus.js?v=138';
-import { isOppPhase } from './fsm.js?v=138';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=138';
-import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=138';
+import { Bus } from './bus.js?v=139';
+import { isOppPhase } from './fsm.js?v=139';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=139';
+import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=139';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -785,10 +785,12 @@ export const Arena3D = {
 
   clearCoin(fadeMs = 200) {
     const cs = this._coinState;
-    if (!cs?.grp) return;
+    if (!cs) return;
     cs.token++;
     cs.spinning = false;
     cs.holding = false;
+    if (typeof cs.resolve === 'function') { const fn = cs.resolve; cs.resolve = null; fn(); }
+    if (!cs.grp) return;
     const grp = cs.grp, mesh = cs.mesh, sh = cs.shadow;
     if (fadeMs <= 0) {
       grp.visible = false;
@@ -825,6 +827,9 @@ export const Arena3D = {
     if (!this.ready || !this.active) return Promise.resolve(heads);
     const side = opts?.side === 'a' ? 'a' : 'p';
     const cs = this._ensureCoinMesh();
+    const prevResolve = cs.resolve;
+    cs.resolve = null;
+    if (typeof prevResolve === 'function') prevResolve();
     const tok = ++cs.token;
     cs.spinning = true; cs.holding = false;
     const { grp, mesh, shadow } = cs;
@@ -840,15 +845,33 @@ export const Arena3D = {
     const spinSign = side === 'a' ? 1 : -1;
     const targetRotX = spinSign * (heads ? Math.PI * 12 : Math.PI * 13);
     const totalDur = 1.56; // 0.40 launch + 0.30 fall + 0.24 bounce + 0.36 hold + 0.26 auto-fade vanish
-    let landed = false, resolved = false;
+    let landed = false, resolved = false, fbTimer = 0;
 
     this.wake(2200);
     SFX.play('coinLaunch');
     return new Promise(res => {
+      const settle = () => {
+        if (resolved) return;
+        resolved = true;
+        if (fbTimer) { clearTimeout(fbTimer); fbTimer = 0; }
+        if (cs.resolve === settle) cs.resolve = null;
+        res(heads);
+      };
+      cs.resolve = settle;
+      fbTimer = setTimeout(() => {
+        if (cs.token === tok) {
+          cs.spinning = false; cs.holding = false;
+          grp.visible = false;
+          if (shadow) shadow.visible = false;
+          grp.scale.setScalar(1);
+          mats.forEach(m => { m.opacity = 1; });
+        }
+        settle();
+      }, Math.ceil(totalDur * 1000) + 450);
       this._anims.push({
         t: 0, dur: totalDur,
         update: u => {
-          if (cs.token !== tok) { if (!resolved) { resolved = true; res(heads); } return; }
+          if (cs.token !== tok) { settle(); return; }
           const t = u * totalDur;
           let y = landY, z = landZ, rotX = targetRotX, rotZ = 0, alpha = 1, sc = 1;
 
@@ -885,9 +908,9 @@ export const Arena3D = {
             }
           } else if (t < 1.30) {
             y = landY; z = landZ; rotX = targetRotX; rotZ = 0;
-            if (!resolved && t >= 1.22) { resolved = true; res(heads); }
+            if (!resolved && t >= 1.22) settle();
           } else {
-            if (!resolved) { resolved = true; res(heads); }
+            settle();
             const fp = Math.min(1, (t - 1.30) / 0.26);
             alpha = 1 - fp;
             sc = 1 - fp * 0.18;
@@ -907,7 +930,7 @@ export const Arena3D = {
           }
         },
         done: () => {
-          if (!resolved) { resolved = true; res(heads); }
+          settle();
           if (cs.token !== tok) return;
           cs.spinning = false; cs.holding = false;
           grp.visible = false;

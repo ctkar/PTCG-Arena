@@ -277,6 +277,49 @@ if (ver) {
   for (const _q of _qm) { if (_q !== ver) errs.push('v138: index.html ?v=' + _q + ' != APP_VER v' + ver); }
 }
 
+// v139-regression-gate: PvP coin fallback, single-track picker, touch-track guards, shared turnEndsAt, pvp-perms & rules
+{
+  const _sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  if (!_sw.includes('./js/pvp-perms.js')) errs.push('v139: sw.js CORE missing ./js/pvp-perms.js');
+  const _pp = fs.readFileSync(new URL('../js/pvp-perms.js', import.meta.url), 'utf8');
+  for (const _fn of ['isRoomHost', 'canCallCoin', 'canChooseFirst', 'canConfirmSetup', 'canExtendTimer', 'nextTurnEndsAt', 'computeRemainingSeconds', 'extendTurnEndsAt', 'projectRoomView']) {
+    if (!_pp.includes('export function ' + _fn + '(')) errs.push('v139: pvp-perms.js missing export ' + _fn);
+  }
+  const _nt = fs.readFileSync(new URL('../js/net.js', import.meta.url), 'utf8');
+  const _lv = _nt.indexOf('const leaveVer =');
+  const _cl = _lv >= 0 ? _nt.indexOf('this._roomData = null;', _lv) : -1;
+  if (!_nt.includes('isRoomHost(') || !_nt.includes('&& !data.leftBy') || !_nt.includes('this._roomData = initData;') || _lv < 0 || _cl < 0) {
+    errs.push('v139: net.js missing isRoomHost/leftBy/createRoom cache/leaveVer ordering');
+  }
+  const _a3 = fs.readFileSync(new URL('../js/arena3d.js', import.meta.url), 'utf8');
+  if (!_a3.includes('fbTimer = setTimeout(') || !_a3.includes('cs.resolve')) errs.push('v139: arena3d.js missing fxCoinToss fallback timer or clearCoin resolve');
+  const _eg = fs.readFileSync(new URL('../js/engine.js', import.meta.url), 'utf8');
+  for (const _mk of ['./pvp-perms.js', 'turnEndsAt', '_syncClockTick()', '_scheduleBonusSync()', 'canCallCoin(', 'canChooseFirst(', 'canConfirmSetup(']) {
+    if (!_eg.includes(_mk)) errs.push('v139: engine.js missing ' + _mk);
+  }
+  const _vw = fs.readFileSync(new URL('../js/view.js', import.meta.url), 'utf8');
+  if (!_vw.includes('v139-single-track-picker') || !_vw.includes('this._bindScrollGuard(grid, { nested: false });') || !_vw.includes("classList?.contains('ar3d-on')") || !_vw.includes('_coinSeq') || !_vw.includes('computeRemainingSeconds(')) {
+    errs.push('v139: view.js missing single-track picker, ar3d-on guard, _coinSeq or turnEndsAt syncTimer');
+  }
+  if (_vw.includes("grid.querySelectorAll('.pm-cards').forEach(sc => this._bindScrollGuard")) {
+    errs.push('v139: view.js still attaches nested touch-track inside pickMulti');
+  }
+  const _tt = fs.readFileSync(new URL('../js/touch-track.js', import.meta.url), 'utf8');
+  if (!_tt.includes('lockAxis') || !_tt.includes('touchmove') || !_tt.includes('blur') || _tt.includes('setPointerCapture')) {
+    errs.push('v139: touch-track.js missing lockAxis/touchmove/blur or still calls setPointerCapture');
+  }
+  const _css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
+  const _v139i = _css.indexOf('/* v139-single-track-picker */');
+  const _v139s = _v139i >= 0 ? _css.slice(_v139i) : '';
+  if (!_v139s.includes('.pm-cards.pm-cards-flat') || !_v139s.includes('width:max-content!important') || !_v139s.includes('touch-action:none!important')) {
+    errs.push('v139: css/app.css missing scoped v139-single-track-picker rules');
+  }
+  const _fr = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  if (!_fr.includes("code.matches('^[0-9]{4}$')") || !_fr.includes('resource == null') || !_fr.includes('affectedKeys().hasAny([')) {
+    errs.push('v139: firestore.rules missing room code regex, null get guard, or immutable key lock');
+  }
+}
+
 if (errs.length) {
   console.error('[VALIDATE FAIL]\n - ' + errs.join('\n - '));
   process.exit(1);

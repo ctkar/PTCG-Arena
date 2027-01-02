@@ -1,14 +1,15 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=138';
-import { attachTouchTrack, destroyTouchTracks } from './touch-track.js?v=138';
-import { Arena3D } from './arena3d.js?v=138';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=138';
-import { Clock, E, bindView } from './engine.js?v=138';
-import { Net } from './net.js?v=138';
-import { Bus } from './bus.js?v=138';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=138';
-import { initMobileShell } from './mobile-shell.js?v=138';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=139';
+import { attachTouchTrack, destroyTouchTracks } from './touch-track.js?v=139';
+import { computeRemainingSeconds, MAX_TURN_SEC } from './pvp-perms.js?v=139';
+import { Arena3D } from './arena3d.js?v=139';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=139';
+import { Clock, E, bindView } from './engine.js?v=139';
+import { Net } from './net.js?v=139';
+import { Bus } from './bus.js?v=139';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=139';
+import { initMobileShell } from './mobile-shell.js?v=139';
 
-import { markHandFlying, landHandCard } from './hand-bridge.js?v=138';
+import { markHandFlying, landHandCard } from './hand-bridge.js?v=139';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -512,10 +513,10 @@ export const V = {
     if (ov) { ov.classList.remove('open'); ov.innerHTML = ''; }
   },
   /* v128-scroll-click-guard */
-  _bindScrollGuard(el) {
+  _bindScrollGuard(el, opts = {}) {
     /* v133-mouse-drag-wheel */ /* v135-touch-track */
     if (!el) return;
-    attachTouchTrack(el, { nested: true });
+    attachTouchTrack(el, { nested: opts.nested !== false });
   },
   abortOpenInput() {
     this.closeZoom?.();
@@ -571,10 +572,10 @@ export const V = {
               </div>
               <span class="mono pm-gcnt" data-gcnt="${esc(g.sk)}" style="font-size:10px;color:#86efac;flex-shrink:0">0/${g.list.length}</span>
             </div>
-            <div class="pm-cards">${g.list.map(x => renderItem(x.it, x.idx)).join('')}</div>
+            <div class="pm-cards pm-cards-flat">${g.list.map(x => renderItem(x.it, x.idx)).join('')}</div>
           </div>`;
         }).join('');
-        bodyHtml = `<div id="pm-grid" style="display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0;overflow-y:auto;padding:2px">${sections}</div>`;
+        bodyHtml = `<div id="pm-grid" class="pm-grid-grouped" style="flex:1 1 auto;min-height:0;padding:2px">${sections}</div>`;
       } else {
         bodyHtml = `<div id="pm-grid" class="pm-cards" style="flex:1 1 auto;min-height:0;overflow-y:auto;align-content:start">${items.map(renderItem).join('')}</div>`;
       }
@@ -598,7 +599,7 @@ export const V = {
         }
       };
       const grid = $('pm-grid');
-      /* v125-pm-wheel-x */ /* v129-pm-grid-horizontal */ if (grid) { this._bindScrollGuard(grid); grid.querySelectorAll('.pm-cards').forEach(sc => this._bindScrollGuard(sc)); }
+      /* v125-pm-wheel-x */ /* v129-pm-grid-horizontal */ /* v139-single-track-picker */ if (grid) { this._bindScrollGuard(grid, { nested: false }); }
       if (hasSlots && grid) {
         grid.addEventListener('pointerover', e => {
           const sk = e.target.closest('[data-pmslot]')?.dataset?.pmslot;
@@ -1624,12 +1625,23 @@ export const V = {
   },
   syncTimer(bonus = 0) {
     const g = E.G; if (!g) return;
+    const liveTm = (g.mode === 'pvp' && Number.isFinite(g.turnEndsAt) && g.turnEndsAt > 0 && g.ph !== 'setup' && g.ph !== 'over')
+      ? computeRemainingSeconds(g.turnEndsAt, g.tm, Date.now(), MAX_TURN_SEC)
+      : Math.max(0, Math.min(MAX_TURN_SEC, Math.floor(Number.isFinite(g.tm) ? g.tm : MAX_TURN_SEC)));
+    g.tm = liveTm;
     const lbl = phaseLabel(g);
-    const pct = Math.max(0, Math.min(1, g.tm / 60));
-    $('box-tm').innerHTML = `<div class="btw" style="font-size:10.5px"><span class="badge mono">第${g.t}回 · ${lbl}</span><strong class="mono" style="color:${g.tm <= 12 ? '#fda4af' : 'var(--gold)'}">${g.tm}秒</strong></div><div class="btrack"><div class="bfill ${g.tm <= 12 ? 'low' : g.tm <= 25 ? 'mid' : ''}" style="transform:scaleX(${pct})"></div></div>`;
-    $('mh-tm').textContent = g.tm + '秒';
-    const a3t = $('a3d-tm'), a3b = $('a3d-tmb'); if (a3t) a3t.textContent = g.tm + 's'; if (a3b) { a3b.style.transform = 'scaleX(' + Math.max(0, Math.min(1, g.tm / 60)) + ')'; a3b.classList.toggle('low', g.tm <= 12); }
-    if (bonus) FX.pop($('box-tm').getBoundingClientRect().width ? $('box-tm') : $('mh-tm'), '+5秒', 'bonus');
+    const pct = Math.max(0, Math.min(1, liveTm / MAX_TURN_SEC));
+    const bt = $('box-tm');
+    if (bt) bt.innerHTML = `<div class="btw" style="font-size:10.5px"><span class="badge mono">第${g.t}回 · ${lbl}</span><strong class="mono" style="color:${liveTm <= 12 ? '#fda4af' : 'var(--gold)'}">${liveTm}秒</strong></div><div class="btrack"><div class="bfill ${liveTm <= 12 ? 'low' : liveTm <= 25 ? 'mid' : ''}" style="transform:scaleX(${pct})"></div></div>`;
+    const mt = $('mh-tm');
+    if (mt) mt.textContent = liveTm + '秒';
+    const a3t = $('a3d-tm'), a3b = $('a3d-tmb');
+    if (a3t) a3t.textContent = liveTm + 's';
+    if (a3b) { a3b.style.transform = 'scaleX(' + pct + ')'; a3b.classList.toggle('low', liveTm <= 12); }
+    if (bonus) {
+      const popEl = (bt && bt.getBoundingClientRect().width) ? bt : mt;
+      if (popEl) FX.pop(popEl, '+' + bonus + '秒', 'bonus');
+    }
   },
   syncLog() {
     if (!E.G) return;
@@ -1912,7 +1924,7 @@ export const V = {
     });
   },
   _use3dCoin() {
-    return Boolean(Arena3D?.active && Arena3D?.ready && typeof Arena3D.fxCoinToss === 'function');
+    return Boolean(document.body?.classList?.contains('ar3d-on') && Arena3D?.active && Arena3D?.ready && typeof Arena3D.fxCoinToss === 'function');
   },
   _coinHud(title, resHtml) {
     let el = document.getElementById('a3d-coin-hud');
@@ -1926,11 +1938,13 @@ export const V = {
     return el;
   },
   closeCoinHud(fadeMs = 180) {
+    this._coinSeq = (this._coinSeq || 0) + 1;
     const el = document.getElementById('a3d-coin-hud');
     if (el) { el.classList.remove('open'); el.innerHTML = ''; }
     Arena3D?.clearCoin?.(fadeMs);
   },
   coinBox(title, resHtml, lk = 1) {
+    this._coinSeq = (this._coinSeq || 0) + 1;
     if (this._use3dCoin()) {
       if ($('modal')?.dataset?.tag === 'pvp-coin') this.closeM();
       this._coinHud(title, resHtml);
@@ -1939,27 +1953,35 @@ export const V = {
     this.modal(`<div style="text-align:center"><strong>${esc(title)}</strong><div class="coin-st"><div class="coin-3d" id="c3d"><div class="cface">${I.cF()}</div><div class="cface cback-coin">${I.cB()}</div></div></div><div id="c-res" style="min-height:38px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-weight:800;color:var(--gold)">${resHtml}</div></div>`, lk, { tag: 'pvp-coin' });
   },
   spinCoin(title, heads, onLand, lk = 1, side = 'p') {
+    const seq = (this._coinSeq = (this._coinSeq || 0) + 1);
+    let landed = false;
+    const finish = use3d => {
+      if (landed || this._coinSeq !== seq) return;
+      landed = true;
+      const r = use3d ? document.querySelector('#a3d-coin-hud #c-res') : $('c-res');
+      if (r && typeof onLand === 'function') onLand(r);
+    };
     if (this._use3dCoin()) {
       if ($('modal')?.dataset?.tag === 'pvp-coin') this.closeM();
       this._coinHud(title, '<span class="a3d-coin-spin">擲幣中...</span>');
-      Arena3D.fxCoinToss(Boolean(heads), { side }).then(() => {
-        const r = document.querySelector('#a3d-coin-hud #c-res');
-        if (r) onLand(r);
-      });
+      const timer = setTimeout(() => finish(true), 2400);
+      Promise.resolve()
+        .then(() => Arena3D.fxCoinToss(Boolean(heads), { side }))
+        .then(() => { clearTimeout(timer); finish(true); }, () => { clearTimeout(timer); finish(true); });
       return;
     }
     Bus.emit('fx:coin', { heads });
-    this.coinBox(title, '擲幣中...', lk);
+    this.modal(`<div style="text-align:center"><strong>${esc(title)}</strong><div class="coin-st"><div class="coin-3d" id="c3d"><div class="cface">${I.cF()}</div><div class="cface cback-coin">${I.cB()}</div></div></div><div id="c-res" style="min-height:38px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-weight:800;color:var(--gold)">擲幣中...</div></div>`, lk, { tag: 'pvp-coin' });
     const c = $('c3d');
-    if (!c) return;
-    c.animate([
+    if (!c) { finish(false); return; }
+    const timer = setTimeout(() => finish(false), 1200);
+    const anim = c.animate([
       { transform: 'rotateX(0) scale(1)' },
       { transform: 'rotateX(900deg) scale(1.24)', offset: 0.5 },
       { transform: `rotateX(${heads ? 1800 : 1980}deg) scale(1)` }
-    ], { duration: 740, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).onfinish = () => {
-      const r = $('c-res');
-      if (r) onLand(r);
-    };
+    ], { duration: 740, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+    anim.onfinish = () => { clearTimeout(timer); finish(false); };
+    anim.oncancel = () => { clearTimeout(timer); finish(false); };
   },
   pveCoin() {
     return new Promise(res => {

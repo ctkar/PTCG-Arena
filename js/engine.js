@@ -1,12 +1,13 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=138';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=138';
-import { Arena3D } from './arena3d.js?v=138';
-import { FX } from './fx.js?v=138';
-import { Net } from './net.js?v=138';
-import { Bus } from './bus.js?v=138';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=138';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=138';
-import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=138';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=139';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=139';
+import { Arena3D } from './arena3d.js?v=139';
+import { FX } from './fx.js?v=139';
+import { Net } from './net.js?v=139';
+import { Bus } from './bus.js?v=139';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=139';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=139';
+import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=139';
+import { MAX_TURN_SEC, otherRole, canCallCoin, canChooseFirst, canConfirmSetup, canExtendTimer, nextTurnEndsAt, computeRemainingSeconds, extendTurnEndsAt } from './pvp-perms.js?v=139';
 
 let V = null;
 export const bindView = view => { V = view; };
@@ -345,7 +346,47 @@ export const E = {
     return m && g.a.act && canPhaseAct(g, 'attack') && !(g.t === 1 && g.f === 'p') && !isCondBlocked(m, 'attack') &&
       (DB[m.id]?.atks || []).some(a => (!a.gx || !g.p.gxUsed) && this.canPay(m.en, a.c));
   },
-  bonus() { /* v50-bonus */ if (!this.G || this.G.ph !== 'main') return; this.G.tm = Math.min(60, (this.G.tm ?? 60) + 5); V?.syncTimer?.(5); },
+  _syncClockTick() {
+    const g = this.G;
+    if (!g || g.ph === 'over' || g.ph === 'setup') return;
+    if (g.mode === 'pvp') {
+      const rem = computeRemainingSeconds(g.turnEndsAt, g.tm, Date.now(), MAX_TURN_SEC);
+      g.tm = rem;
+      V?.syncTimer?.();
+      if (g.ph === 'main' && rem <= 0 && (!this.busy || this._isPlayerInputOpen())) {
+        V.abortOpenInput?.();
+        this.endCheck('p');
+      }
+      return;
+    }
+    if (g.ph !== 'main' || (this.busy && !this._isPlayerInputOpen())) return;
+    g.tm = Math.max(0, Math.min(MAX_TURN_SEC, (g.tm ?? MAX_TURN_SEC) - 1));
+    V?.syncTimer?.();
+    if (g.tm <= 0) {
+      V.abortOpenInput?.();
+      this.endCheck('p');
+    }
+  },
+  _scheduleBonusSync() {
+    if (!this.G || this.G.mode !== 'pvp') return;
+    clearTimeout(this._bonusSyncTimer);
+    this._bonusSyncTimer = setTimeout(() => {
+      this._bonusSyncTimer = null;
+      if (this.G && this.G.mode === 'pvp' && this.G.ph === 'main') this.syncPvpState();
+    }, 180);
+  },
+  bonus() { /* v50-bonus */
+    const g = this.G;
+    if (!g || !canExtendTimer(g, this._pvpRole)) return;
+    if (g.mode === 'pvp') {
+      g.turnEndsAt = extendTurnEndsAt(g.turnEndsAt, 5, g.tm, Date.now(), MAX_TURN_SEC);
+      g.tm = computeRemainingSeconds(g.turnEndsAt, g.tm, Date.now(), MAX_TURN_SEC);
+      this._scheduleBonusSync();
+    } else {
+      g.tm = Math.min(MAX_TURN_SEC, (g.tm ?? MAX_TURN_SEC) + 5);
+    }
+    V?.syncTimer?.(5);
+  },
   log(m, c = '') {
     this.G.log.unshift({ m, c });
     if (this.G.log.length > 30) this.G.log.pop();
@@ -645,17 +686,27 @@ export const E = {
       t: g.t, ph: g.ph === 'setup' || g.ph === 'over' ? g.ph : 'playing',
       pendingPromote: g.pendingPromote || null, pendingNextTurn: g.pendingNextTurn || null,
       winner: g.winner || null, endReason: g.endReason || null, coinEvt: g.coinEvt || null, atkEvt: g.atkEvt || null,
-      sta: g.sta || null, q: { ...g.q }, tm: g.tm, dmg: g.dmg, log: g.log.slice(0, 30),
+      sta: g.sta || null, q: { ...g.q },
+      tm: Number.isFinite(g.turnEndsAt) ? computeRemainingSeconds(g.turnEndsAt, g.tm, Date.now(), MAX_TURN_SEC) : g.tm,
+      turnEndsAt: Number.isFinite(g.turnEndsAt) ? g.turnEndsAt : null,
+      dmg: g.dmg, log: g.log.slice(0, 30),
       mull: g.mull ? { host: isHost ? (g.mull.p || 0) : (g.mull.a || 0), guest: isHost ? (g.mull.a || 0) : (g.mull.p || 0) } : null,
       mullTrace: g.mullTrace ? { host: isHost ? (g.mullTrace.p || []) : (g.mullTrace.a || []), guest: isHost ? (g.mullTrace.a || []) : (g.mullTrace.p || []) } : null,
       host: isHost ? g.p : g.a, guest: isHost ? g.a : g.p
     };
   },
-  syncPvpState() {
+  syncPvpState(onError = null) {
     if (!this.G || this.G.mode !== 'pvp') return;
+    clearTimeout(this._bonusSyncTimer);
+    this._bonusSyncTimer = null;
     const st = this.serializeState(); if (!st) return;
+    const prevRev = this.G.rev || 0;
     this.G.rev = st.rev;
-    Net.pushRoomState(st).catch(err => V?.toast?.('狀態同步失敗：' + (err?.message || err)));
+    return Net.pushRoomState(st).catch(err => {
+      if (this.G && this.G.rev === st.rev) this.G.rev = prevRev;
+      if (typeof onError === 'function') onError(err);
+      V?.toast?.('狀態同步失敗：' + (err?.message || err));
+    });
   },
   buildPvpInitState(hostDeck, guestDeck, seed, firstTurn = 'host') {
     const rand = this._rng(seed), hDeal = this._dealSide(hostDeck, rand), gDeal = this._dealSide(guestDeck, rand);
@@ -672,7 +723,7 @@ export const E = {
       rev: 1, seed, coinCall: null, coinWinner: null, firstChosen: false,
       firstTurn, turn: firstTurn, t: 0, ph: 'setup',
       pendingPromote: null, pendingNextTurn: null, winner: null, endReason: null,
-      sta: null, q: { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 }, tm: 60, dmg: 0, log,
+      sta: null, q: { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 }, tm: MAX_TURN_SEC, turnEndsAt: null, dmg: 0, log,
       /* v132-pvp-mull-meta */ mull: { host: hDeal.mull, guest: gDeal.mull },
       mullTrace: { host: hDeal.trace || [], guest: gDeal.trace || [] },
       host: hDeal.side, guest: gDeal.side
@@ -782,9 +833,15 @@ export const E = {
       this._promptedCallSeed = this._flippedSeed = this._announcedFirstSeed = this._dealtSeed = null;
       this._recordedOverKey = null;
     }
-    const isHost = this._pvpRole === 'host', oppRole = isHost ? 'guest' : 'host', myTurn = st.turn === this._pvpRole;
+    const isHost = this._pvpRole === 'host', oppRole = otherRole(this._pvpRole), myTurn = st.turn === this._pvpRole;
     const ph = st.ph === 'setup' || st.ph === 'over' ? st.ph : (myTurn ? 'main' : 'opp');
     const firstChosen = st.firstChosen !== undefined ? Boolean(st.firstChosen) : true;
+    const turnEndsAt = Number.isFinite(st.turnEndsAt) && st.turnEndsAt > 0
+      ? st.turnEndsAt
+      : (st.ph === 'playing' ? nextTurnEndsAt(typeof st.tm === 'number' ? st.tm : MAX_TURN_SEC, Date.now(), MAX_TURN_SEC) : null);
+    const liveTm = st.ph === 'playing'
+      ? computeRemainingSeconds(turnEndsAt, typeof st.tm === 'number' ? st.tm : MAX_TURN_SEC, Date.now(), MAX_TURN_SEC)
+      : (typeof st.tm === 'number' ? st.tm : MAX_TURN_SEC);
     this.G = {
       pd: isHost ? (data.hostDeck || this.G?.pd) : (data.guestDeck || this.G?.pd),
       ad: isHost ? (data.guestDeck || this.G?.ad) : (data.hostDeck || this.G?.ad),
@@ -795,7 +852,7 @@ export const E = {
       pendingPromote: st.pendingPromote || null, pendingNextTurn: st.pendingNextTurn || null,
       candy: null, winner: st.winner || null, endReason: st.endReason || null, coinEvt: st.coinEvt || null, atkEvt: st.atkEvt || null,
       sta: st.sta || null, q: st.q || { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 },
-      tm: typeof st.tm === 'number' ? st.tm : 60, dmg: st.dmg || 0,
+      tm: liveTm, turnEndsAt, dmg: st.dmg || 0,
       log: Array.isArray(st.log) ? st.log : [],
       mull: st.mull ? { p: st.mull[this._pvpRole] || 0, a: st.mull[oppRole] || 0 } : null,
       mullTrace: st.mullTrace ? { p: Array.isArray(st.mullTrace[this._pvpRole]) ? st.mullTrace[this._pvpRole] : [], a: Array.isArray(st.mullTrace[oppRole]) ? st.mullTrace[oppRole] : [] } : null,
@@ -805,7 +862,7 @@ export const E = {
     this._sanitizeBoard(this.G);
     if (seedChanged || (prevPh && prevPh !== ph)) { V.cleanDrag?.(); this._clearMullBar?.(); }
     this.setBusy(ph === 'opp' && st.pendingPromote !== this._pvpRole);
-    /* v51-snap-clock */ if (ph === 'main' && !Clock.t) { Clock.turn(() => { if (!this.G || this.G.ph !== 'main') return; this.G.tm = Math.max(0, Math.min(60, (this.G.tm ?? 60) - 1)); V?.syncTimer?.(); if (this.G.tm <= 0) { V.abortOpenInput?.(); this.endCheck('p'); } }); } else if (ph !== 'main') { Clock.clear(); }
+    /* v51-snap-clock */ if (ph === 'main' || ph === 'opp') { if (!Clock.t) Clock.turn(() => this._syncClockTick()); } else { clearTimeout(this._bonusSyncTimer); this._bonusSyncTimer = null; Clock.clear(); }
     if (!V.slotEl('p-act')) V.mountArena();
     if (prevBoardSnap && st.ph === 'playing') {
       emitPvpBoardDiff(globalThis.__A3D__, DB, prevBoardSnap, this.G, { baseDelayMs: (st.atkEvt?.id && st.atkEvt.by !== this._pvpRole) ? 680 : 60 });
@@ -881,7 +938,7 @@ export const E = {
       if (!firstChosen) {
         const delay = this._justEnteredPvp ? 850 : 60;
         this._justEnteredPvp = false;
-        setTimeout(() => this._openPvpCoinStep(), delay);
+        setTimeout(() => { if (this.G?.seed === st.seed && this.G.ph === 'setup' && !this.G.firstChosen) this._openPvpCoinStep(); }, delay);
       } else {
         if (this._announcedFirstSeed !== st.seed) {
           this._announcedFirstSeed = st.seed;
@@ -895,52 +952,64 @@ export const E = {
       V.closeCoinHud?.(0);
       if ($('modal')?.dataset.tag === 'pvp-coin') V.closeM();
     }
-    if (st.ph === 'over' && st.winner) { Clock.clear(); this._recordResult(st.winner === this._pvpRole); this._showFinishModal(st.winner === this._pvpRole, st.endReason || '對戰結束', true); }
+    if (st.ph === 'over' && st.winner) { clearTimeout(this._bonusSyncTimer); this._bonusSyncTimer = null; Clock.clear(); this._recordResult(st.winner === this._pvpRole); this._showFinishModal(st.winner === this._pvpRole, st.endReason || '對戰結束', true); }
   },
   _openPvpCoinStep() {
     const g = this.G;
     if (!g || g.mode !== 'pvp' || g.ph !== 'setup' || g.firstChosen) return;
+    const coinUiOpen = Boolean(document.getElementById('a3d-coin-hud')?.classList.contains('open') || ($('modal')?.classList.contains('open') && $('modal')?.dataset?.tag === 'pvp-coin'));
     if (!g.coinCall) {
-      if (this._promptedCallSeed === g.seed) return;
+      if (this._promptedCallSeed === g.seed && coinUiOpen) return;
       this._promptedCallSeed = g.seed;
-      if (this._pvpRole === 'guest') {
-        V.coinBox('開局擲幣：請猜正面或反面（房主為另一面）', `<button class="btn btn-p" id="pvp-ch">猜正面</button><button class="btn" id="pvp-ct">猜反面</button><button class="btn btn-err" style="padding:2px 8px;min-height:28px" data-a="toLobby">退出</button>`);
-        $('pvp-ch').onclick = () => this.callPvpCoin(true);
-        $('pvp-ct').onclick = () => this.callPvpCoin(false);
+      if (canCallCoin(g, this._pvpRole, 'guest')) {
+        V.coinBox('開局擲幣：請猜正面或反面（房主為另一面）', '<button type="button" class="btn btn-p" id="pvp-ch">猜正面</button><button type="button" class="btn" id="pvp-ct">猜反面</button><button type="button" class="btn btn-err" style="padding:2px 8px;min-height:28px" data-a="toLobby">退出</button>');
+        const ch = $('pvp-ch'), ct = $('pvp-ct');
+        if (ch) ch.onclick = () => this.callPvpCoin(true);
+        if (ct) ct.onclick = () => this.callPvpCoin(false);
       } else {
-        V.coinBox('開局擲幣決定先後攻', `<span style="color:var(--tx2)">等待對手猜正反面...</span><button class="btn btn-err" style="padding:2px 8px;min-height:28px" data-a="toLobby">退出</button>`);
+        V.coinBox('開局擲幣決定先後攻', '<span style="color:var(--tx2)">等待對手猜正反面...</span><button type="button" class="btn btn-err" style="padding:2px 8px;min-height:28px" data-a="toLobby">退出</button>');
       }
       return;
     }
-    if (this._flippedSeed === g.seed) return;
+    if (this._flippedSeed === g.seed && coinUiOpen) return;
     this._flippedSeed = g.seed;
     const heads = g.seed < 0.5, face = heads ? '正面' : '反面';
     const myFace = (this._pvpRole === 'guest' ? g.coinCall === 'heads' : g.coinCall !== 'heads') ? '正面' : '反面';
     const iWon = g.coinWinner === this._pvpRole;
     const throwSide = this._pvpRole === 'guest' ? 'p' : 'a';
-    V.spinCoin(`開局擲幣（你代表${myFace}）`, heads, r => {
+    V.spinCoin('開局擲幣（你代表' + myFace + '）', heads, r => {
       if (!this.G || this.G.firstChosen) { V.closeCoinHud?.(0); return; }
       if (iWon) {
-        r.innerHTML = `<span style="width:100%;font-size:12px">擲出${face} · 你贏得先後攻選擇權</span><button type="button" class="btn btn-p" id="pvp-f1">我方先攻</button><button type="button" class="btn" id="pvp-f2">我方後攻</button>`;
-        $('pvp-f1').onclick = () => this.choosePvpFirst(true);
-        $('pvp-f2').onclick = () => this.choosePvpFirst(false);
+        r.innerHTML = '<span style="width:100%;font-size:12px">擲出' + face + ' · 你贏得先後攻選擇權</span><button type="button" class="btn btn-p" id="pvp-f1">我方先攻</button><button type="button" class="btn" id="pvp-f2">我方後攻</button>';
+        const f1 = $('pvp-f1'), f2 = $('pvp-f2');
+        if (f1) f1.onclick = () => this.choosePvpFirst(true);
+        if (f2) f2.onclick = () => this.choosePvpFirst(false);
       } else {
-        r.innerHTML = `<span style="color:var(--tx2)">擲出${face} · 等待對手選擇先後攻...</span><button type="button" class="btn btn-err" style="padding:2px 8px;min-height:28px" data-a="toLobby">退出</button>`;
+        r.innerHTML = '<span style="color:var(--tx2)">擲出' + face + ' · 等待對手選擇先後攻...</span><button type="button" class="btn btn-err" style="padding:2px 8px;min-height:28px" data-a="toLobby">退出</button>';
       }
     }, 1, throwSide);
   },
   callPvpCoin(pickHeads) {
     const g = this.G;
-    if (!g || g.mode !== 'pvp' || g.ph !== 'setup' || g.coinCall) return;
+    if (!canCallCoin(g, this._pvpRole, 'guest')) return;
     g.coinCall = pickHeads ? 'heads' : 'tails';
     g.coinWinner = (pickHeads === (g.seed < 0.5)) ? 'guest' : 'host';
-    this.syncPvpState();
+    this.syncPvpState(() => {
+      if (this.G === g && !g.firstChosen) {
+        g.coinCall = null;
+        g.coinWinner = null;
+        this._promptedCallSeed = null;
+        this._flippedSeed = null;
+        this._openPvpCoinStep();
+      }
+    });
     this._openPvpCoinStep();
   },
   choosePvpFirst(goFirst) {
     const g = this.G;
-    if (!g || g.mode !== 'pvp' || g.ph !== 'setup' || g.firstChosen || g.coinWinner !== this._pvpRole) return;
-    const oppRole = this._pvpRole === 'host' ? 'guest' : 'host';
+    if (!canChooseFirst(g, this._pvpRole)) return;
+    const prev = { firstTurn: g.firstTurn, turnRole: g.turnRole, f: g.f, cur: g.cur };
+    const oppRole = otherRole(this._pvpRole);
     const firstRole = goFirst ? this._pvpRole : oppRole;
     g.firstTurn = firstRole; g.turnRole = firstRole;
     g.f = goFirst ? 'p' : 'a'; g.cur = g.f; g.firstChosen = true;
@@ -949,7 +1018,19 @@ export const E = {
     this.log((S.d.user || '訓練家') + ' 選擇' + (goFirst ? '先攻' : '後攻'), 'p');
     V.closeCoinHud?.(); V.closeM();
     V.toast('你選擇了' + (goFirst ? '先攻' : '後攻'));
-    this.syncPvpState();
+    this.syncPvpState(() => {
+      if (this.G === g) {
+        g.firstChosen = false;
+        g.firstTurn = prev.firstTurn;
+        g.turnRole = prev.turnRole;
+        g.f = prev.f;
+        g.cur = prev.cur;
+        this._announcedFirstSeed = null;
+        this._dealtSeed = null;
+        this._flippedSeed = null;
+        this._openPvpCoinStep();
+      }
+    });
     this.playPvpSetupDeal(g.seed);
   },
   enterPvpFromRoom(data) {
@@ -1203,7 +1284,7 @@ export const E = {
     (Arena3D._sched ? Arena3D._sched(() => Arena3D.sfx?.('battleBegin'), 620) : setTimeout(() => Arena3D.sfx?.('battleBegin'), 620));
     if (!this.G?.p?.act) return V.toast('請先放置基礎寶可夢到戰鬥場');
     if (this.G.mode === 'pvp') {
-      if (!this.G.firstChosen) return V.toast('請先完成擲幣並選擇先後攻');
+      if (!canConfirmSetup(this.G, this._pvpRole)) return V.toast('請先完成擲幣並選擇先後攻');
       if (!this.G.p.prz.length) {
         for (let i = 0; i < 6 && this.G.p.dk.length; i++) this.G.p.prz.push(this.G.p.dk.shift());
         window.__A3D__?.fxDealPrizes?.('p');
@@ -1222,7 +1303,7 @@ export const E = {
   nextTurn(s) {
     if (!this.G || this.G.ph === 'over') return;
     V.cleanDrag?.();
-    Clock.clear(); this.G.t++; this.G.cur = s;
+    clearTimeout(this._bonusSyncTimer); this._bonusSyncTimer = null; Clock.clear(); this.G.t++; this.G.cur = s;
     this.G.candy = null; if (V) V.swapMode = null;
     ['p', 'a'].forEach(sd => this.mons(sd).forEach(x => { x.m.abUsed = false; }));
     this.G.coinEvt = null;
@@ -1230,12 +1311,13 @@ export const E = {
     this.G.q = { en: 0, sup: 0, sta: 0, staU: 0, ret: 0 };
     if (!this.G[s].dk.length) return this.finish(s === 'p' ? 'a' : 'p', '牌庫已抽乾');
     if (this.G.mode === 'pvp') {
-      const oppRole = this._pvpRole === 'host' ? 'guest' : 'host';
+      const oppRole = otherRole(this._pvpRole);
       this.G.turnRole = s === 'p' ? this._pvpRole : oppRole;
       this.G.ph = s === 'p' ? 'main' : 'opp';
-      /* v51-pvp-clock */ if (s === 'p') { Clock.turn(() => { if (!this.G || this.G.ph !== 'main') return; this.G.tm = Math.max(0, Math.min(60, (this.G.tm ?? 60) - 1)); V?.syncTimer?.(); if (this.G.tm <= 0) { V.abortOpenInput?.(); this.endCheck('p'); } }); }
+      this.G.tm = MAX_TURN_SEC;
+      this.G.turnEndsAt = nextTurnEndsAt(MAX_TURN_SEC, Date.now(), MAX_TURN_SEC);
+      /* v51-pvp-clock */ Clock.turn(() => this._syncClockTick());
       this.setBusy(s !== 'p');
-      this.G.tm = 60;
       this.draw(s, 1, s === 'p' ? 1 : 0);
       this.log(`第${this.G.t}回 ${s === 'p' ? '你的回合' : '對手回合'}`, s);
       V.render();
@@ -1943,7 +2025,7 @@ export const E = {
     if (typeof this.onProfileDirty === 'function') this.onProfileDirty();
   },
   finish(w, rs) {
-    Clock.clear(); V.cleanDrag(); this.G.ph = 'over'; this.setBusy(false);
+    clearTimeout(this._bonusSyncTimer); this._bonusSyncTimer = null; Clock.clear(); V.cleanDrag(); this.G.ph = 'over'; this.setBusy(false);
     const ok = w === 'p', dk = S.d.decks.find(x => x.id === this.G.pd.id);
     const isPvp = this.G.mode === 'pvp';
     if (isPvp) {

@@ -161,3 +161,63 @@ test('v137 PvP mulligan trace schema', async () => {
   assert.ok(eg.includes('trace.push({ ids:'), 'mullTrace must wrap id arrays inside objects for Firestore');
   assert.ok((eg.match(/this\.playPvpSetupDeal\(/g) || []).length >= 2, 'dual entry parity missing');
 });
+
+test('v139 pvp-perms pure logic & turnEndsAt clock', async () => {
+  const assert = (await import('node:assert/strict')).default;
+  const p = await import('../js/pvp-perms.js');
+  const room = { hostUid: 'u1', guestUid: 'u2' };
+  assert.equal(p.isRoomHost(room, 'u1'), true);
+  assert.equal(p.isRoomHost(room, 'u2'), false);
+  assert.equal(p.getPvpRole(room, 'u2'), 'guest');
+  const gSetup = { mode: 'pvp', ph: 'setup', firstChosen: false, coinCall: null, coinWinner: null, p: { act: { id: 'x' } } };
+  assert.equal(p.canCallCoin(gSetup, 'guest'), true);
+  assert.equal(p.canCallCoin(gSetup, 'host'), false);
+  gSetup.coinCall = 'heads'; gSetup.coinWinner = 'host';
+  assert.equal(p.canChooseFirst(gSetup, 'host'), true);
+  assert.equal(p.canChooseFirst(gSetup, 'guest'), false);
+  assert.equal(p.canConfirmSetup(gSetup, 'host'), false);
+  gSetup.firstChosen = true;
+  assert.equal(p.canConfirmSetup(gSetup, 'host'), true);
+  const gTurn = { mode: 'pvp', ph: 'main', turnRole: 'host', pendingPromote: null };
+  assert.equal(p.canActInTurn(gTurn, 'host'), true);
+  assert.equal(p.canActInTurn(gTurn, 'guest'), false);
+  assert.equal(p.canExtendTimer(gTurn, 'host'), true);
+  assert.equal(p.canRematch(room, 'guest'), true);
+  assert.equal(p.nextTurnEndsAt(60, 10000), 70000);
+  assert.equal(p.computeRemainingSeconds(70000, 10, 45000), 25);
+  assert.equal(p.computeRemainingSeconds(70000, 10, 99999), 0);
+  assert.equal(p.extendTurnEndsAt(70000, 5, 10, 45000), 75000);
+  assert.equal(p.extendTurnEndsAt(70000, 10, 60, 12000), 72000);
+  const proj = p.projectRoomView({
+    rev: 4, ph: 'playing', turn: 'host', firstTurn: 'host', turnEndsAt: 70000,
+    host: { hand: [{ u: 'h1' }], dk: [{ u: 'd1' }], prz: [{ u: 'p1' }], act: null, ben: [], dis: [] },
+    guest: { hand: [{ u: 'g1' }, { u: 'g2' }], dk: [{ u: 'gd1' }], prz: [{ u: 'gp1' }], act: null, ben: [], dis: [] }
+  }, 'host');
+  assert.equal(proj.isMyTurn, true);
+  assert.equal(proj.me.hand.length, 1);
+  assert.equal(proj.oppPublic.handCount, 2);
+  assert.equal(proj.oppPublic.deckCount, 1);
+  assert.equal(proj.oppPublic.prizeCount, 1);
+  assert.equal('hand' in proj.oppPublic, false);
+  assert.equal('dk' in proj.oppPublic, false);
+});
+
+test('v139 coin fallback, single-track picker & touch-track guards', async () => {
+  const fs = await import('node:fs');
+  const assert = (await import('node:assert/strict')).default;
+  const tt = fs.readFileSync('js/touch-track.js', 'utf8');
+  const vw = fs.readFileSync('js/view.js', 'utf8');
+  const a3 = fs.readFileSync('js/arena3d.js', 'utf8');
+  const nt = fs.readFileSync('js/net.js', 'utf8');
+  const css = fs.readFileSync('css/app.css', 'utf8');
+  const fr = fs.readFileSync('firestore.rules', 'utf8');
+  assert.ok(tt.includes('lockAxis') && tt.includes('touchmove') && tt.includes('blur') && !tt.includes('setPointerCapture'), 'touch-track guards');
+  assert.ok(vw.includes('v139-single-track-picker') && vw.includes('_coinSeq') && vw.includes("classList?.contains('ar3d-on')"), 'view.js guards');
+  assert.ok(!vw.includes("grid.querySelectorAll('.pm-cards').forEach(sc => this._bindScrollGuard"), 'no nested track attach');
+  assert.ok(a3.includes('fbTimer = setTimeout(') && a3.includes('cs.resolve'), 'arena3d coin fallback');
+  const lv = nt.indexOf('const leaveVer =');
+  assert.ok(lv >= 0 && nt.indexOf('this._roomData = null;', lv) > lv && nt.includes('&& !data.leftBy'), 'net.js leaveVer ordering');
+  const sec = css.slice(css.indexOf('/* v139-single-track-picker */'));
+  assert.ok(sec.includes('.pm-cards.pm-cards-flat') && sec.includes('width:max-content!important') && sec.includes('touch-action:none!important'), 'css single-track block');
+  assert.ok(fr.includes("code.matches('^[0-9]{4}$')") && fr.includes('resource == null') && fr.includes('affectedKeys().hasAny(['), 'firestore rules lock');
+});

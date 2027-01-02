@@ -1,4 +1,4 @@
-/* ptcg-v135 touch-track: GPU translate3d horizontal inertia engine for rotated & normal viewports */
+/* ptcg-v139 touch-track: GPU translate3d horizontal inertia with single-axis lock, touchmove guard & zero capture drop */
 const REGISTRY = new WeakMap();
 const ACTIVE = new Set();
 
@@ -9,8 +9,8 @@ function getAccumRotDeg(el) {
   let rad = 0, cur = el;
   while (cur && cur.nodeType === 1) {
     const tf = getComputedStyle(cur).transform;
-    if (tf && tf !== "none" && tf.startsWith("matrix(")) {
-      const p = tf.slice(7, -1).split(",").map(Number);
+    if (tf && tf !== 'none' && tf.startsWith('matrix(')) {
+      const p = tf.slice(7, -1).split(',').map(Number);
       if (p.length >= 4 && Number.isFinite(p[0]) && Number.isFinite(p[1])) {
         rad += Math.atan2(p[1], p[0]);
       }
@@ -30,10 +30,10 @@ function mapDelta(dxS, dyS, rotDeg) {
 
 function ensureRail(el) {
   for (let i = 0; i < el.children.length; i++) {
-    if (el.children[i].classList && el.children[i].classList.contains("tt-rail")) return el.children[i];
+    if (el.children[i].classList && el.children[i].classList.contains('tt-rail')) return el.children[i];
   }
-  const rail = document.createElement("div");
-  rail.className = "tt-rail";
+  const rail = document.createElement('div');
+  rail.className = 'tt-rail';
   while (el.firstChild) rail.appendChild(el.firstChild);
   el.appendChild(rail);
   return rail;
@@ -44,18 +44,18 @@ export function attachTouchTrack(el, opts = {}) {
   const existing = REGISTRY.get(el);
   if (existing) { existing.refresh(); return existing; }
   const nested = opts.nested !== false;
-  el.classList.add("tt-viewport");
+  el.classList.add('tt-viewport');
   const rail = ensureRail(el);
 
   let x = 0, vx = 0, maxScroll = 0, raf = 0, lastTick = 0;
-  let activeId = null, isMouse = false, rotDeg = 0;
-  let sx = 0, sy = 0, startX = 0, dragging = false, captured = false;
+  let activeId = null, isMouse = false, rotDeg = 0, lockAxis = null;
+  let sx = 0, sy = 0, startX = 0, dragging = false;
   let blockClickUntil = 0, winBound = false, dead = false;
   const samples = [];
 
   const paint = () => {
     const rx = Math.round(x * 2) / 2;
-    rail.style.transform = "translate3d(" + rx + "px,0,0)";
+    rail.style.transform = 'translate3d(' + rx + 'px,0,0)';
   };
 
   const stopRaf = () => {
@@ -76,9 +76,10 @@ export function attachTouchTrack(el, opts = {}) {
   const unbindWin = () => {
     if (!winBound) return;
     winBound = false;
-    window.removeEventListener("pointermove", onMove, { passive: false });
-    window.removeEventListener("pointerup", onUp);
-    window.removeEventListener("pointercancel", onUp);
+    window.removeEventListener('pointermove', onMove, { passive: false });
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
+    window.removeEventListener('blur', onBlur);
   };
 
   const tick = now => {
@@ -113,29 +114,33 @@ export function attachTouchTrack(el, opts = {}) {
 
   const onDown = e => {
     if (dead || !e.isPrimary) return;
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    if (e.target && e.target.closest && e.target.closest("input,textarea,select")) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target && e.target.closest && e.target.closest('input,textarea,select')) return;
     if (nested && e.target && e.target.closest) {
-      const hitVp = e.target.closest(".tt-viewport");
+      const hitVp = e.target.closest('.tt-viewport');
       if (hitVp && hitVp !== el) {
         const inner = REGISTRY.get(hitVp);
         if (inner && inner.getMaxScroll() > 2) return;
       }
     }
+    if (activeId !== null) onUp(null);
+    blockClickUntil = 0;
     stopRaf();
     activeId = e.pointerId;
-    isMouse = e.pointerType === "mouse";
+    isMouse = e.pointerType === 'mouse';
     rotDeg = getAccumRotDeg(el);
+    lockAxis = null;
     measure();
     sx = e.clientX; sy = e.clientY; startX = x;
-    vx = 0; dragging = false; captured = false;
+    vx = 0; dragging = false;
     samples.length = 0;
     samples.push({ t: performance.now(), x });
     if (!winBound) {
       winBound = true;
-      window.addEventListener("pointermove", onMove, { passive: false });
-      window.addEventListener("pointerup", onUp);
-      window.addEventListener("pointercancel", onUp);
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+      window.addEventListener('blur', onBlur);
     }
   };
 
@@ -144,13 +149,19 @@ export function attachTouchTrack(el, opts = {}) {
     const d = mapDelta(e.clientX - sx, e.clientY - sy, rotDeg);
     if (!dragging) {
       const th = isMouse ? 5 : 6;
-      if (Math.hypot(d.dx, d.dy) < th) return;
-      if (maxScroll <= 1) { activeId = null; unbindWin(); return; }
+      if (Math.max(Math.abs(d.dx), Math.abs(d.dy)) < th) return;
+      if (!lockAxis) {
+        if (Math.abs(d.dy) > Math.abs(d.dx) * 1.2) {
+          lockAxis = 'y'; activeId = null; unbindWin(); return;
+        }
+        lockAxis = 'x';
+      }
+      measure();
+      if (maxScroll <= 1) { activeId = null; lockAxis = null; unbindWin(); return; }
       dragging = true;
-      el.classList.add("tt-dragging");
-      try { el.setPointerCapture(e.pointerId); captured = true; } catch {}
+      el.classList.add('tt-dragging');
     }
-    e.preventDefault();
+    if (e.cancelable) e.preventDefault();
     let nx = startX + d.dx;
     if (nx > 0) nx = rubberBand(nx, 0.35, 96);
     else if (nx < -maxScroll) nx = -maxScroll - rubberBand(-maxScroll - nx, 0.35, 96);
@@ -161,19 +172,30 @@ export function attachTouchTrack(el, opts = {}) {
     if (!raf) raf = requestAnimationFrame(tick);
   };
 
+  const onTouchMove = e => {
+    if (dead || activeId === null || lockAxis === 'y') return;
+    if (e.touches && e.touches.length > 1) return;
+    if (dragging || lockAxis === 'x') {
+      if (e.cancelable) e.preventDefault();
+      return;
+    }
+    const t = e.touches && e.touches[0];
+    if (!t) return;
+    const d = mapDelta(t.clientX - sx, t.clientY - sy, rotDeg);
+    if (Math.abs(d.dx) >= 4 && Math.abs(d.dx) >= Math.abs(d.dy) * 0.8) {
+      if (e.cancelable) e.preventDefault();
+    }
+  };
+
   const onUp = e => {
     if (e && activeId !== null && e.pointerId !== undefined && e.pointerId !== activeId) return;
-    const pid = activeId;
     activeId = null;
+    lockAxis = null;
     unbindWin();
-    if (captured && pid !== null && el.hasPointerCapture && el.hasPointerCapture(pid)) {
-      try { el.releasePointerCapture(pid); } catch {}
-    }
-    captured = false;
     if (!dragging) return;
     dragging = false;
-    el.classList.remove("tt-dragging");
-    blockClickUntil = performance.now() + 280;
+    el.classList.remove('tt-dragging');
+    blockClickUntil = performance.now() + 260;
     const now = performance.now();
     const last = samples[samples.length - 1];
     if (last && now - last.t < 80 && samples.length >= 2) {
@@ -187,13 +209,15 @@ export function attachTouchTrack(el, opts = {}) {
     if (!raf) raf = requestAnimationFrame(tick);
   };
 
+  const onBlur = () => { onUp(null); };
+
   const onWheel = e => {
     if (dead) return;
     measure();
     if (maxScroll <= 1) return;
     const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY * 1.15;
     if (!d) return;
-    e.preventDefault();
+    if (e.cancelable) e.preventDefault();
     e.stopPropagation();
     stopRaf();
     vx = 0;
@@ -209,20 +233,19 @@ export function attachTouchTrack(el, opts = {}) {
   };
 
   const onDragStart = e => { e.preventDefault(); };
-  const onLostCap = () => { if (captured || dragging) onUp(null); };
 
   let ro = null;
-  if (typeof ResizeObserver === "function") {
+  if (typeof ResizeObserver === 'function') {
     ro = new ResizeObserver(() => measure());
     ro.observe(el);
     ro.observe(rail);
   }
 
-  el.addEventListener("pointerdown", onDown);
-  el.addEventListener("lostpointercapture", onLostCap);
-  el.addEventListener("wheel", onWheel, { passive: false });
-  el.addEventListener("click", onClickCap, true);
-  el.addEventListener("dragstart", onDragStart);
+  el.addEventListener('pointerdown', onDown);
+  el.addEventListener('touchmove', onTouchMove, { passive: false });
+  el.addEventListener('wheel', onWheel, { passive: false });
+  el.addEventListener('click', onClickCap, true);
+  el.addEventListener('dragstart', onDragStart);
 
   const api = {
     el, rail,
@@ -237,12 +260,12 @@ export function attachTouchTrack(el, opts = {}) {
     stopRaf();
     unbindWin();
     if (ro) { ro.disconnect(); ro = null; }
-    el.removeEventListener("pointerdown", onDown);
-    el.removeEventListener("lostpointercapture", onLostCap);
-    el.removeEventListener("wheel", onWheel, { passive: false });
-    el.removeEventListener("click", onClickCap, true);
-    el.removeEventListener("dragstart", onDragStart);
-    el.classList.remove("tt-dragging");
+    el.removeEventListener('pointerdown', onDown);
+    el.removeEventListener('touchmove', onTouchMove, { passive: false });
+    el.removeEventListener('wheel', onWheel, { passive: false });
+    el.removeEventListener('click', onClickCap, true);
+    el.removeEventListener('dragstart', onDragStart);
+    el.classList.remove('tt-dragging');
     REGISTRY.delete(el);
     ACTIVE.delete(api);
   }

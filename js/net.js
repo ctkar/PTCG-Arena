@@ -1,5 +1,6 @@
-import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=138';
-import { S, mergeCardMap } from './data.js?v=138';
+import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=139';
+import { S, mergeCardMap } from './data.js?v=139';
+import { isRoomHost } from './pvp-perms.js?v=139';
 
 export const Net = {
   online: false,
@@ -212,7 +213,7 @@ export const Net = {
   },
 
   isHost() {
-    return Boolean(this._roomData && this.user && this._roomData.hostUid === this.user.uid);
+    return isRoomHost(this._roomData, this.user?.uid);
   },
 
   getRoomState() {
@@ -238,8 +239,7 @@ export const Net = {
     this._roomVer = 1;
     this._lastSnapSig = '';
     this._lastSeenVer = -1;
-    const ref = this._fbFs.doc(this._db, 'rooms', code);
-    await this._fbFs.setDoc(ref, this._clean({
+    const initData = this._clean({
       code,
       ver: 1,
       hostUid: this.user.uid,
@@ -259,7 +259,10 @@ export const Net = {
       seq: 0,
       lastAction: null,
       createdAt: Date.now()
-    }));
+    });
+    const ref = this._fbFs.doc(this._db, 'rooms', code);
+    await this._fbFs.setDoc(ref, initData);
+    this._roomData = initData;
     this._subscribeRoom(code, onUpdate);
     return { code, coinSeed, ver: 1, mode: 'firebase' };
   },
@@ -301,8 +304,8 @@ export const Net = {
 
   async startRoomMatch({ firstTurn, state }) {
     if (!this._roomCode || !this.online || !this.user || !this._db || !state) return;
-    const clean = this._clean({
-      ver: this._nextVer(),
+    const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
+    const payload = this._clean({
       status: 'playing',
       firstTurn,
       state,
@@ -313,37 +316,38 @@ export const Net = {
       lastAction: null,
       updatedAt: Date.now()
     });
-    const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
-    await this._fbFs.updateDoc(ref, clean);
+    payload.ver = typeof this._bumpVer === 'function' ? this._bumpVer() : this._nextVer();
+    await this._fbFs.updateDoc(ref, payload);
   },
 
   async pushRoomState(state) {
     if (!this._roomCode || !this.online || !this.user || !this._db || !state) return;
     const clean = this._clean(state);
     const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
-    await this._fbFs.updateDoc(ref, this._clean({
-      ver: this._nextVer(),
+    const payload = this._clean({
       state: clean,
       stateRev: clean.rev || 0,
       updatedAt: Date.now()
-    }));
+    });
+    payload.ver = typeof this._bumpVer === 'function' ? this._bumpVer() : this._nextVer();
+    await this._fbFs.updateDoc(ref, payload);
   },
 
   async requestRematch() {
     if (!this._roomCode || !this.online || !this.user || !this._db) return;
     const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
-    await this._fbFs.updateDoc(ref, this._clean({
-      ver: this._nextVer(),
+    const payload = this._clean({
       ['r' + +this.isHost()]: 1,
       updatedAt: Date.now()
-    }));
+    });
+    payload.ver = typeof this._bumpVer === 'function' ? this._bumpVer() : this._nextVer();
+    await this._fbFs.updateDoc(ref, payload);
   },
 
   async resetRoom(nextState = null, firstTurn = null) {
     if (!this._roomCode || !this.online || !this.user || !this._db) return;
     const ref = this._fbFs.doc(this._db, 'rooms', this._roomCode);
-    const payload = {
-      ver: this._nextVer(),
+    const raw = {
       r0: 0,
       r1: 0,
       leftBy: null,
@@ -355,9 +359,11 @@ export const Net = {
       status: 'playing',
       updatedAt: Date.now()
     };
-    if (firstTurn) payload.firstTurn = firstTurn;
-    if (typeof nextState?.seed === 'number') payload.coinSeed = nextState.seed;
-    await this._fbFs.updateDoc(ref, this._clean(payload));
+    if (firstTurn) raw.firstTurn = firstTurn;
+    if (typeof nextState?.seed === 'number') raw.coinSeed = nextState.seed;
+    const payload = this._clean(raw);
+    payload.ver = typeof this._bumpVer === 'function' ? this._bumpVer() : this._nextVer();
+    await this._fbFs.updateDoc(ref, payload);
   },
 
   async pushRoomAction(action) {
@@ -383,7 +389,7 @@ export const Net = {
     this._roomUnsub = this._fbFs.onSnapshot(ref, snap => {
       if (!snap.exists()) return;
       const data = snap.data();
-      if (typeof data.ver === 'number' && data.ver < this._lastSeenVer) return;
+      if (typeof data.ver === 'number' && data.ver < this._lastSeenVer && !data.leftBy) return;
       const sig = this._snapSig(data);
       if (sig === this._lastSnapSig) return;
       this._lastSnapSig = sig;
@@ -406,6 +412,10 @@ export const Net = {
 
   leaveRoom(notifyRole = null) {
     const code = this._roomCode;
+    const canNotify = Boolean(notifyRole && code && this.online && this.user && this._db);
+    const leaveVer = canNotify
+      ? (typeof this._bumpVer === 'function' ? this._bumpVer() : this._nextVer())
+      : null;
     this._onRoomSnapshot = null;
     this._onRematchReset = null;
     this._detachRoom();
@@ -415,14 +425,14 @@ export const Net = {
     this._roomVer = 0;
     this._lastSnapSig = '';
     this._lastSeenVer = -1;
-    if (notifyRole && code && this.online && this.user && this._db) {
+    if (canNotify) {
       const ref = this._fbFs.doc(this._db, 'rooms', code);
       const payload = this._clean({
         leftBy: notifyRole,
         leftName: S.d.user || '訓練家',
         updatedAt: Date.now()
       });
-      payload.ver = typeof this._bumpVer === 'function' ? this._bumpVer() : this._nextVer();
+      payload.ver = leaveVer;
       this._fbFs.updateDoc(ref, payload).catch(() => {});
     }
   }

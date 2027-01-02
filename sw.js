@@ -1,5 +1,5 @@
-/* ptcg-v138 */
-const APP_VER = '138';
+/* ptcg-v139 */
+const APP_VER = '139';
 const VQ = '?v=' + APP_VER;
 const CACHE = 'ptcg-arena-v' + APP_VER;
 const ART_CACHE = 'ptcg-art-v1';
@@ -11,7 +11,7 @@ const CORE = [
   './css/app.css' + VQ, './css/arena3d.css' + VQ,
   './js/firebase-config.js' + VQ, './js/tags.js' + VQ, './js/bus.js' + VQ, './js/data.js' + VQ,
   './js/fx.js' + VQ, './js/engine.js' + VQ, './js/net.js' + VQ,
-  './js/hand-bridge.js' + VQ, './js/card-motion.js' + VQ, './js/arena3d.js' + VQ, './js/fsm.js' + VQ, './js/board-theme.js' + VQ, './js/effects.js' + VQ, './js/mobile-shell.js' + VQ, './js/touch-track.js' + VQ, './js/view.js' + VQ, './data/shards.json' + VQ, './data/cards_H.json' + VQ, './data/cards_G.json' + VQ
+  './js/hand-bridge.js' + VQ, './js/card-motion.js' + VQ, './js/arena3d.js' + VQ, './js/fsm.js' + VQ, './js/board-theme.js' + VQ, './js/effects.js' + VQ, './js/mobile-shell.js' + VQ, './js/touch-track.js' + VQ, './js/pvp-perms.js' + VQ, './js/view.js' + VQ, './data/shards.json' + VQ, './data/cards_H.json' + VQ, './data/cards_G.json' + VQ
 ].map(p => p.replace(/\?v=\d+/g, '?v=' + APP_VER));
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== ART_CACHE && k !== SFX_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
