@@ -1,7 +1,7 @@
-import { Bus } from './bus.js?v=142';
-import { isOppPhase } from './fsm.js?v=142';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=142';
-import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=142';
+import { Bus } from './bus.js?v=143';
+import { isOppPhase } from './fsm.js?v=143';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=143';
+import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=143';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -965,11 +965,11 @@ export const Arena3D = {
     mk('a3d-drawer-mask', 'div', el => { el.onclick = () => document.body.classList.remove('ar3d-drawer-open'); root.append(el); });
     mk('a3d-lens', 'div', el => root.append(el));
     mk('a3d-hud', 'div', hud => {
-      hud.innerHTML = `<div class="a3d-top-l"><span class="a3d-pill cyan mono" id="a3d-turn">T0</span><span class="a3d-pill gold mono"><span id="a3d-tm">60s</span><span class="a3d-tm-bar"><i id="a3d-tmb"></i></span></span></div><div class="a3d-top-r"><div class="a3d-seg"><button type="button" class="a3d-btn on" data-a3d-cam="battle">對戰</button><button type="button" class="a3d-btn" data-a3d-cam="overview">全景</button><button type="button" class="a3d-btn" data-a3d-cam="closeup">特寫</button></div><button type="button" class="a3d-btn ico" id="a3d-sfx">${SFX.muted ? '靜音' : '音效'}</button><button type="button" class="a3d-btn ico" data-a="fs">全屏</button><button type="button" class="a3d-btn ico" id="a3d-drawer-btn">戰術</button></div><div class="a3d-primary-wrap"><button type="button" class="a3d-end-btn" id="a3d-primary-btn">結束回合</button></div>`;
+      hud.innerHTML = `<div class="a3d-top-l"><span class="a3d-pill cyan mono" id="a3d-turn">T0</span><span class="a3d-pill gold mono"><span id="a3d-tm">60s</span><span class="a3d-tm-bar"><i id="a3d-tmb"></i></span></span></div><div class="a3d-top-r"><button type="button" class="a3d-btn ico" id="a3d-sfx">${SFX.muted ? '靜音' : '音效'}</button><button type="button" class="a3d-btn ico" id="a3d-exit-btn" data-a="toLobby">退出</button></div><div class="a3d-primary-wrap"><button type="button" class="a3d-end-btn" id="a3d-primary-btn">結束回合</button></div>`;
       root.append(hud);
       hud.querySelectorAll('[data-a3d-cam]').forEach(b => b.onclick = () => this.setCamera(b.dataset.a3dCam));
       document.getElementById('a3d-sfx').onclick = e => { e.currentTarget.textContent = SFX.toggle() ? '靜音' : '音效'; };
-      document.getElementById('a3d-drawer-btn').onclick = () => { const open = document.body.classList.toggle('ar3d-drawer-open'); SFX.play(open ? 'uiTap' : 'uiCancel'); };
+      document.getElementById('a3d-drawer-btn')?.addEventListener?.('click', () => { const open = document.body.classList.toggle('ar3d-drawer-open'); SFX.play(open ? 'uiTap' : 'uiCancel'); });
       document.getElementById('a3d-dis-btn')?.addEventListener?.('click', () => document.querySelector('[data-a="disView"][data-v="p"]')?.click());
       document.getElementById('a3d-primary-btn').onclick = () => { const g = this.E?.G; if (!g) return; SFX.unlock(); SFX.play('uiConfirm'); if (g.ph === 'setup') this.E.confirmSetup(); else if (g.ph === 'main' && !g.pendingPromote) document.getElementById('btn-end')?.click(); };
     });

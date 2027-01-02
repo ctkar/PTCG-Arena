@@ -654,3 +654,8 @@ body.ar3d-on .ptcg-team-rail{display:flex}
 #pm-grid.tt-viewport .pm-cards.pm-cards-flat{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;width:max-content!important;overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;padding:4px 0 2px!important;gap:10px!important;touch-action:none!important;-webkit-overflow-scrolling:auto!important;overscroll-behavior:none!important}
 .tt-viewport,.tt-viewport>.tt-rail{touch-action:none!important}
 .tt-viewport.tt-dragging,.tt-viewport.tt-dragging *{cursor:grabbing!important}
+
+/* v143-deck-meta */
+.dk-ico{min-width:34px;min-height:32px;padding:2px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.dk-star-on{color:#facc15;border-color:rgba(250,204,21,.65);background:rgba(250,204,21,.12)}
+.dk-pinned{border-color:rgba(250,204,21,.55)}

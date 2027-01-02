@@ -1,15 +1,16 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=142';
-import { attachTouchTrack, destroyTouchTracks } from './touch-track.js?v=142';
-import { computeRemainingSeconds, MAX_TURN_SEC } from './pvp-perms.js?v=142';
-import { Arena3D } from './arena3d.js?v=142';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=142';
-import { Clock, E, bindView } from './engine.js?v=142';
-import { Net } from './net.js?v=142';
-import { Bus } from './bus.js?v=142';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=142';
-import { initMobileShell } from './mobile-shell.js?v=142';
+import { cleanDeckAlias, deckDisplayName, isDeckPinned, sortDecksByPin, MAX_DECK_ALIAS_LEN } from './deck-meta.js?v=143';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=143';
+import { attachTouchTrack, destroyTouchTracks } from './touch-track.js?v=143';
+import { computeRemainingSeconds, MAX_TURN_SEC } from './pvp-perms.js?v=143';
+import { Arena3D } from './arena3d.js?v=143';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=143';
+import { Clock, E, bindView } from './engine.js?v=143';
+import { Net } from './net.js?v=143';
+import { Bus } from './bus.js?v=143';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=143';
+import { initMobileShell } from './mobile-shell.js?v=143';
 
-import { markHandFlying, landHandCard } from './hand-bridge.js?v=142';
+import { markHandFlying, landHandCard } from './hand-bridge.js?v=143';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -1025,9 +1026,57 @@ export const V = {
         },
         friend: () => this.openFriendModal(),
         setAct: () => { S.d.actDk = v; Net.syncProfile(); this.renLobby(); },
+        pinDk: () => {
+          S.d.deckMeta ||= {};
+          const cur = S.d.deckMeta[v] || {};
+          const nextPin = !cur.pinned;
+          const now = Date.now();
+          S.d.deckMeta[v] = {
+            alias: cleanDeckAlias(cur.alias || ""),
+            pinned: nextPin,
+            pinnedAt: nextPin ? now : 0,
+            updatedAt: now
+          };
+          Net.syncProfile(); this.renLobby();
+          this.toast(nextPin ? '已置頂此陣容（僅自己可見）' : '已取消置頂');
+        },
+        renDk: () => {
+          const dk = S.d.decks.find(x => x.id === v);
+          if (!dk) return;
+          S.d.deckMeta ||= {};
+          const cur = cleanDeckAlias(S.d.deckMeta[v]?.alias || "");
+          const html = [
+            "<div class=\"btw\"><strong>私密陣容改名</strong><span class=\"badge\">僅自己可見</span></div>",
+            "<div style=\"font-size:11px;color:var(--tx3)\">原名：" + esc(dk.n) + "（不會影響對戰房及對手畫面，單卡名稱不可修改）</div>",
+            "<input id=\"dm-alias\" class=\"inp\" type=\"text\" maxlength=\"" + MAX_DECK_ALIAS_LEN + "\" value=\"" + esc(cur) + "\" placeholder=\"輸入自訂陣容名（留空還原原名）\" style=\"width:100%\"/>",
+            "<div class=\"row\" style=\"justify-content:flex-end;gap:6px\"><button type=\"button\" class=\"btn\" id=\"dm-reset\">還原原名</button><button type=\"button\" class=\"btn\" data-a=\"closeM\">取消</button><button type=\"button\" class=\"btn btn-p\" id=\"dm-save\">儲存</button></div>"
+          ].join("");
+          this.modal(html, 0);
+          const inp = $("dm-alias");
+          const apply = (val) => {
+            const clean = cleanDeckAlias(val);
+            const prev = S.d.deckMeta[v] || {};
+            S.d.deckMeta[v] = {
+              alias: clean,
+              pinned: Boolean(prev.pinned),
+              pinnedAt: Number(prev.pinnedAt) || 0,
+              updatedAt: Date.now()
+            };
+            Net.syncProfile(); this.closeM(); this.renLobby();
+            this.toast(clean ? "已更新私密陣容名" : "已還原預設名");
+          };
+          $("dm-save").onclick = () => apply(inp ? inp.value : "");
+          $("dm-reset").onclick = () => apply("");
+          if (inp) {
+            inp.focus();
+            inp.select();
+            inp.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); apply(inp.value); } });
+          }
+        },
         delDk: () => {
           if (S.d.decks.length <= 1) return this.toast('至少保留一副牌組');
           S.d.decks = S.d.decks.filter(x => x.id !== v);
+          if (S.d.deckMeta && v in S.d.deckMeta) delete S.d.deckMeta[v];
           if (S.d.actDk === v) S.d.actDk = S.d.decks[0].id;
           Net.syncProfile(); this.renLobby();
         },
@@ -1272,14 +1321,37 @@ export const V = {
         warn.innerHTML = `<span>⚠ ${esc(lockTip)}</span><button class="btn" style="min-height:24px;padding:2px 8px;flex-shrink:0" data-a="openB" data-v="act">編輯牌組</button>`;
       }
     }
-    const pool = [...S.d.decks, ...PRESETS.filter(p => !S.d.decks.some(d => d.id === p.id))];
-    $('sel-ai').innerHTML = pool.map((d, i) => `<option value="${esc(d.id)}" ${i === 1 ? 'selected' : ''}>${esc(d.n)}</option>`).join('');
+    const pool = sortDecksByPin([...S.d.decks, ...PRESETS.filter(p => !S.d.decks.some(d => d.id === p.id))], S.d.deckMeta);
+    $('sel-ai').innerHTML = pool.map((d, i) => '<option value="' + esc(d.id) + '"' + (i === 1 ? ' selected' : '') + '>' + esc(deckDisplayName(d, S.d.deckMeta)) + '</option>').join('');
     $('lb-sc').innerHTML = ['dragapult', 'charizard', 'miraidon', 'pikachu', 'gardevoir', 'mewtwo_gx'].map(id => `<div class="m-card-btn" data-a="insp" data-v="${id}">${this.card(DB[id])}</div>`).join('');
     $('lb-hist').innerHTML = S.d.hist.length ? S.d.hist.slice(0, 5).map(h => `<div class="btw" style="background:var(--s2);padding:4px 8px;border-radius:6px"><span><strong style="color:${h.w ? '#6ee7b7' : '#fda4af'}">${h.w ? '勝' : '負'}</strong> · ${esc(h.dk)}</span><span class="mono" style="color:var(--tx2)">${h.t}回 / ${h.d}傷</span></div>`).join('') : `<div style="color:var(--tx3)">尚無對戰紀錄</div>`;
-    $('lb-dks').innerHTML = S.d.decks.map(d => {
+    $('lb-dks').innerHTML = sortDecksByPin(S.d.decks, S.d.deckMeta).map(d => {
       const on = d.id === S.d.actDk, vl = S.val(d), wr = S.wr(d.w || 0, d.l || 0);
       const pct = (d.w || 0) + (d.l || 0) ? ((d.w || 0) / ((d.w || 0) + (d.l || 0))) * 100 : 0;
-      return `<div class="dk-row col ${on ? 'on' : ''}"><div class="btw"><strong>${esc(d.n)}</strong><div class="row">${on ? `<span class="badge b-ok">出戰中</span>` : `<button class="btn" style="min-height:26px;padding:2px 8px" data-a="setAct" data-v="${esc(d.id)}">出戰</button>`}<button class="btn" style="min-height:26px;padding:2px 8px" data-a="openB" data-v="${esc(d.id)}">編輯</button>${S.d.decks.length > 1 ? `<button class="btn btn-err" style="min-height:26px;padding:2px 7px" data-a="delDk" data-v="${esc(d.id)}">刪</button>` : ''}</div></div><div class="row" style="flex-wrap:wrap"><span class="badge mono ${vl.ok ? '' : 'b-err'}">${vl.t}/60</span><span class="badge ${vl.rot ? 'b-warn' : 'b-ok'}">${vl.rot ? `含退環境(${vl.eras.join(',')})` : '標準 H-J'}</span><span class="badge mono">${d.w || 0}勝 ${d.l || 0}負 · ${wr}</span></div><div class="btrack"><div class="bfill" style="transform:scaleX(${pct / 100})"></div></div></div>`;
+      const pinned = isDeckPinned(d.id, S.d.deckMeta);
+      const disp = deckDisplayName(d, S.d.deckMeta);
+      const isAliased = disp !== String(d.n || "");
+      const starSvg = "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"" + (pinned ? "currentColor" : "none") + "\" style=\"pointer-events:none\"><polygon points=\"12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2\"/></svg>";
+      const editSvg = "<svg viewBox=\"0 0 24 24\" width=\"13\" height=\"13\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" style=\"pointer-events:none\"><path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z\"/></svg>";
+      return "<div class=\"dk-row col" + (on ? " on" : "") + (pinned ? " dk-pinned" : "") + "\">"
+        + "<div class=\"btw\" style=\"gap:6px\">"
+        + "<div class=\"row\" style=\"gap:5px;min-width:0;flex:1\">"
+        + "<button type=\"button\" class=\"btn dk-ico" + (pinned ? " dk-star-on" : "") + "\" data-a=\"pinDk\" data-v=\"" + esc(d.id) + "\" title=\"" + (pinned ? "取消置頂" : "置頂陣容") + "\" aria-label=\"置頂陣容\">" + starSvg + "</button>"
+        + "<button type=\"button\" class=\"btn dk-ico\" data-a=\"renDk\" data-v=\"" + esc(d.id) + "\" title=\"私密改名（僅自己可見）\" aria-label=\"私密改名\">" + editSvg + "</button>"
+        + "<div class=\"col\" style=\"gap:1px;min-width:0\"><strong style=\"overflow:hidden;text-overflow:ellipsis;white-space:nowrap\">" + esc(disp) + "</strong>" + (isAliased ? "<span style=\"font-size:10px;color:var(--tx3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap\">原名：" + esc(d.n) + "</span>" : "") + "</div>"
+        + "</div>"
+        + "<div class=\"row\" style=\"flex-shrink:0\">"
+        + (on ? "<span class=\"badge b-ok\">出戰中</span>" : "<button class=\"btn\" style=\"min-height:26px;padding:2px 8px\" data-a=\"setAct\" data-v=\"" + esc(d.id) + "\">出戰</button>")
+        + "<button class=\"btn\" style=\"min-height:26px;padding:2px 8px\" data-a=\"openB\" data-v=\"" + esc(d.id) + "\">編輯</button>"
+        + (S.d.decks.length > 1 ? "<button class=\"btn btn-err\" style=\"min-height:26px;padding:2px 7px\" data-a=\"delDk\" data-v=\"" + esc(d.id) + "\">刪</button>" : "")
+        + "</div></div>"
+        + "<div class=\"row\" style=\"flex-wrap:wrap\">"
+        + "<span class=\"badge mono" + (vl.ok ? "" : " b-err") + "\">" + vl.t + "/60</span>"
+        + "<span class=\"badge " + (vl.rot ? "b-warn" : "b-ok") + "\">" + (vl.rot ? ("開放(" + vl.eras.join(",") + ")") : "標準 H-J") + "</span>"
+        + "<span class=\"badge mono\">" + (d.w || 0) + "勝 " + (d.l || 0) + "負 · " + wr + "</span>"
+        + "</div>"
+        + "<div class=\"btrack\"><div class=\"bfill\" style=\"transform:scaleX(" + (pct / 100) + ")\"></div></div>"
+        + "</div>";
     }).join('');
   },
   pushUndo() { this.uh.push(structuredClone(this.ed.c)); if (this.uh.length > 20) this.uh.shift(); },

@@ -1,6 +1,7 @@
-import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=142';
-import { S, mergeCardMap } from './data.js?v=142';
-import { isRoomHost } from './pvp-perms.js?v=142';
+import { mergeDeckMetaMap } from './deck-meta.js?v=143';
+import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=143';
+import { S, mergeCardMap } from './data.js?v=143';
+import { isRoomHost } from './pvp-perms.js?v=143';
 
 export const Net = {
   online: false,
@@ -156,6 +157,11 @@ export const Net = {
         if (remote.actDk) S.d.actDk = remote.actDk;
         if (Array.isArray(remote.hist)) S.d.hist = remote.hist;
         if (remote.art && typeof remote.art === 'object') S.d.art = { ...S.d.art, ...remote.art };
+        if (remote.deckMeta && typeof remote.deckMeta === 'object') {
+          S.d.deckMeta = mergeDeckMetaMap(S.d.deckMeta, remote.deckMeta);
+        } else {
+          S.d.deckMeta ||= {};
+        }
         const _presetDirty = S.syncPresets(S.d);
       S.save();
       if (_presetDirty) this.syncProfile();
@@ -178,6 +184,7 @@ export const Net = {
         actDk: S.d.actDk,
         hist: S.d.hist,
         art: S.d.art,
+        deckMeta: S.d.deckMeta || {},
         updatedAt: Date.now()
       }, { merge: true });
     } catch (_) {}

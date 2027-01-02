@@ -1,6 +1,6 @@
 /* ================= MOBILE SHELL (IDB Cache + Dynamic DPR + Champions Team HUD + Gestures) ================= */
-import { $, esc, orb, S } from './data.js?v=142';
-import { isRot as isViewportRot } from './fx.js?v=142';
+import { $, esc, orb, S } from './data.js?v=143';
+import { isRot as isViewportRot } from './fx.js?v=143';
 
 export function initMobileShell({ V, E }) {
 /* ptcg-mobile-runtime-v5 (IDB 250 LRU + RAM blob + Champions side team HUD + Dynamic DPR + auto-landscape + hand peek) */
