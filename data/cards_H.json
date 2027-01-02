@@ -490,5 +490,211 @@
       "search:basic:bench:8"
     ],
     "desc": "【ACE SPEC】從自己的牌庫選擇任意數量的基礎寶可夢，放置於備戰區。並且重洗牌庫。"
+  },
+  "tcgdex_H_SV8_033": {
+    "id": "tcgdex_H_SV8_033",
+    "dex": 25,
+    "n": "皮卡丘 ex",
+    "cat": "pokemon",
+    "st": 0,
+    "from": "",
+    "ex": 1,
+    "type": "lightning",
+    "hp": 200,
+    "era": "H",
+    "weak": "fighting",
+    "ret": 1,
+    "traits": [
+      "tera"
+    ],
+    "ab": {
+      "n": "勤奮之心",
+      "desc": "這隻寶可夢的HP是全滿的狀態下，這隻寶可夢受到招式的傷害而【昏厥】時，這隻寶可夢不會【昏厥】，而是以剩餘HP為「10」的狀態留在場上。",
+      "endure": 1
+    },
+    "atks": [
+      {
+        "n": "黃玉伏特",
+        "c": [
+          "grass",
+          "lightning",
+          "metal"
+        ],
+        "d": 300,
+        "desc": "選擇3個這隻寶可夢身上附加的能量，將其丟棄。",
+        "disE": 3
+      }
+    ],
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV8/033/high.webp",
+    "sub": "basic",
+    "rule": "ex"
+  },
+  "tcgdex_H_SV6_084": {
+    "id": "tcgdex_H_SV6_084",
+    "dex": 113,
+    "n": "吉利蛋",
+    "cat": "pokemon",
+    "st": 0,
+    "from": "",
+    "ex": 0,
+    "type": "colorless",
+    "hp": 120,
+    "era": "H",
+    "weak": "fighting",
+    "ret": 2,
+    "atks": [
+      {
+        "n": "幸運貼附",
+        "c": [
+          "colorless"
+        ],
+        "d": 0,
+        "desc": "從自己的手牌選擇1張基本能量卡，附於自己的寶可夢身上。",
+        "attachBasicEHand": 1
+      },
+      {
+        "n": "潛力",
+        "c": [
+          "colorless",
+          "colorless",
+          "colorless"
+        ],
+        "d": 80,
+        "desc": "在下個自己的回合，這隻寶可夢無法使用招式。",
+        "cantAtkNextTurn": 1
+      }
+    ],
+    "artUrl": "https://assets.tcgdex.net/en/sv/sv06/133/high.webp",
+    "sub": "basic",
+    "rule": "normal"
+  },
+  "tcgdex_H_SV6_085": {
+    "id": "tcgdex_H_SV6_085",
+    "dex": 242,
+    "n": "幸福蛋 ex",
+    "cat": "pokemon",
+    "st": 1,
+    "from": "吉利蛋",
+    "ex": 1,
+    "type": "colorless",
+    "hp": 300,
+    "era": "H",
+    "weak": "fighting",
+    "ret": 4,
+    "ab": {
+      "n": "幸福切換",
+      "desc": "在自己的回合時可使用1次。選擇1個自己的場上寶可夢身上附加的基本能量，改附於自己的其他寶可夢身上。"
+    },
+    "abAct": "happy_switch",
+    "atks": [
+      {
+        "n": "報恩",
+        "c": [
+          "colorless",
+          "colorless",
+          "colorless"
+        ],
+        "d": 180,
+        "desc": "若希望，從牌庫抽卡直到自己的手牌滿6張為止。",
+        "drawToHandOpt": 6
+      }
+    ],
+    "artUrl": "https://assets.tcgdex.net/en/sv/sv06/134/high.webp",
+    "sub": "stage1",
+    "rule": "ex"
+  },
+  "tcgdex_H_SV8a_075": {
+    "id": "tcgdex_H_SV8a_075",
+    "dex": 1015,
+    "n": "願增猿",
+    "cat": "pokemon",
+    "st": 0,
+    "from": "",
+    "ex": 0,
+    "type": "psychic",
+    "hp": 110,
+    "era": "H",
+    "weak": "dark",
+    "ret": 1,
+    "ab": {
+      "n": "腎上腺腦力",
+      "desc": "若這隻寶可夢身上附有【惡】能量卡，則在自己的回合時可使用1次。選擇最多3個自己的1隻場上寶可夢身上放置的傷害指示物，改放於對手的1隻場上寶可夢身上。"
+    },
+    "abAct": "adrena_brain",
+    "atks": [
+      {
+        "n": "精神歪曲",
+        "c": [
+          "psychic",
+          "colorless"
+        ],
+        "d": 60,
+        "desc": "將對手的戰鬥寶可夢【混亂】。",
+        "cond": "confused"
+      }
+    ],
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV8a/075/high.webp",
+    "sub": "basic",
+    "rule": "normal"
+  },
+  "tcgdex_H_SV8a_140": {
+    "id": "tcgdex_H_SV8a_140",
+    "dex": 0,
+    "n": "玻璃喇叭",
+    "cat": "trainer",
+    "from": "",
+    "ex": 0,
+    "type": "colorless",
+    "era": "H",
+    "weak": "",
+    "ret": 0,
+    "atks": [],
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV8a/140/high.webp",
+    "sub": "item",
+    "rule": "normal",
+    "tags": [
+      "glass_trumpet"
+    ],
+    "desc": "這張卡只有在自己的場上有「太晶」寶可夢時才可使用。選擇最多2隻自己的備戰區的【無】寶可夢，從棄牌區附給那些寶可夢各1張基本能量卡。"
+  },
+  "tcgdex_H_SV65_063": {
+    "id": "tcgdex_H_SV65_063",
+    "dex": 0,
+    "n": "力量沙漏",
+    "cat": "trainer",
+    "from": "",
+    "ex": 0,
+    "type": "colorless",
+    "era": "H",
+    "weak": "",
+    "ret": 0,
+    "atks": [],
+    "artUrl": "https://assets.tcgdex.net/en/sv/sv06.5/063/high.webp",
+    "sub": "tool",
+    "rule": "normal",
+    "tags": [
+      "end_turn_discard_e_active"
+    ],
+    "desc": "在自己的回合結束時（使用招式後），若附有這張卡的寶可夢在戰鬥場上，則可從自己的棄牌區選擇1張基本能量卡，附於這隻寶可夢身上。"
+  },
+  "tcgdex_H_SV8a_176": {
+    "id": "tcgdex_H_SV8a_176",
+    "dex": 0,
+    "n": "白蕾雅",
+    "cat": "trainer",
+    "from": "",
+    "ex": 0,
+    "type": "colorless",
+    "era": "H",
+    "weak": "",
+    "ret": 0,
+    "atks": [],
+    "artUrl": "https://assets.tcgdex.net/zh-tw/SV/SV8a/176/high.webp",
+    "sub": "supporter",
+    "rule": "normal",
+    "tags": [
+      "briar_extra_prize"
+    ],
+    "desc": "這張卡只有在對手剩餘獎賞卡的張數為2張時才可使用。在這個回合，若對手的戰鬥寶可夢因自己的「太晶」寶可夢使用的招式的傷害而【昏厥】了，則多獲得1張獎賞卡。"
   }
 }

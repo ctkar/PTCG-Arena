@@ -38,8 +38,8 @@ export const orbs = (a, s = 14) => {
   return `<span class="e-stk">${Object.entries(m).map(([k, v]) => `${orb(k, s)}${v > 1 ? `<span class="e-cnt">×${v}</span>` : ''}`).join('')}</span>`;
 };
 export const stCls = c => c.cat === 'trainer' ? `st-${c.sub}` : `st-${c.type || 'colorless'}`;
-export { CAT_TAGS, SUB_TAGS, STANDARD_ERAS, REPRINT_LEGAL, RULE_TAGS, TRAIT_TAGS, TYPE_NAMES, getCardRule, isRot, getCardSub, stampCardTags, validateDeck } from './tags.js?v=141';
-import { isRot, validateDeck } from './tags.js?v=141';
+export { CAT_TAGS, SUB_TAGS, STANDARD_ERAS, REPRINT_LEGAL, RULE_TAGS, TRAIT_TAGS, TYPE_NAMES, getCardRule, isRot, getCardSub, stampCardTags, validateDeck } from './tags.js?v=142';
+import { isRot, validateDeck } from './tags.js?v=142';
 
 export const DB = {};
 [
@@ -90,6 +90,7 @@ export const DB = {};
 
 if (DB.pikachu && !DB.pikachu.ab) DB.pikachu.ab = {"n":"堅毅之心","desc":"若這隻寶可夢的 HP 為全滿狀態，受到招式傷害而氣絕時，不會氣絕並以剩餘 HP 10 留在場上","endure":1};
 export const PRESETS = [
+  {"id":"d_pika_blissey","n":"皮卡丘 ex & 幸福蛋 ex 玻璃喇叭 (實卡 60 張)","w":0,"l":0,"c":{"tcgdex_H_SV8_033":3,"tcgdex_H_SV6_084":3,"tcgdex_H_SV6_085":3,"tcgdex_G_SV4a_076":1,"tcgdex_H_SV8a_075":2,"tcgdex_G_SV2P_065":1,"tcgdex_H_SV8a_104":1,"earthen_vessel":3,"tcgdex_H_SV8a_140":4,"tcgdex_G_SVB_004":2,"precious_trolley":1,"tcgdex_G_SVB_001":4,"ultra_ball":4,"switch_c":2,"tcgdex_H_SV8a_151":2,"tcgdex_G_SV8a_139":1,"tcgdex_G_SV3a_056":1,"tcgdex_G_SV4a_168":1,"tcgdex_H_SV65_063":1,"iono":2,"boss":2,"tcgdex_G_SV1V_076":3,"tcgdex_G_SV8a_175":1,"tcgdex_H_SV8a_176":1,"tcgdex_H_SV7_102":1,"e_grass":3,"e_dark":2,"e_light":3,"e_metal":2}},
   { id: 'd_raging', n: '猛雷鼓 ex & 碧草厄鬼椪 (實卡 60 張)', w: 0, l: 0, c: {"tcgdex_H_SV8a_124":3,"ogerpon_teal_ex":4,"tcgdex_H_SV7_077":2,"tcgdex_H_SV7_076":2,"tcgdex_H_SV8a_087":1,"tcgdex_H_SV8a_104":1,"tcgdex_F_SVF_004":1,"tcgdex_G_SV2P_065":1,"tcgdex_G_SVHK_017":4,"boss":2,"iono":1,"ultra_ball":3,"tcgdex_G_SVB_001":4,"switch_c":3,"tcgdex_G_SVHK_011":4,"tcgdex_G_SVEL_009":1,"tcgdex_G_SVAW_011":2,"tcgdex_H_SV8a_151":1,"tcgdex_G_SV1S_069":1,"charm":2,"precious_trolley":1,"tcgdex_H_SV7_102":2,"tcgdex_G_SVF_035":2,"e_grass":6,"e_light":3,"e_fighting":3} },
   { id: 'd_oger', n: '厄鬼椪 ex 四面具 & 多龍 翠綠疾風 (H代)', w: 0, l: 0, c: { ogerpon_teal_ex: 4, ogerpon_teal: 2, ogerpon_hearth_ex: 1, ogerpon_well_ex: 1, ogerpon_corner_ex: 1, dreepy: 3, drakloak: 3, dragapult: 2, rare_candy: 3, bug_catching_set: 4, earthen_vessel: 3, ultra_ball: 3, switch_c: 3, research: 3, boss: 3, iono: 3, charm: 2, mesagoza: 2, e_grass: 9, e_fire: 3, e_psy: 2 } },
   { id: 'd_gh', n: '多龍巴魯托 ex 幻影控制', w: 0, l: 0, c: { dreepy: 4, drakloak: 3, dragapult: 3, charmander: 3, charmeleon: 2, charizard: 2, moltres: 3, rare_candy: 4, ultra_ball: 3, potion: 2, switch_c: 3, research: 3, boss: 3, iono: 2, judge: 2, charm: 2, mesagoza: 2, e_fire: 7, e_psy: 7 } },
@@ -163,7 +164,7 @@ export async function loadExternalCards() {
   try {
     let shards = ['cards_G.json'];
     try {
-      const mRes = await fetch('./data/shards.json?v=141', { cache: 'no-store' });
+      const mRes = await fetch('./data/shards.json?v=142', { cache: 'no-store' });
       if (mRes.ok) {
         const mf = await mRes.json();
         if (Array.isArray(mf?.shards) && mf.shards.length) shards = mf.shards;
@@ -171,7 +172,7 @@ export async function loadExternalCards() {
     } catch {}
     const results = await Promise.all(shards.map(async f => {
       try {
-        const r = await fetch('./data/' + f + '?v=141', { cache: 'no-store' });
+        const r = await fetch('./data/' + f + '?v=142', { cache: 'no-store' });
         return r.ok ? await r.json() : null;
       } catch { return null; }
     }));

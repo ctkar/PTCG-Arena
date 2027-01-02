@@ -1,15 +1,15 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=141';
-import { attachTouchTrack, destroyTouchTracks } from './touch-track.js?v=141';
-import { computeRemainingSeconds, MAX_TURN_SEC } from './pvp-perms.js?v=141';
-import { Arena3D } from './arena3d.js?v=141';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=141';
-import { Clock, E, bindView } from './engine.js?v=141';
-import { Net } from './net.js?v=141';
-import { Bus } from './bus.js?v=141';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=141';
-import { initMobileShell } from './mobile-shell.js?v=141';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=142';
+import { attachTouchTrack, destroyTouchTracks } from './touch-track.js?v=142';
+import { computeRemainingSeconds, MAX_TURN_SEC } from './pvp-perms.js?v=142';
+import { Arena3D } from './arena3d.js?v=142';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=142';
+import { Clock, E, bindView } from './engine.js?v=142';
+import { Net } from './net.js?v=142';
+import { Bus } from './bus.js?v=142';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=142';
+import { initMobileShell } from './mobile-shell.js?v=142';
 
-import { markHandFlying, landHandCard } from './hand-bridge.js?v=141';
+import { markHandFlying, landHandCard } from './hand-bridge.js?v=142';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -143,7 +143,7 @@ export const V = {
         abHtml = `<div style="padding:5px 7px;border-radius:6px;font-size:10.5px;font-weight:700;border:1px solid ${locked ? 'rgba(148,163,184,.25)' : 'rgba(250,204,21,.3)'};background:${locked ? 'rgba(51,65,85,.35)' : 'rgba(250,204,21,.08)'};color:${locked ? '#94a3b8' : 'var(--gold)'};opacity:${locked ? '.55' : '1'}">${esc(abTxt)}${locked ? '（受場地封鎖）' : ''}</div>`;
       }
     }
-    const atksHtml = (c.atks || []).map((a, ai) => {
+    const atksHtml = (m ? E._getAtks(m) : (c.atks || [])).map((a, ai) => {
       const psB = a.ps ? (6 - oppPrz) * a.ps : 0;
       const base = (a.d || 0) + psB + tlB;
       const live = base * wk;
@@ -1645,12 +1645,13 @@ export const V = {
         paralyzed: `<div class="badge b-warn" style="justify-content:center;font-size:10px">⚡ 麻痺中：本回合無法攻擊與撤退</div>`,
         asleep: `<div class="badge" style="justify-content:center;font-size:10px;background:rgba(29,78,216,.38);border-color:#60a5fa;color:#dbeafe">💤 睡眠中：目前無法攻擊與撤退</div>`,
         poisoned: `<div class="badge" style="justify-content:center;font-size:10px;background:rgba(147,51,234,.35);border-color:#c084fc;color:#f3e8ff">☠ 中毒中：回合間扣 10 傷害</div>`,
-        burned: `<div class="badge b-err" style="justify-content:center;font-size:10px">🔥 灼傷中：回合間扣 20 傷害</div>`
+        burned: `<div class="badge b-err" style="justify-content:center;font-size:10px">🔥 灼傷中：回合間扣 20 傷害</div>`,
+        confused: `<div class="badge b-warn" style="justify-content:center;font-size:10px">混亂中：出招前擲幣，反面自傷 30 並失敗</div>`
       })[act.cond] || '';
       const abBtn = ac.abAct ? `<button class="btn ${canActAb ? 'btn-p' : 'is-off'}" style="min-height:24px;padding:1px 8px;font-size:10px;width:100%;margin-top:3px" data-a="useAb" data-v="p-act">${act.abUsed ? '本回合已發動特性' : '發動特性'}</button>` : '';
       const _abN = typeof ac.ab === 'string' ? ac.ab.trim() : String(ac.ab?.n || ac.ab?.name || '').trim();
       const abHtml = _abN ? `<div class="ab-strip">特性：${esc(_abN)}${abBtn}</div>` : '';
-      const atksHtml = (ac.atks || []).map((a, i) => {
+      const atksHtml = E._getAtks(act).map((a, i) => {
         const psB = a.ps ? (6 - g.a.prz.length) * a.ps : 0;
         const enB = (a.perE ? act.en.length * a.perE : 0)
           + (a.perBothActE ? (act.en.length + (g.a.act?.en?.length || 0)) * a.perBothActE : 0)
@@ -1662,7 +1663,7 @@ export const V = {
         const base = (defC?.ab?.blockAbMon && ac.ab && !a.shred && !a.ignoreEff) ? 0 : (a.d + psB + enB + tlB);
         const live = base * wk;
         const gxOff = Boolean(a.gx && g.p.gxUsed);
-        const okA = !noA && !gxOff && E.canPay(act.en, a.c);
+        const okA = !noA && !gxOff && !(act.cantAtkTurn && act.cantAtkTurn === g.t) && E.canPay(act.en, a.c);
         const gxTag = gxOff ? '<span class="badge" style="font-size:8.5px;padding:0 4px">GX已用</span>' : a.gx ? '<span class="badge b-warn" style="font-size:8.5px;padding:0 4px">GX</span>' : '';
         return `<button class="atk-btn ${okA ? '' : 'is-off'}" data-a="atk" data-v="${i}"><div class="btw" style="width:100%"><span class="row" style="gap:3px;min-width:0">${a.c.map(x => orb(x, 12)).join('')}<strong style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.n)}</strong>${gxTag}</span>${this.dmgHtml(base, live, a.spread, wk)}</div>${a.desc ? `<div class="atk-sub">${esc(a.desc)}</div>` : ''}</button>`;
       }).join('');

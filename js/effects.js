@@ -421,6 +421,81 @@ export async function execTagCard({ E, V, DB, FX, getTag, fairCoin = () => Math.
     });
     return true;
   }
+  if (getTag(c, 'glass_trumpet')) {
+    const isBE = o => E._isBasicE(o);
+    const clrBen = E.benOcc('p').filter(x => DB[x.m.id]?.type === 'colorless');
+    if (!E._hasTera('p') || !p.dis.some(isBE) || !clrBen.length) return true;
+    if (!(await spend())) return true;
+    const chosenKeys = [];
+    for (let step = 0; step < Math.min(2, clrBen.length); step++) {
+      const remKeys = clrBen.map(x => 'p-ben-' + x.i).filter(k => !chosenKeys.includes(k));
+      if (!remKeys.length || !p.dis.some(isBE)) break;
+      const bk = (remKeys.length === 1 && step === 0)
+        ? remKeys[0]
+        : await V.boardPick({ title: c.n + '：點選第 ' + (step + 1) + ' 隻備戰【無】寶可夢貼附能量', keys: remKeys, cancel: 1 });
+      if (!bk) break;
+      chosenKeys.push(bk);
+      const disPool = p.dis.map((eo, i) => ({ o: eo, val: i, sub: '棄牌堆' })).filter(x => isBE(x.o));
+      if (!disPool.length) break;
+      let ei = disPool[0].val;
+      if (new Set(disPool.map(x => x.o.id)).size > 1) {
+        const pk = await V.pick({ title: c.n + '：為「' + (DB[E.byKey(bk)?.id]?.n || '') + '」選 1 張基本能量', items: disPool, need: 1, cancel: 0, tag: 'en' });
+        if (pk && pk.length) ei = pk[0];
+      }
+      const eo = p.dis.splice(ei, 1)[0];
+      const tm = E.byKey(bk);
+      if (eo && tm) {
+        tm.en.push(eo);
+        globalThis.__A3D__?.fxPileTransfer?.({ from: 'discard', to: bk, side: 'p', card: DB[eo.id], isEnergy: true, dur: 420 });
+        E.log(c.n + '：從棄牌區填附 ' + (DB[eo.id]?.n || '') + ' 至「' + (DB[tm.id]?.n || '') + '」', 'p');
+      }
+    }
+    V.render();
+    return true;
+  }
+  const spTag = getTag(c, 'search_pair');
+  if (spTag) {
+    if (!(await spend())) return true;
+    const [f1 = 'item', f2 = 'tool'] = String(spTag).split(':');
+    const lbl = { item: '物品', tool: '寶可夢道具', supporter: '支援者', stadium: '競技場', pokemon: '寶可夢', basic_energy: '基本能量' };
+    await E.searchDeck({ title: c.n + '：選擇最多 1 張「' + (lbl[f1] || f1) + '」加入手牌', filter: f1, max: 1, min: 0, dest: 'hand', shuffle: false, tag: 'sr', label: c.n });
+    await E.searchDeck({ title: c.n + '：選擇最多 1 張「' + (lbl[f2] || f2) + '」加入手牌', filter: f2, max: 1, min: 0, dest: 'hand', shuffle: true, tag: 'sr', label: c.n });
+    return true;
+  }
+  if (getTag(c, 'scoop_self_discard')) {
+    const allKeys = E.mons('p').map(x => x.k);
+    if (!allKeys.length) return true;
+    const tk = allKeys.length === 1 ? allKeys[0] : await V.boardPick({ title: c.n + '：點選 1 隻我方寶可夢放回手牌（棄能量與道具）', keys: allKeys, cancel: 1 });
+    if (!tk) return true;
+    const tm = E.byKey(tk);
+    if (!tm) return true;
+    if (!(await spend())) return true;
+    const dropped = [...tm.en, ...(tm.tool ? [tm.tool] : [])];
+    dropped.forEach((x, di) => globalThis.__A3D__?.fxPileTransfer?.({ from: tk, to: 'discard', side: 'p', card: DB[x.id], isEnergy: DB[x.id]?.cat === 'energy', delayMs: di * 50, dur: 380 }));
+    p.dis.push(...dropped);
+    const bounced = [...tm.stack];
+    p.hand.push(...bounced);
+    if (tk === 'p-act') p.act = null;
+    else p.ben[+tk.split('-')[2]] = null;
+    E.log(c.n + '：收回 ' + bounced.map(x => DB[x.id]?.n || '').join('、') + '，丟棄 ' + dropped.length + ' 張附屬卡', 'p');
+    await E.enforceLimits();
+    if (!p.act) {
+      const occ = E.benOcc('p');
+      if (!occ.length) { E.finish('a', '我方場上無寶可夢'); return true; }
+      const pk = occ.length === 1 ? ('p-ben-' + occ[0].i) : await V.boardPick({ title: '選擇 1 隻備戰寶可夢遞補至戰鬥場', keys: occ.map(x => 'p-ben-' + x.i), cancel: 0 });
+      const pbi = pk ? +pk.split('-')[2] : occ[0].i;
+      p.act = p.ben[pbi]; p.ben[pbi] = null;
+    }
+    V.render();
+    return true;
+  }
+  if (getTag(c, 'briar_extra_prize')) {
+    if (g.a.prz.length !== 2) return true;
+    if (!(await spend())) return true;
+    g.q.briar = 1;
+    E.log(c.n + '：本回合太晶寶可夢招式傷害擊倒對手戰鬥怪時，多獲得 1 張獎賞卡', 'p');
+    return true;
+  }
   if (drawTag > 0) {
     await spend();
     E.log(`${c.n}：抽 ${drawTag} 張`, 'p');

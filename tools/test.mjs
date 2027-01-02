@@ -323,3 +323,37 @@ test('v139 coin fallback, single-track picker & touch-track guards', async () =>
   }
   console.log('[PASS] 15. handleMonSlotTap runtime timer invariants (double-tap, 310ms, 0ms, sameOpen, cancel)');
 }
+
+// Suite 16 (v142): Pikachu ex & Blissey ex Glass Trumpet 60-card pack + full mechanics gate
+{
+  const { PRESETS } = await import('../js/data.js');
+  const _fs16 = await import('node:fs');
+  const _p16 = await import('node:path');
+  const _db16 = {};
+  for (const f of ['data/cards_F.json', 'data/cards_G.json', 'data/cards_H.json']) {
+    Object.assign(_db16, JSON.parse(_fs16.readFileSync(_p16.join(process.cwd(), f), 'utf8').replace(/^\uFEFF/, '')));
+  }
+  const _needIds = ['tcgdex_H_SV8_033','tcgdex_H_SV6_084','tcgdex_H_SV6_085','tcgdex_H_SV8a_075','tcgdex_H_SV8a_140','tcgdex_H_SV65_063','tcgdex_H_SV8a_176','tcgdex_G_SV4a_076','tcgdex_G_SVB_004','tcgdex_G_SV8a_139','tcgdex_G_SV3a_056','tcgdex_G_SV4a_168','tcgdex_G_SV1V_076','tcgdex_G_SV8a_175'];
+  for (const id of _needIds) assert.ok(_db16[id], 'Suite 16 missing card: ' + id);
+  assert.equal(_db16.pikachu?.hp, 190, 'Suite 16 old pikachu mutated');
+  assert.equal(_db16.tcgdex_H_SV8_033.hp, 200, 'Suite 16 Tera Pikachu ex HP');
+  assert.ok(_db16.tcgdex_H_SV8_033.traits?.includes('tera') && _db16.tcgdex_H_SV8_033.ab?.endure === 1, 'Suite 16 Tera Pikachu ex schema');
+  assert.ok(!JSON.stringify(_db16.tcgdex_H_SV8_033).includes('\u200c'), 'Suite 16 ZWNJ leaked');
+  const _pr = PRESETS.find(x => x.id === 'd_pika_blissey');
+  assert.ok(_pr, 'Suite 16 missing preset d_pika_blissey');
+  const _vd = validateDeck(_pr, _db16);
+  assert.equal(_vd.t, 60, 'Suite 16 deck total must be 60');
+  assert.equal(_vd.ok, true, 'Suite 16 deck validation failed: ' + _vd.errs.join(','));
+  assert.ok(_vd.b >= 11, 'Suite 16 expected >=11 basics');
+  const _eng16 = _fs16.readFileSync(_p16.join(process.cwd(), 'js/engine.js'), 'utf8');
+  const _eff16 = _fs16.readFileSync(_p16.join(process.cwd(), 'js/effects.js'), 'utf8');
+  const _vw16 = _fs16.readFileSync(_p16.join(process.cwd(), 'js/view.js'), 'utf8');
+  for (const mk of ['happy_switch', 'adrena_brain', 'restart', 'genomeHacking', 'turboEnergize', 'cantAtkTurn', '_briarHitKey', "att.cond === 'confused'", 'end_turn_discard_e_active', 'tm_discard_eot']) {
+    assert.ok(_eng16.includes(mk), 'Suite 16 engine missing ' + mk);
+  }
+  for (const mk of ['glass_trumpet', 'search_pair', 'scoop_self_discard', 'briar_extra_prize']) {
+    assert.ok(_eff16.includes(mk), 'Suite 16 effects missing ' + mk);
+  }
+  assert.ok(_vw16.includes('E._getAtks(') && _vw16.includes('confused:'), 'Suite 16 view missing _getAtks or confused badge');
+  console.log('[PASS] 16. Pikachu ex & Blissey ex (60/60 legal, 14 new cards, full mechanics wired)');
+}
