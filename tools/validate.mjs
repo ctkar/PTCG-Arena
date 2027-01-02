@@ -336,6 +336,19 @@ if (ver) {
   }
 }
 
+// v141-regression-gate: unified team-rail tap, outside guard, sameOpen no-flicker, pinned .pop-act
+{
+  const _ms = fs.readFileSync(new URL('../js/mobile-shell.js', import.meta.url), 'utf8');
+  const _vw = fs.readFileSync(new URL('../js/view.js', import.meta.url), 'utf8');
+  const _a3 = fs.readFileSync(new URL('../js/arena3d.js', import.meta.url), 'utf8');
+  const _c3 = fs.readFileSync(new URL('../css/arena3d.css', import.meta.url), 'utf8');
+  if (!_ms.includes('/* v141-rail-unified-tap */') || !_ms.includes('V.handleMonSlotTap(k,')) errs.push('v141: mobile-shell rail must delegate to V.handleMonSlotTap');
+  if (!_vw.includes('/* v141-pop-outside-guard */') || !_vw.includes('.ptcg-team-rail,.fslot,#ar-3d-host canvas')) errs.push('v141: view.js missing outside pointerdown exclusions');
+  if (!_vw.includes('p.dataset.slot') || !_vw.includes('const sameOpen') || !_vw.includes('pop-act') || !_vw.includes('pop-body')) errs.push('v141: view.js missing sameOpen or pinned pop-act markup');
+  if (!_a3.includes('this.V?.closePop?.(); return;') || !_a3.includes('} else {\n        this.V?._resetSlotTapState?.();') && !_a3.includes('} else {\r\n        this.V?._resetSlotTapState?.();')) errs.push('v141: arena3d.js missing empty-mat closePop');
+  if (!_c3.includes('/* v141-pop-pinned-act */') || !_c3.includes('#pop .pop-act') || !_c3.includes('touch-action:manipulation')) errs.push('v141: arena3d.css missing pinned pop-act or touch-action rule');
+}
+
 if (errs.length) {
   console.error('[VALIDATE FAIL]\n - ' + errs.join('\n - '));
   process.exit(1);

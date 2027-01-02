@@ -1,15 +1,15 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=140';
-import { attachTouchTrack, destroyTouchTracks } from './touch-track.js?v=140';
-import { computeRemainingSeconds, MAX_TURN_SEC } from './pvp-perms.js?v=140';
-import { Arena3D } from './arena3d.js?v=140';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=140';
-import { Clock, E, bindView } from './engine.js?v=140';
-import { Net } from './net.js?v=140';
-import { Bus } from './bus.js?v=140';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=140';
-import { initMobileShell } from './mobile-shell.js?v=140';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=141';
+import { attachTouchTrack, destroyTouchTracks } from './touch-track.js?v=141';
+import { computeRemainingSeconds, MAX_TURN_SEC } from './pvp-perms.js?v=141';
+import { Arena3D } from './arena3d.js?v=141';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=141';
+import { Clock, E, bindView } from './engine.js?v=141';
+import { Net } from './net.js?v=141';
+import { Bus } from './bus.js?v=141';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=141';
+import { initMobileShell } from './mobile-shell.js?v=141';
 
-import { markHandFlying, landHandCard } from './hand-bridge.js?v=140';
+import { markHandFlying, landHandCard } from './hand-bridge.js?v=141';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -238,7 +238,7 @@ export const V = {
     const h = $('p-hand');
     h.addEventListener('wheel', e => { if (e.deltaY || e.deltaX) { e.preventDefault(); h.scrollLeft += (e.deltaY || e.deltaX) * 1.4; } }, { passive: false });
     $('b-q').addEventListener('input', () => { clearTimeout(this._qTm); this._qTm = setTimeout(() => { this._libLim = 60; this.renBuilder(); }, 150); });
-    document.addEventListener('pointerdown', e => { /* v98-flt-outside */ if (!e.target.closest('#pop') && !e.target.closest('.hcard')) this.closePop(); if (this._fltOpen && !e.target.closest('#b-flt-pop') && !e.target.closest('#b-flt-gear')) { this._fltOpen = false; this.renBuilder(); } });
+    document.addEventListener('pointerdown', e => { /* v98-flt-outside */ /* v141-pop-outside-guard */ if (!e.target.closest('#pop,.hcard,.ptcg-team-rail,.fslot,#ar-3d-host canvas')) this.closePop(); if (this._fltOpen && !e.target.closest('#b-flt-pop') && !e.target.closest('#b-flt-gear')) { this._fltOpen = false; this.renBuilder(); } });
     document.addEventListener('click', e => {
       const cb = e.target.closest('[data-cam-btn]');
       if (cb) Arena3D.setCam(cb.dataset.camBtn);
@@ -431,12 +431,15 @@ export const V = {
       else if (this.swapMode?.kind === 'switch') actBtn += `<button class="btn btn-p" style="width:100%" data-a="popSwap" data-v="${bi}">與戰鬥寶可夢交替</button>`;
       else if (this.swapMode?.kind === 'retreat' || E.canRetreatNow()) actBtn += `<button class="btn" style="width:100%" data-a="popSwap" data-v="${bi}">撤退換上此寶可夢</button>`;
     }
-    p.innerHTML = `<div class="stripe ${stCls(c)}" style="border-radius:6px 6px 0 0;margin:-4px 0 2px"></div><div class="row" style="justify-content:flex-end;margin:-2px 0 -4px"><button type="button" class="btn" style="min-height:22px;padding:1px 7px;font-size:10px;margin-right:auto" data-zoom="${esc(id)}" data-zslot="${esc(slotKey)}">🔍 放大看字</button><button class="btn" style="min-height:20px;padding:0 6px;font-size:10px" data-a="closePop">✕</button></div>${this.cardDetail(id, 0, slotKey)}${actBtn}`;
+    p.dataset.slot = slotKey || '';
+    p.innerHTML = `<div class="pop-head"><div class="stripe ${stCls(c)}" style="border-radius:6px 6px 0 0;margin:-2px 0 2px"></div><div class="row" style="justify-content:flex-end;gap:4px"><button type="button" class="btn" style="min-height:22px;padding:1px 7px;font-size:10px;margin-right:auto" data-zoom="${esc(id)}" data-zslot="${esc(slotKey)}">🔍 放大看字</button><button class="btn" style="min-height:22px;padding:0 7px;font-size:10px" data-a="closePop">✕</button></div></div><div class="pop-body">${this.cardDetail(id, 0, slotKey)}</div>${actBtn ? `<div class="pop-act">${actBtn}</div>` : ''}`;
+    const _pb = p.querySelector('.pop-body'); if (_pb) _pb.scrollTop = 0;
+    p.scrollTop = 0;
     p.classList.add('open');
   },
   closePop() {
     const p = $('pop');
-    if (p) { p.classList.remove('open'); p.innerHTML = ''; }
+    if (p) { p.classList.remove('open'); p.innerHTML = ''; delete p.dataset.slot; }
   },
   clearPendingSlotTap() {
     if (this._slotTapTm) { clearTimeout(this._slotTapTm); this._slotTapTm = 0; }
@@ -458,6 +461,13 @@ export const V = {
         this.closePop();
         if (opts.onAbility) opts.onAbility();
         E.useAbility(k);
+        return;
+      }
+      const popEl = $('pop');
+      const sameOpen = Boolean(popEl?.classList.contains('open') && popEl.dataset.slot === k);
+      if (sameOpen) {
+        this.clearPendingSlotTap();
+        this._lastSlotTap = { k, at: now };
         return;
       }
       this.clearPendingSlotTap();

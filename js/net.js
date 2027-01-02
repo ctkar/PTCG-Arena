@@ -1,6 +1,6 @@
-import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=140';
-import { S, mergeCardMap } from './data.js?v=140';
-import { isRoomHost } from './pvp-perms.js?v=140';
+import { FIREBASE_CONFIG, ADMIN_UID, FIREBASE_SDK_VER, isFirebaseConfigured } from './firebase-config.js?v=141';
+import { S, mergeCardMap } from './data.js?v=141';
+import { isRoomHost } from './pvp-perms.js?v=141';
 
 export const Net = {
   online: false,

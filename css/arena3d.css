@@ -504,3 +504,11 @@ body.ar3d-on #v-battle #act-dock{
 @media (max-width:760px),(max-height:520px){
   #a3d-guide{top:calc(max(6px,env(safe-area-inset-top)) + 36px);font-size:11px;padding:4px 12px}
 }
+
+/* v141-pop-pinned-act */
+#pop.open{max-height:85dvh;overflow:hidden!important}
+#pop .pop-head{flex-shrink:0;display:flex;flex-direction:column;gap:4px}
+#pop .pop-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+#pop .pop-act{flex-shrink:0;display:flex;flex-direction:column;gap:4px;padding-top:6px;border-top:1px solid rgba(148,163,184,.28);background:var(--s1)}
+#pop .pop-act .btn{min-height:32px;font-weight:900}
+.ptcg-team-rail,.ptcg-team-rail [data-tk],#pop button,#pop [data-a]{touch-action:manipulation}

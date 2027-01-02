@@ -221,3 +221,105 @@ test('v139 coin fallback, single-track picker & touch-track guards', async () =>
   assert.ok(sec.includes('.pm-cards.pm-cards-flat') && sec.includes('width:max-content!important') && sec.includes('touch-action:none!important'), 'css single-track block');
   assert.ok(fr.includes("code.matches('^[0-9]{4}$')") && fr.includes('resource == null') && fr.includes('affectedKeys().hasAny(['), 'firestore rules lock');
 });
+
+// Suite 15 (v141): Real handleMonSlotTap runtime timer unit test (fake deterministic clock)
+{
+  const _fs = await import('fs');
+  const _path = await import('path');
+  const _vwSrc = _fs.readFileSync(_path.join(process.cwd(), 'js', 'view.js'), 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+  const extractMethod = (src, sig) => {
+    const start = src.indexOf(sig);
+    if (start < 0) throw new Error("Suite 15 missing method: " + sig);
+    if (src.indexOf(sig, start + sig.length) >= 0) throw new Error("Suite 15 duplicate method: " + sig);
+    let i = start + sig.length - 1;
+    if (src[i] !== "{") throw new Error("Suite 15 sig must end with {: " + sig);
+    let depth = 0, q = null, esc = false;
+    for (; i < src.length; i++) {
+      const ch = src[i];
+      if (q) {
+        if (esc) { esc = false; continue; }
+        if (ch === "\\") { esc = true; continue; }
+        if (ch === q) q = null;
+        continue;
+      }
+      if (ch === "\"" || ch === "'" || ch === "`") { q = ch; continue; }
+      if (ch === "{") depth++;
+      else if (ch === "}") { depth--; if (depth === 0) return src.slice(start, i + 1); }
+    }
+    throw new Error("Suite 15 unclosed method: " + sig);
+  };
+  const mClear = extractMethod(_vwSrc, 'clearPendingSlotTap() {');
+  const mReset = extractMethod(_vwSrc, '_resetSlotTapState() {');
+  const mTap = extractMethod(_vwSrc, 'handleMonSlotTap(k, opts = {}) {');
+  const makeHarness = () => {
+    let now = 1000, tid = 1;
+    const timers = new Map(), events = [];
+    const popEl = { dataset: {}, cls: new Set(), classList: { contains: c => popEl.cls.has(c), add: c => popEl.cls.add(c), remove: c => popEl.cls.delete(c) } };
+    const fakeSet = (fn, ms) => { const id = tid++; timers.set(id, { id, at: now + ms, fn }); return id; };
+    const fakeClr = id => { timers.delete(id); };
+    const advance = ms => {
+      const target = now + ms;
+      while (true) {
+        const due = [...timers.values()].filter(t => t.at <= target).sort((a, b) => a.at - b.at);
+        if (!due.length) break;
+        const t = due[0];
+        timers.delete(t.id);
+        now = t.at;
+        t.fn();
+      }
+      now = target;
+    };
+    const E = {
+      G: { ph: 'main' },
+      byKey: k => (k === 'p-ben-0' ? { id: 'ogerpon' } : (k === 'p-act' ? { id: 'raging' } : (k === 'a-act' ? { id: 'opp' } : null))),
+      canUseAbility: k => k === 'p-ben-0',
+      useAbility: k => { events.push(['ab', k, now]); }
+    };
+    const $ = id => (id === 'pop' ? popEl : null);
+    const body = "return ({ boardSel: null, _slotTapTm: 0, _pendingSlotTap: null, _lastSlotTap: null, openPop(id, k) { this.clearPendingSlotTap(); popEl.dataset.slot = k; popEl.cls.add('open'); events.push(['open', id, k, Date.now()]); }, closePop() { popEl.cls.delete('open'); delete popEl.dataset.slot; events.push(['close', Date.now()]); }, " + mClear + ", " + mReset + ", " + mTap + " });";
+    const ctx = new Function('E', '$', 'Date', 'setTimeout', 'clearTimeout', 'popEl', 'events', body)(E, $, { now: () => now }, fakeSet, fakeClr, popEl, events);
+    return { ctx, events, timers, popEl, advance, setNow: v => { now = v; } };
+  };
+  {
+    const h = makeHarness();
+    h.ctx.handleMonSlotTap('p-ben-0');
+    h.advance(200);
+    h.ctx.handleMonSlotTap('p-ben-0');
+    h.advance(1000);
+    if (h.events.filter(e => e[0] === 'ab').length !== 1) throw new Error('Suite 15.1 double-tap did not fire ability once');
+    if (h.events.some(e => e[0] === 'open')) throw new Error('Suite 15.1 double-tap flashed #pop open');
+  }
+  {
+    const h = makeHarness();
+    h.ctx.handleMonSlotTap('p-ben-0');
+    h.advance(309);
+    if (h.events.some(e => e[0] === 'open')) throw new Error('Suite 15.2 opened before 310ms');
+    h.advance(1);
+    if (h.events.filter(e => e[0] === 'open').length !== 1 || h.popEl.dataset.slot !== 'p-ben-0') throw new Error('Suite 15.2 did not open at 310ms');
+  }
+  {
+    const h = makeHarness();
+    h.ctx.handleMonSlotTap('a-act');
+    if (h.events.filter(e => e[0] === 'open').length !== 1 || h.timers.size !== 0) throw new Error('Suite 15.3 non-ability must open at 0ms without timer');
+  }
+  {
+    const h = makeHarness();
+    h.ctx.openPop('ogerpon', 'p-ben-0');
+    h.events.length = 0;
+    h.advance(500);
+    h.ctx.handleMonSlotTap('p-ben-0');
+    if (h.events.some(e => e[0] === 'close')) throw new Error('Suite 15.4 sameOpen tap flickered closePop');
+    h.advance(200);
+    h.ctx.handleMonSlotTap('p-ben-0');
+    if (h.events.filter(e => e[0] === 'ab').length !== 1) throw new Error('Suite 15.4 follow-up tap failed to trigger ability');
+  }
+  {
+    const h = makeHarness();
+    h.ctx.handleMonSlotTap('p-ben-0');
+    h.advance(100);
+    h.ctx._resetSlotTapState();
+    h.advance(1000);
+    if (h.events.some(e => e[0] === 'open')) throw new Error('Suite 15.5 cancelled tap still opened #pop');
+  }
+  console.log('[PASS] 15. handleMonSlotTap runtime timer invariants (double-tap, 310ms, 0ms, sameOpen, cancel)');
+}

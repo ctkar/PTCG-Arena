@@ -1,7 +1,7 @@
-import { Bus } from './bus.js?v=140';
-import { isOppPhase } from './fsm.js?v=140';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=140';
-import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=140';
+import { Bus } from './bus.js?v=141';
+import { isOppPhase } from './fsm.js?v=141';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=141';
+import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=141';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -2282,10 +2282,11 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
           }
         }
       }
-      const ud = this._raycastAll(ev.clientX, ev.clientY)[0]?.object?.userData; if (!ud) return;
-      if (ud.role === 'stadium') document.querySelector('[data-a="sta"]')?.click();
-      else if (ud.role === 'discard') document.querySelector(`[data-a="disView"][data-v="${ud.side}"]`)?.click();
-      else if (ud.role === 'deck') this.V?.toast?.(`${ud.side === 'p' ? '我方' : '對手'}牌庫剩餘 ${this.E?.G?.[ud.side]?.dk?.length ?? 0} 張`);
+      const ud = this._raycastAll(ev.clientX, ev.clientY)[0]?.object?.userData;
+      if (!ud) { this.V?._resetSlotTapState?.(); this.V?.closePop?.(); return; }
+      if (ud.role === 'stadium') { this.V?._resetSlotTapState?.(); this.V?.closePop?.(); document.querySelector('[data-a="sta"]')?.click(); }
+      else if (ud.role === 'discard') { this.V?._resetSlotTapState?.(); this.V?.closePop?.(); document.querySelector(`[data-a="disView"][data-v="${ud.side}"]`)?.click(); }
+      else if (ud.role === 'deck') { this.V?._resetSlotTapState?.(); this.V?.closePop?.(); this.V?.toast?.(`${ud.side === 'p' ? '我方' : '對手'}牌庫剩餘 ${this.E?.G?.[ud.side]?.dk?.length ?? 0} 張`); }
       else if (ud.slotKey) {
         if (this.E?.G?.ph === 'setup' && ud.slotKey.startsWith('a-')) return;
         const k = ud.slotKey, now = Date.now();
@@ -2302,6 +2303,9 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
           this.V?.slotEl(k)?.click();
         }
         SFX.play('tap');
+      } else {
+        this.V?._resetSlotTapState?.();
+        this.V?.closePop?.();
       }
     };
     /* v134: pointerup/pointercancel dynamically bound to window during drag */

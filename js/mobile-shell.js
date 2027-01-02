@@ -1,6 +1,6 @@
 /* ================= MOBILE SHELL (IDB Cache + Dynamic DPR + Champions Team HUD + Gestures) ================= */
-import { $, esc, orb, S } from './data.js?v=140';
-import { isRot as isViewportRot } from './fx.js?v=140';
+import { $, esc, orb, S } from './data.js?v=141';
+import { isRot as isViewportRot } from './fx.js?v=141';
 
 export function initMobileShell({ V, E }) {
 /* ptcg-mobile-runtime-v5 (IDB 250 LRU + RAM blob + Champions side team HUD + Dynamic DPR + auto-landscape + hand peek) */
@@ -100,7 +100,9 @@ export function initMobileShell({ V, E }) {
       const btn = ev.target.closest('[data-tk]');
       if (!btn || V?.boardSel) return;
       const k = btn.dataset.tk, cid = btn.dataset.cid;
-      if (cid && typeof V?.openPop === 'function') V.openPop(cid, k);
+      /* v141-rail-unified-tap */
+      if (k && typeof V?.handleMonSlotTap === 'function') V.handleMonSlotTap(k, { onAbility: () => window.__A3D__?.sfx?.('en') });
+      else if (cid && typeof V?.openPop === 'function') V.openPop(cid, k);
     });
     (document.getElementById('v-battle') || document.body).appendChild(el);
     return el;
