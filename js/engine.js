@@ -1,13 +1,13 @@
-import { $, DB, S, getTag, fairCoin } from './data.js?v=139';
-import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=139';
-import { Arena3D } from './arena3d.js?v=139';
-import { FX } from './fx.js?v=139';
-import { Net } from './net.js?v=139';
-import { Bus } from './bus.js?v=139';
-import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=139';
-import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=139';
-import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=139';
-import { MAX_TURN_SEC, otherRole, canCallCoin, canChooseFirst, canConfirmSetup, canExtendTimer, nextTurnEndsAt, computeRemainingSeconds, extendTurnEndsAt } from './pvp-perms.js?v=139';
+import { $, DB, S, getTag, fairCoin } from './data.js?v=140';
+import { getCardRule, solveEnergyCost, getAuraModifiers, solveDamage , calcAura } from './tags.js?v=140';
+import { Arena3D } from './arena3d.js?v=140';
+import { FX } from './fx.js?v=140';
+import { Net } from './net.js?v=140';
+import { Bus } from './bus.js?v=140';
+import { canPhaseAct, phaseBlockMsg, condBlockMsg, isCondBlocked, clearCondOn, runBetweenTurnConditions } from './fsm.js?v=140';
+import { makeCardFilter, pullFromPool, searchZone, execTagCard } from './effects.js?v=140';
+import { emitMonDiscard, emitEnergyDiscard, emitHandDiscard, snapshotBoardState, emitPvpBoardDiff } from './card-motion.js?v=140';
+import { MAX_TURN_SEC, otherRole, canCallCoin, canChooseFirst, canConfirmSetup, canExtendTimer, nextTurnEndsAt, computeRemainingSeconds, extendTurnEndsAt } from './pvp-perms.js?v=140';
 
 let V = null;
 export const bindView = view => { V = view; };

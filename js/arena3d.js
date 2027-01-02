@@ -1,7 +1,7 @@
-import { Bus } from './bus.js?v=139';
-import { isOppPhase } from './fsm.js?v=139';
-import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=139';
-import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=139';
+import { Bus } from './bus.js?v=140';
+import { isOppPhase } from './fsm.js?v=140';
+import { BOARD_THEMES, createBoardThemeController } from './board-theme.js?v=140';
+import { layoutHandStrip, measureHandDock, measureHandSlot, projectCameraFrame } from './hand-bridge.js?v=140';
 // #5 Lightweight Shared Event Bus (Local & PvP)
 /* PTCG Arena v37 — Strict Physical 3D Stage (Real Energy Scans, 图一/图二, Slide+Slam Swap, Center Reveal, Dissolve Cast, Red Opp Turn) */
 const TYPE_HEX = { fire:'#ef4444', psychic:'#a855f7', lightning:'#eab308', grass:'#22c55e', water:'#0ea5e9', fighting:'#ea580c', dark:'#475569', darkness:'#475569', metal:'#94a3b8', dragon:'#d97706', colorless:'#cbd5e1', supporter:'#dc2626', item:'#2563eb', tool:'#7c3aed', stadium:'#059669' };
@@ -2175,8 +2175,9 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       const g = this.E?.G, isMyPromo = g && ((g.mode === 'pvp' && g.pendingPromote === this.E._pvpRole) || (g.mode !== 'pvp' && g.pendingPromote === 'p'));
       const inSet = g && g.ph === 'setup' && !(g.mode === 'pvp' && g.p.prz.length > 0);
       const canD = downSlot.startsWith('p-') && !this.V?.boardSel && (inSet || (downSlot.startsWith('p-ben-') && (isMyPromo || Boolean(this.V?.swapMode) || this.E.canRetreatNow())));
-      if (!dragging && canD && Math.hypot(pt.x - downPt.x, pt.y - downPt.y) > 10) {
+      if (!dragging && canD && Math.hypot(pt.x - downPt.x, pt.y - downPt.y) > 14) {
         dragging = true;
+        this.V?._resetSlotTapState?.();
         this._dragSlotObj = this._slotObjs[downSlot];
         const bMax = this.E?.getBenchMax ? this.E.getBenchMax('p') : 5;
         const _tgs = inSet ? ['p-act', ...Array.from({ length: bMax }, (_, i) => 'p-ben-' + i), 'p-hand'].filter(k => k !== downSlot) : ['p-act'];
@@ -2268,7 +2269,7 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       if (!downPt) { resetLocal(); return; }
       const pt = toPt(ev.clientX, ev.clientY), mv = Math.hypot(pt.x - downPt.x, pt.y - downPt.y);
       resetLocal();
-      if (mv > 12 || ev.target !== cv) return;
+      if (ev.type === 'pointercancel' || mv > 18 || ev.target !== cv) return;
       if (this.V?.boardSel?.kind === 'spread') {
         const subs = Object.values(this._slotObjs).filter(s => s.key.startsWith('a-ben-') && s.spreadSubSprite?.visible).map(s => s.spreadSubSprite);
         if (subs.length) {
@@ -2288,15 +2289,18 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
       else if (ud.slotKey) {
         if (this.E?.G?.ph === 'setup' && ud.slotKey.startsWith('a-')) return;
         const k = ud.slotKey, now = Date.now();
-        if (!this.V?.boardSel && this._last3dTap.k === k && (now - this._last3dTap.at) < 460 && this.E?.canUseAbility(k)) {
-          this._last3dTap = { k: '', at: 0 };
-          this.V.closePop();
-          this.E.useAbility(k);
-          SFX.play('en');
-          return;
+        /* v140-unified-slot-tap */
+        this._last3dTap = { k: '', at: 0 };
+        if (this.V?.boardSel) {
+          this.V._resetSlotTapState?.();
+          this.V?.slotEl(k)?.click();
+        } else if (this.V?.handleMonSlotTap) {
+          this.V.handleMonSlotTap(k, {
+            onAbility: () => { SFX.play('en'); }
+          });
+        } else {
+          this.V?.slotEl(k)?.click();
         }
-        this._last3dTap = { k, at: now };
-        this.V?.slotEl(k)?.click();
         SFX.play('tap');
       }
     };
@@ -2305,6 +2309,8 @@ this._matMesh.rotation.x = -Math.PI / 2; this._matMesh.position.y = MAT_Y; this.
 
   cancelDrag() {
     this._abortCanvasDrag?.();
+    this._last3dTap = { k: '', at: 0 };
+    this.V?._resetSlotTapState?.();
     if (this._anims?.length) {
       this._anims = this._anims.filter(an => {
         if (!an._isDragSnap) return true;

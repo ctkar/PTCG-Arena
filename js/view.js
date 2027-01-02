@@ -1,15 +1,15 @@
-import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=139';
-import { attachTouchTrack, destroyTouchTracks } from './touch-track.js?v=139';
-import { computeRemainingSeconds, MAX_TURN_SEC } from './pvp-perms.js?v=139';
-import { Arena3D } from './arena3d.js?v=139';
-import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=139';
-import { Clock, E, bindView } from './engine.js?v=139';
-import { Net } from './net.js?v=139';
-import { Bus } from './bus.js?v=139';
-import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=139';
-import { initMobileShell } from './mobile-shell.js?v=139';
+import { $, qAll, esc, safeUrl, SUB, I, orb, ORB_ICO, stCls, isRot, DB, PRESETS, S, loadExternalCards, toLowArt, toHighArt, isCorsArt, corsAttr, makeArtFbSvg, preloadDeckArts, fairCoin, searchCards } from './data.js?v=140';
+import { attachTouchTrack, destroyTouchTracks } from './touch-track.js?v=140';
+import { computeRemainingSeconds, MAX_TURN_SEC } from './pvp-perms.js?v=140';
+import { Arena3D } from './arena3d.js?v=140';
+import { FX, bindArtRenderer, isRot as isViewportRot, toRotPt } from './fx.js?v=140';
+import { Clock, E, bindView } from './engine.js?v=140';
+import { Net } from './net.js?v=140';
+import { Bus } from './bus.js?v=140';
+import { isOppPhase, phaseLabel, isCondBlocked } from './fsm.js?v=140';
+import { initMobileShell } from './mobile-shell.js?v=140';
 
-import { markHandFlying, landHandCard } from './hand-bridge.js?v=139';
+import { markHandFlying, landHandCard } from './hand-bridge.js?v=140';
 
 export const V = {
   ed: null, uh: [], fC: 'all', fE: 'all', slots: {}, swapMode: null, boardSel: null, _flying: new Set(),
@@ -321,6 +321,7 @@ export const V = {
     }
     qAll('[data-drop]').forEach(e => { e.classList.remove('drop-ok', 'drop-hv'); e.dataset.ok = '0'; });
     $('cast-zone')?.classList.remove('show', 'drop-hv');
+    this._resetSlotTapState?.();
     document.body.classList.remove('ptcg-dragging');
     document.getElementById('hand-dock')?.classList.remove('hand-open', 'drop-ok', 'drop-hv');
     if (window.__A3D__?.cancelDrag) window.__A3D__?.cancelDrag?.();
@@ -413,6 +414,8 @@ export const V = {
   },
   openPop(id, slotKey = '') {
     if (!DB[id]) return;
+    this.clearPendingSlotTap?.();
+    if (this._lastSlotTap && this._lastSlotTap.k !== slotKey) this._lastSlotTap = null;
     const p = $('pop'), g = E.G, c = DB[id];
     let actBtn = '';
     if (g && slotKey.startsWith('p-') && c.abAct) {
@@ -434,6 +437,48 @@ export const V = {
   closePop() {
     const p = $('pop');
     if (p) { p.classList.remove('open'); p.innerHTML = ''; }
+  },
+  clearPendingSlotTap() {
+    if (this._slotTapTm) { clearTimeout(this._slotTapTm); this._slotTapTm = 0; }
+    this._pendingSlotTap = null;
+  },
+  _resetSlotTapState() {
+    this.clearPendingSlotTap();
+    this._lastSlotTap = null;
+  },
+  handleMonSlotTap(k, opts = {}) {
+    if (!E.G || !k) { this._resetSlotTapState(); return; }
+    const m = E.byKey(k);
+    if (!m) { this._resetSlotTapState(); return; }
+    const now = Date.now();
+    if (E.canUseAbility(k)) {
+      const prev = this._lastSlotTap;
+      if (prev && prev.k === k && (now - prev.at) < 460) {
+        this._resetSlotTapState();
+        this.closePop();
+        if (opts.onAbility) opts.onAbility();
+        E.useAbility(k);
+        return;
+      }
+      this.clearPendingSlotTap();
+      this.closePop();
+      this._lastSlotTap = { k, at: now };
+      this._pendingSlotTap = k;
+      this._slotTapTm = setTimeout(() => {
+        this._slotTapTm = 0;
+        if (this._pendingSlotTap !== k) return;
+        this._pendingSlotTap = null;
+        if (!E.G || E.G.ph !== 'main' || this.boardSel || $('modal')?.classList.contains('open')) return;
+        const cur = E.byKey(k);
+        if (!cur) return;
+        if (opts.onPop) opts.onPop();
+        this.openPop(cur.id, k);
+      }, 310);
+      return;
+    }
+    this._resetSlotTapState();
+    if (opts.onPop) opts.onPop();
+    this.openPop(m.id, k);
   },
   _enZhBadge(id) {
     const c = DB[id];
@@ -1051,7 +1096,7 @@ export const V = {
           E.useStadium();
         },
         atk: () => { this.closePop(); E.attack('p', +v); },
-        useAb: () => { this.closePop(); E.useAbility(v); },
+        useAb: () => { this._resetSlotTapState?.(); this.closePop(); E.useAbility(v); },
         toolToggle: () => {
           const m = E.byKey(v);
           if (!m || !m.tool) return;
@@ -1131,12 +1176,7 @@ export const V = {
           const m = E.byKey(v);
           if (!m) return;
           const now = Date.now();
-          if (this._lastSlotTap && this._lastSlotTap.k === v && now - this._lastSlotTap.at < 460) {
-            this._lastSlotTap = null;
-            if (E.canUseAbility(v)) { this.closePop(); E.useAbility(v); return; }
-          }
-          this._lastSlotTap = { k: v, at: now };
-          this.openPop(m.id, v);
+          this.handleMonSlotTap(v);
         },
         disView: () => {
           if (!E.G) return;
@@ -1743,8 +1783,8 @@ export const V = {
       const move = e => {
         const pt = toRotPt(e.clientX, e.clientY);
         if (!drag) {
-          if (Math.hypot(pt.x - sx, pt.y - sy) < 8) return;
-          drag = 1; this.closePop();
+          if (Math.hypot(pt.x - sx, pt.y - sy) < 12) return;
+          drag = 1; this._resetSlotTapState?.(); this.closePop();
           window.__A3D__?.sfx?.('pickup');
           const sb = FX.localBox(slotEl.getBoundingClientRect());
           gw = Math.max(76, sb.width); ghH = Math.max(92, sb.height);

@@ -319,6 +319,22 @@ if (ver) {
     errs.push('v139: firestore.rules missing room code regex, null get guard, or immutable key lock');
   }
 }
+{
+  const _a3d140 = fs.readFileSync(new URL('../js/arena3d.js', import.meta.url), 'utf8');
+  if (!_a3d140.includes('this.V.handleMonSlotTap(k,') || _a3d140.includes('this._last3dTap.k === k')) {
+    errs.push('v140: arena3d.js must delegate slot tap to V.handleMonSlotTap without dual _last3dTap');
+  }
+  if (!_a3d140.includes("ev.type === 'pointercancel' || mv > 18")) {
+    errs.push('v140: arena3d.js missing pointercancel/18px tap guard');
+  }
+  const _vw140 = fs.readFileSync(new URL('../js/view.js', import.meta.url), 'utf8');
+  for (const _mk of ['handleMonSlotTap(', 'clearPendingSlotTap(', '_resetSlotTapState(', 'this.handleMonSlotTap(v);']) {
+    if (!_vw140.includes(_mk)) errs.push('v140: view.js missing ' + _mk);
+  }
+  if (_vw140.includes('this._lastSlotTap && this._lastSlotTap.k === v')) {
+    errs.push('v140: view.js still contains immediate-openPop _lastSlotTap block');
+  }
+}
 
 if (errs.length) {
   console.error('[VALIDATE FAIL]\n - ' + errs.join('\n - '));
